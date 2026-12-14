@@ -197,7 +197,7 @@ kbd{font:500 11px var(--mono);background:var(--panel2);border:1px solid var(--li
 const W=typeof window!=='undefined'?window:globalThis;
 let LANG='fr';
 try{const v=localStorage.getItem('ff_lang');if(v==='en'||v==='fr')LANG=v}catch(e){}
-const EN_D={": 3 920 PV.":": 3,920 HP.",": choisissez au menu":": choose in the menu",": en mode":": in mode","· ☢ bombe prête":"· ☢ bomb ready","· actif":"· active","· blindé":"· armored","· camouflé":"· disguised","· carburant":"· fuel","· carte identique pour les deux joueurs · 5 000 crédits, 5 chars, 10 fusiliers":"· identical map for both players · 5,000 credits, 10 tanks, 30 riflemen","· consomme":"· uses","· départ":"· start","· furtifs, repérés quand ils tirent · touchez un bâtiment ennemi occupé pour l'assaut":"· stealthy, spotted when they fire · tap an occupied enemy building to assault it","· glisser":"· drag","· inactif (bâtiment non occupé)":"· inactive (building not occupied)","· la vôtre":"· yours","· livrez une caisse en Chinook":"· deliver a crate by Chinook","· missile prêt":"· missile ready","· préparation":"· preparing","· prêt":"· ready","· produit":"· produces","· PV":"· HP","· recharge":"· reload","· tous les bâtiments requis":"· all required buildings","· vide":"· empty","· vide ·":"· empty ·","· vol":"· flight","», actuels et futurs":"», current and future","(crédits insuffisants pour le reste)":"(not enough credits for the rest)","(hors tension)":"(no power)","(neige, arbres givrés),":"(snow, frosted trees),","(recharge":"(reload","⚡ libres (vous avez":"⚡ free (you have","$ par drone":"$ per drone","$ par drone)":"$ per drone)","accrochée : survolez un bâtiment occupé puis Déployer":"attached: fly over an occupied building, then Deploy","appareil(s) en patrouille":"aircraft on patrol","appareil(s) envoyé(s) en réparation à l'aéroport":"aircraft sent for repair at the airport","atteint ! Nouveaux bâtiments et unités disponibles.":"reached! New buildings and units available.","avions)":"planes)","bâtiment(s)":"building(s)","bâtiments":"buildings","bâtiments sélectionnés : production répartie":"buildings selected: production split","canon AA ·":"AA gun ·","capturé(e)":"captured","cases : abat les drones kamikazes sans fil et les TB2 ennemis (fibre insensible). Vos véhicules sont protégés des drones.":"tiles: shoots down wireless kamikaze drones and enemy TB2s (fiber-optic ones are immune). Your vehicles are protected from drones.","cases : détruit tout, y compris vos unités.":"tiles: destroys everything, including your own units.","contre":"vs","crédits nécessaires":"credits required","crédits toutes les":"credits every","défensif,":"defensive,","demandée…":"requested…","détourné(e) !":"hijacked!","détruit(e) !":"destroyed!","détruit(s)":"destroyed","drone(s) déployé(s)":"drone(s) deployed","drone(s) FPV lancé(s) : touchez une cible (câble de 1,5 km depuis l'opérateur)":"FPV drone(s) launched: tap a target (1.5 km cable from the operator)","drone(s) lâché(s) sur l'ennemi":"drone(s) released on the enemy","drone(s) lancé(s) sur la cible":"drone(s) launched at the target","drone(s) pour":"drone(s) for","drones déployés : sélectionnez-les et touchez une cible":"drones deployed: select them and tap a target","élément(s) : destruction demandée":"item(s): destruction requested","en cours :":"in progress:","en cours…":"in progress…","en production (maximum possible)":"in production (maximum possible)","encore sélectionné(s) : touchez un autre bâtiment":"still selected: tap another building","encore sélectionnée(s) : touchez un autre transport":"still selected: tap another transport","équipes.":"teams.","essaim(s) en route vers l'usine d'armement ·":"swarm(s) heading to the armaments factory ·","est vaincue : plus de centre de commandement ni de moissonneuse":"army is defeated: no more command center or harvester","et de portée":"and range","fantassin(s) entrent dans :":"infantry enter:","installé sur :":"installed on:","intercepteur(s) lâché(s) sur les drones et appareils ennemis":"interceptor(s) released on enemy drones and aircraft","mine(s) posée(s)":"mine(s) laid","mur(s) renforcé(s) en béton":"wall(s) reinforced with concrete","occupé(e) par les commandos":"occupied by commandos","occupé(e) par vos troupes":"occupied by your troops","opérationnel(le)":"operational","Patriot (à transporter en Chinook)":"Patriot (to be carried by Chinook)","piraté(e) : il passe sous votre contrôle":"hacked: it comes under your control","places : sélectionnez de l'infanterie puis touchez-le. Chars, avions et lance-missiles peuvent le raser.":"seats: select infantry, then tap it. Tanks, planes and rocket launchers can raze it.","plein (":"full (","pour vous":"for you","prêt":"ready","prêt(e)":"ready","prête":"ready","prête : sélectionnez un Chinook pour la transporter":"ready: select a Chinook to carry it","PV":"HP","PV. Renforcé en béton :":"HP. Concrete-reinforced:","rasé(e) : il reste des décombres":"razed: rubble remains","réparé":"repaired","s à côté du bâtiment":"s next to the building","s par puits relié par conduite.":"s per pipeline-connected well.","s) : décollage à la fin":"s): takes off when done","sélectionnés":"selected","unité(s)":"unit(s)","unité(s) débarquent":"unit(s) unloading","unité(s) embarquent":"unit(s) boarding","unité(s) en escorte":"unit(s) escorting","unités dans":"units in","unités)":"units)","véhicules":"vehicles","wagon(s) vers la gare de destination":"wagon(s) to the destination station",", construisez :":", build:",", gaz":", gas",") : contrôlé par l'IA.":"): controlled by the AI.","). Construisez des centrales nucléaires.":"). Build nuclear power plants.","☢ ALERTE : bombe nucléaire ennemie en approche ! Elle ne peut pas être interceptée":"☢ WARNING: incoming enemy nuclear bomb! It cannot be intercepted","☢ Bombe nucléaire lancée : impact dans":"☢ Nuclear bomb launched: impact in","☢ Bombe nucléaire prête : sélectionnez le lanceur, puis Lancer":"☢ Nuclear bomb ready: select the launcher, then Launch","☢ Centrale nucléaire détruite : explosion majeure !":"☢ Nuclear plant destroyed: major explosion!","☢ Explosion d'une centrale nucléaire ennemie !":"☢ Enemy nuclear plant exploded!","☢ Ouverture du silo…":"☢ Opening the silo…","☢ Une bombe nucléaire a été lancée":"☢ A nuclear bomb has been launched","⚠ Énergie insuffisante : recharge arrêtée":"⚠ Insufficient power: recharging halted","⚠ Hors tension ·":"⚠ No power ·","✕ Annuler":"✕ Cancel","1 bombe par lanceur, toutes les 5 min. Non interceptable. Rayon":"1 bomb per launcher, every 5 min. Cannot be intercepted. Radius","1 satellite par service secret":"1 satellite per secret service","2 bombes lourdes larguées : retour à la base":"2 heavy bombs dropped: returning to base","À bord :":"On board:","Aéroport":"Airport","Aéroport militaire":"Military airport","Aéroports pleins : 10 avions maximum par aéroport":"Airports full: maximum 10 planes per airport","Agent à bord : il en faut un second pour détourner le véhicule":"Agent on board: a second one is needed to hijack the vehicle","Agent secret":"Secret agent","Aléatoire":"Random","Alerte : assaut ennemi dans un de vos bâtiments !":"Alert: enemy assault on one of your buildings!","Alerte : barrage ennemi (missiles, artillerie, drones) avant l'assaut !":"Alert: enemy barrage (missiles, artillery, drones) before the assault!","Alerte : bombardement ennemi !":"Alert: enemy bombing raid!","Alerte : missile balistique ennemi en approche !":"Alert: enemy ballistic missile incoming!","Alerte : missile balistique ennemi lancé !":"Alert: enemy ballistic missile launched!","Alimente la base en électricité.":"Supplies the base with electricity.","Aller à l'aéroport":"Go to the airport","Ami connecté : la partie démarre":"Friend connected: the game is starting","Ami connecté. En attente de sa confirmation…":"Friend connected. Waiting for their confirmation…","Annulé":"Cancelled","Annuler":"Cancel","Annuler constr.":"Cancel constr.","Anti-balistique :":"Anti-ballistic:","Antiaérien":"Anti-air","Antichar Javelin":"Javelin anti-tank","Argent de départ (chaque joueur)":"Starting money (each player)","Armée":"Army","Arrêter":"Stop","Assaut à l'intérieur :":"Assault inside:","assaut blindé":"armored assault","Assaut ennemi combiné : blindés, infanterie et aviation !":"Combined enemy assault: armor, infantry and aircraft!","Assaut ennemi repoussé":"Enemy assault repelled","Assaut repoussé : commandos perdus":"Assault repelled: commandos lost","Attaque":"Attack","Attaque-mouvement : cliquez la destination":"Attack-move: click the destination","Aucun aéroport disponible":"No airport available","Aucun drone à bord":"No drones on board","Aucune bombe prête":"No bomb ready","Aucune gare reliée par voie ferrée":"No station connected by rail","Aucune mine en réserve":"No mines in reserve","Aucune unité à bord":"No units on board","Aucune usine d'armement disponible":"No armaments factory available","Aucune voie ferrée entre ces deux gares":"No rail between these two stations","Aucune voie ferrée vers cette gare":"No rail to this station","Avion de chasse":"Fighter jet","Avion prêt au décollage":"Plane ready for takeoff","Barre HLM":"Housing block","Bâtiment démoli":"Building demolished","Bâtiment plein : les commandos restent dehors":"Building full: commandos stay outside","Bâtiment pris d'assaut :":"Building stormed:","Bombardier":"Bomber","Bombardier en route vers la cible":"Bomber heading to the target","Bombardier en vol vers ce point":"Bomber flying to this point","Bombardier furtif":"Stealth bomber","Bombardier furtif ennemi signalé en approche":"Enemy stealth bomber spotted approaching","Bombardier furtif prêt : sélectionnez-le puis touchez la cible":"Stealth bomber ready: select it, then tap the target","Bombardier non réarmé : retour à la base":"Bomber not rearmed: returning to base","Bombes larguées : retour à la base":"Bombs dropped: returning to base","Bord":"Edge","Bord (au hasard)":"Edge (random)","Briser":"Break","Brouillage sur":"Jamming over","Brouilleur anti-drone":"Anti-drone jammer","Brouilleur mobile":"Mobile jammer","Bulldozer : murs, portails, et arbres à raser.":"Bulldozer: walls, gates, and trees to clear.","Bulldozer(s) : déblayage des décombres":"Bulldozer(s): clearing rubble","Bunker opérationnel":"Bunker operational","Caisse canon AA":"AA gun crate","Caisse Patriot":"Patriot crate","Caisses prêtes :":"Crates ready:","Camoufler":"Disguise","canon AA":"AA gun","Canon AA de toit":"Rooftop AA gun","Canon AA Gepard":"Gepard AA gun","Canon AA sur le toit":"AA gun on the roof","Canon CAESAR":"CAESAR gun","Carré":"Square","Caserne":"Barracks","Caserne (niv. 5)":"Barracks (lvl 5)","Caserne requise":"Barracks required","Centrale électrique":"Power plant","Centrale nucléaire":"Nuclear plant","Centre":"Center","Centre commercial":"Shopping mall","CENTRE COMMERCIAL":"SHOPPING MALL","Certains drones n'ont plus de portée : approchez un brouilleur mobile":"Some drones are out of range: bring a mobile jammer closer","Ces unités ne peuvent pas monter dans ce transport":"These units cannot board this transport","Ces unités ne peuvent pas toucher cette cible":"These units cannot hit this target","Chacun pour soi":"Free-for-all","Chacun pour soi :":"Free-for-all:","Chaque armée ennemie suit une doctrine tirée au sort : assaut, nucléaire, forteresse, sabotage ou aviation…":"Each enemy army follows a random doctrine: assault, nuclear, fortress, sabotage or air power…","Char":"Tank","Char du génie":"Engineer tank","Char lourd":"Heavy tank","Charge C4":"C4 charge","Charge C4 : drones FPV +100 % de puissance":"C4 charge: FPV drones +100% power","Charge C4 : tous vos drones FPV (sans fil et fibre) frappent 2× plus fort":"C4 charge: all your FPV drones (wireless and fiber) hit 2× harder","Charge de déminage lancée":"Demining charge launched","Charge en préparation :":"Charge being prepared:","Choisir une zone":"Choose an area","Choisissez au moins un adversaire dans une autre équipe":"Choose at least one opponent on another team","Choisissez les équipes, puis le niveau des adversaires.":"Choose the teams, then the opponents' level.","Cible aérienne : seuls les antiaériens, Patriot, Gepard, avions et l'infanterie antichar peuvent la toucher":"Aerial target: only anti-air units, Patriots, Gepards, planes and anti-tank infantry can hit it","Cinq armées sur une grande carte : vous, la rouge, l'orange, la violette et un joueur mystère. Vous démarrez avec 5 000 crédits, 5 chars et 10 fusiliers.":"Five armies on a big map: you, the red one, the orange one, the purple one and a mystery player. You start with 5,000 credits, 10 tanks and 30 riflemen.","Classique":"Classic","Clavier":"Keyboard","Collez la mine à un gisement de minerai":"Place the mine next to an ore deposit","Commandos :":"Commandos:","Commandos : assaut de":"Commandos: assaulting","Commandos : prise de":"Commandos: taking","Commandos à bord : touchez un bâtiment pour les déposer en corde (assaut s'il est occupé par l'ennemi)":"Commandos on board: tap a building to rope them in (assault if enemy-occupied)","Commencer":"Start","Conduite":"Pipeline","Conduites, rails":"Pipelines, rails","Confirmer ?":"Confirm?","Connecté. En attendant que votre ami lance la partie…":"Connected. Waiting for your friend to start the game…","Connexion perdue avec l'hôte…":"Connection to the host lost…","Connexion satellite globale : toute la carte est visible, les anciens satellites sont désorbités":"Global satellite link: the whole map is visible, old satellites are deorbited","Connexion satellite globale active":"Global satellite link active","Connexion…":"Connecting…","Consomme":"Uses","Construction annulée":"Construction cancelled","Construction demandée":"Construction requested","Construction en cours…":"Construction in progress…","Construction lancée":"Construction started","Construire":"Build","Construire un bâtiment":"Build a building","Construisez d'abord :":"Build first:","Construisez d'abord une Caserne":"Build a Barracks first","Couloir nettoyé : les avions rentrent":"Corridor cleared: planes are returning","course à l'arme nucléaire":"nuclear arms race","Crédits":"Credits","Crédits insuffisants":"Not enough credits","Crédits insuffisants pour recharger l'essaim (":"Not enough credits to refill the swarm (","Créer un duel":"Create a duel","Débarquer":"Unload","Décombres déblayés : terrain constructible":"Rubble cleared: buildable ground","Défaite":"Defeat","Défend automatiquement la zone.":"Automatically defends the area.","Défense":"Defense","Démolir":"Demolish","Départ":"Depart","Départ du train :":"Train departing:","Déplacer":"Move","Déploiement annulé":"Deployment cancelled","Déployer":"Deploy","Déployer drones":"Deploy drones","Dernier ordre":"Last order","Désélect.":"Deselect","Désélectionné":"Deselected","Désert":"Desert","Désert (5 villes)":"Desert (5 cities)","Détoner":"Detonate","Détruire":"Destroy","Détruire la sélection":"Destroy selection","Dézoomer":"Zoom out","Difficile":"Hard","Direction le service secret pour camouflage":"Head to the secret service for disguise","Disponible au niveau":"Available at level","Doctrines ennemies":"Enemy doctrines","Donnez ce code à votre ami (il doit ouvrir le jeu, toucher « Rejoindre » et le saisir) :":"Give this code to your friend (they must open the game, tap “Join” and enter it):","Drone à court de portée : approchez un brouilleur mobile pour la réinitialiser":"Drone out of range: bring a mobile jammer closer to reset it","Drone brouillé : liaison perdue":"Drone jammed: link lost","Drone en défense : attaque d'un ennemi":"Drone on defense: attacking an enemy","Drone FPV : câble à longueur maximale (1,5 km)":"FPV drone: cable at maximum length (1.5 km)","Drone FPV fibre":"Fiber FPV drone","Drone intercepteur":"Interceptor drone","Drone kamikaze":"Kamikaze drone","Drone sans portée : approchez un brouilleur mobile pour la réinitialiser":"Drone out of range: bring a mobile jammer closer to reset it","Drone TB2":"TB2 drone","Drones :":"Drones:","Drones à bord :":"Drones on board:","Drones FPV +100 % · $":"FPV drones +100% · $","Duel en ligne":"Online duel","Duel en ligne : vous êtes la base en bas à gauche":"Online duel: you are the base at the bottom left","Duel en ligne : vous êtes la base en haut à droite":"Online duel: you are the base at the top right","Duel en ligne · 1 contre 1 avec un ami":"Online duel · 1 vs 1 with a friend","Duel indisponible":"Duel unavailable","Échap":"Esc","Éco":"Eco","Économie":"Economy","Église":"Church","Élevée":"High","Embarquement à la gare la plus proche, puis départ automatique vers la gare choisie":"Boards at the nearest station, then departs automatically for the chosen station","Embarquement dans le train de cette gare (sélectionnez la gare pour le faire partir)":"Boards this station's train (select the station to send it off)","Embarquer":"Board","Emplacement impossible":"Impossible location","Emplacement invalide : zone explorée, libre, près de vos bâtiments":"Invalid location: explored, free area near your buildings","En attente de votre ami…":"Waiting for your friend…","En réserve :":"In reserve:","Énergie":"Power","Énergie insuffisante : il faut":"Not enough power: you need","Énergie insuffisante : minicarte et satellites coupés. Construisez une centrale.":"Not enough power: minimap and satellites cut. Build a power plant.","Énergie rétablie":"Power restored","Ennemi ·":"Enemy ·","Ennemis":"Enemies","Équipe":"Team","Équipes":"Teams","Équipes au hasard":"Random teams","Escorter":"Escort","Essaim : intercepteurs":"Swarm: interceptors","Essaim : kamikazes":"Swarm: kamikazes","Essaim de drones":"Drone swarm","Essaim rechargé :":"Swarm refilled:","Essaims":"Swarms","Essaims déjà pleins":"Swarms already full","Été":"Summer","Évacuer":"Evacuate","Évacuer tout":"Evacuate all","Exploser sur place":"Self-destruct","Extrait le minerai voisin en continu.":"Continuously extracts nearby ore.","Facile":"Easy","Fermer":"Close","Files de production pleines":"Production queues full","Fluide":"Smooth","Formation : sélectionnez au moins 2 unités terrestres de combat":"Formation: select at least 2 ground combat units","Formation aérienne":"Air formation","Formation aérienne : au moins 2 avions":"Air formation: at least 2 planes","Formation brisée":"Formation broken","Frappe":"Strike","Frappe ordonnée":"Strike ordered","Fusilier":"Rifleman","Garage de réparation":"Repair garage","Gare ferroviaire":"Train station","Génie : déminage automatique ; touchez un mur, portail ou bâtiment ennemi pour la charge linéaire":"Engineer: automatic demining; tap a wall, gate or enemy building for the linear charge","Glissez d'une gare à l'autre pour poser des rails":"Drag from one station to another to lay rails","Glissez du puits jusqu'à la raffinerie pour tracer une conduite":"Drag from the well to the refinery to lay a pipeline","Glissez sur le terrain pour tracer un mur":"Drag across the terrain to draw a wall","Glissez sur les conduites ou rails à supprimer (50 % remboursés)":"Drag over pipelines or rails to remove (50% refunded)","Graphismes":"Graphics","Gratte-ciel":"Skyscraper","Hacker : touchez un bâtiment ennemi, puis restez à côté pendant le piratage":"Hacker: tap an enemy building, then stay next to it during the hack","Hélicoptère de combat":"Combat helicopter","Héliportage : assaut des commandos sur":"Helicopter drop: commando assault on","Héliportage : les commandos vont occuper":"Helicopter drop: the commandos will occupy","Herbe":"Grass","Hiver":"Winter","Hôpital":"Hospital","HORS":"NO","Hôtel de ville":"Town hall","Hôtel Voile":"Sail Hotel","Il faut au moins un adversaire dans une autre équipe que la vôtre.":"You need at least one opponent on a team other than yours.","Il faut au moins une moissonneuse pour construire un centre de commandement":"You need at least one harvester to build a command center","Immeuble":"Building","Infra&shy;structures":"Infra&shy;structure","Infrastructures":"Infrastructure","Intercepteurs :":"Interceptors:","Intercepteurs à bord :":"Interceptors on board:","Inutile : connexion satellite globale active":"Not needed: global satellite link active","Joueur":"Player","Joueur mystère":"Mystery player","Joueurs, équipes, départs":"Players, teams, starts","L'ami est parti. En attente…":"Your friend left. Waiting…","L'armée":"The","L'hôte a quitté la partie":"The host left the game","L'hôte est parti. Recherche…":"The host left. Searching…","Lance-missiles":"Rocket launcher","Lancer":"Launch","Lancer ☢":"Launch ☢","Lancer FPV":"Launch FPV","Lancer la partie":"Start the game","Lanceur balistique mobile":"Mobile ballistic launcher","Lanceur de fusée nucléaire":"Nuclear rocket launcher","Lanceur lourd":"Heavy launcher","Laser antidrone":"Anti-drone laser","Laser hors service : énergie insuffisante":"Laser offline: insufficient power","Le Chinook va accrocher la caisse à l'usine d'armement":"The Chinook will hook the crate at the armaments factory","Le duel en ligne a besoin de la connexion entre joueurs de Claude. Ouvrez le jeu depuis le lien partagé dans claude.ai, connecté à votre compte (votre ami doit avoir été invité à la page avec le droit de contribuer).":"Online duel needs the connection between Claude players. Open the game from the shared link in claude.ai, signed in to your account (your friend must have been invited to the page with permission to contribute).","Le jeu ralentissait : qualité passée en Économie (modifiable au menu)":"The game was lagging: quality switched to Economy (changeable in the menu)","Le joueur mystère est votre allié":"The mystery player is your ally","Le lien avec votre ami semble coupé…":"The link with your friend seems cut…","Les intercepteurs ne visent que les drones et les appareils":"Interceptors only target drones and aircraft","Les moissonneuses y déposent le minerai.":"Harvesters drop their ore here.","Les prochains essaims partent avec 8 drones intercepteurs (ils ne visent que drones et appareils)":"Next swarms leave with 8 interceptor drones (they only target drones and aircraft)","Les prochains essaims partent avec 8 drones kamikazes":"Next swarms leave with 8 kamikaze drones","Ligne":"Line","Magasin":"Shop","Maison":"House","maîtrise du ciel":"air superiority","Maximum 4 services secrets":"Maximum 4 secret services","Mécano":"Mechanic","Médecin":"Medic","Militaires":"Military","Mine ennemie neutralisée":"Enemy mine neutralized","Mine prête. Sélectionnez l'usine d'armement : Poser mine":"Mine ready. Select the armaments factory: Lay mine","Mines :":"Mines:","Mines, puits, raffinerie":"Mines, wells, refinery","Minicarte":"Minimap","Minicarte hors tension : construisez une centrale électrique":"Minimap offline: build a power plant","Missile balistique":"Ballistic missile","Missile balistique intercepté par vos Patriot !":"Ballistic missile intercepted by your Patriots!","Missile balistique lancé":"Ballistic missile launched","Missile balistique prêt : sélectionnez le silo, puis Lancer":"Ballistic missile ready: select the silo, then Launch","Missiles antiaériens à longue portée.":"Long-range anti-air missiles.","Mode actif : les unités poursuivent l'ennemi":"Active mode: units pursue the enemy","Mode défensif : les drones restent en position et frappent tout ennemi qui approche (intercepteurs : drones et hélicoptères dans le périmètre)":"Defensive mode: drones hold position and strike any enemy that approaches (interceptors: drones and helicopters within the perimeter)","Mode défensif : les unités tiennent la position":"Defensive mode: units hold position","Moissonneuse":"Harvester","Montée au niveau":"Moving up to level","Monter de niveau":"Level up","Mosquée":"Mosque","Mur":"Wall","Mur en béton :":"Concrete wall:","Mur en sacs de sable :":"Sandbag wall:","Murs":"Walls","Murs, portails et tourelles renforcés de 50 % · portée des tourelles +50 %":"Walls, gates and turrets reinforced by 50% · turret range +50%","Murs, portails, tourelles · $":"Walls, gates, turrets · $","Musée":"Museum","mystère":"mystery","Mystère":"Mystery","Neige":"Snow","Niv.":"Lvl","Niveau":"Level","Niveau ▲":"Level ▲","Niveau 5":"Level 5","Niveau 6":"Level 6","Niveau 7":"Level 7","Niveau maximum atteint":"Maximum level reached","Niveaux":"Levels","Nombre de joueurs":"Number of players","Non relié : tracez une conduite (bulldozer) jusqu'à une raffinerie.":"Not connected: lay a pipeline (bulldozer) to a refinery.","Nord-est":"North-east","Nord-ouest":"North-west","Occupants :":"Occupants:","Opérateur FPV":"FPV operator","Opérateur perdu : drone FPV hors contrôle":"Operator lost: FPV drone out of control","Ordre de raser :":"Raze order:","Ouest":"West","Passage au niveau":"Moving to level","Patriot de toit":"Rooftop Patriot","Patriot sur le toit":"Patriot on the roof","Patrouille":"Patrol","Personnalisée":"Custom","PIRATAGE":"HACKING","Piratage de":"Hacking","Plus de caisse en stock":"No crate in stock","Plus de drones : 1 nouveau toutes les":"No more drones: 1 new one every","Plus de mines à bord":"No more mines on board","Plus de mines en réserve":"No more mines in reserve","Point de ralliement défini":"Rally point set","Portail":"Gate","Portail blindé":"Armored gate","Portée du drone réinitialisée":"Drone range reset","Poser mine":"Lay mine","Posez l'usine GNL sur un point de gaz, puis reliez-la à une raffinerie par conduite":"Place the LNG plant on a gas point, then connect it to a refinery by pipeline","Posez le bâtiment : cliquez, ou glissez puis relâchez au doigt":"Place the building: click, or drag and release with your finger","Posez le bunker, le bulldozer le construira":"Place the bunker, the bulldozer will build it","Posez le puits sur une tache de pétrole, puis reliez-le à une raffinerie par conduite":"Place the well on an oil patch, then connect it to a refinery by pipeline","Posez le quartier général : zone explorée, loin de l'ennemi":"Place the headquarters: explored area, far from the enemy","Pour le niveau":"For level","Prêt":"Ready","Prochaine bombe dans":"Next bomb in","Production +50 % active sur tous vos bâtiments de ce type":"Production +50% active on all your buildings of this type","Production +50 % sur tous vos bâtiments «":"Production +50% on all your buildings of type «","Production et défense":"Production and defense","Produisez la caisse à l'usine d'armement":"Produce the crate at the armaments factory","Produit":"Produces","Produit 1 200 ⚡ (10× une centrale). Si elle est détruite par l'ennemi, elle explose sur un très grand rayon. La démolir ne provoque pas d'explosion.":"Produces 1,200 ⚡ (10× a power plant). If destroyed by the enemy, it explodes over a very large radius. Demolishing it causes no explosion.","Puits":"Well","Puits de gaz":"Gas well","Puits de pétrole détruit : incendie pendant 5 min":"Oil well destroyed: fire for 5 min","QG, soutien, transport":"HQ, support, transport","Qualité":"Quality","Quartier général":"Headquarters","Raffine : pétrole":"Refines: oil","Raffinerie":"Refinery","Raid ennemi sur vos moissonneuses !":"Enemy raid on your harvesters!","Ralliement":"Rally","Rassemblement de troupes ennemies détecté…":"Enemy troop buildup detected…","Réarmement :":"Rearm:","Réarmement en cours (":"Rearming (","Rechargement :":"Reload:","Rechargement en cours : décollage à la fin":"Reloading: takes off when done","Recharger":"Refill","Recherche de la partie…":"Looking for the game…","Recherche en cours":"Research in progress","Récoltez, construisez, puis attaquez.":"Harvest, build, then attack.","Récupère 50 %":"Recovers 50%","Rejoindre":"Join","Rejoindre un duel":"Join a duel","Relié à une raffinerie : produit.":"Connected to a refinery: producing.","Reliez deux gares par des rails (bulldozer), puis touchez une gare avec des véhicules sélectionnés.":"Connect two stations with rails (bulldozer), then tap a station with vehicles selected.","Rembours. 50 %":"Refund 50%","Remboursé à 80 %":"80% refunded","Renforcé : +50 % de résistance":"Reinforced: +50% durability","Renforcer":"Reinforce","Renforcer +50%":"Reinforce +50%","Rentrer":"Return","Réparation":"Repair","Répare les véhicules qui s'y arrêtent.":"Repairs vehicles that stop here.","Réparer":"Repair","Réparer les véhicules":"Repair vehicles","Répartition aléatoire":"Random split","Ressources":"Resources","Retirer":"Remove","Retour":"Back","Retour à l'aéroport":"Return to the airport","Robot terrestre":"Ground robot","Rouge":"Red","Saisir le code de l'ami":"Enter your friend's code","Saisissez le code de 4 lettres donné par votre ami.":"Enter the 4-letter code given by your friend.","Sans remboursement":"No refund","Satellite : 1 par service secret":"Satellite: 1 per secret service","Satellite · touchez la carte pour le déplacer":"Satellite · tap the map to move it","Satellite en déplacement":"Satellite moving","Satellite en orbite : touchez la carte pour le déplacer":"Satellite in orbit: tap the map to move it","Satellite global":"Global satellite","Satellite perdu : le service secret est détruit":"Satellite lost: the secret service is destroyed","Satellites hors tension : construisez une centrale":"Satellites offline: build a power plant","Sélection":"Selection","Sélectionnez des unités puis touchez la gare : 30 fantassins ou 2 véhicules par wagon":"Select units, then tap the station: 30 infantry or 2 vehicles per wagon","Service secret":"Secret service","Service secret · $1 000":"Secret service · $1,000","Services secrets":"Secret services","Services secrets :":"Secret services:","Silo de missile":"Missile silo","Souris":"Mouse","Stock :":"Stock:","Sud-est":"South-east","Sud-ouest":"South-west","Sud-ouest (plateau)":"South-west (plateau)","Survolez un bâtiment de la ville occupé par vos soldats":"Fly over a city building occupied by your soldiers","Tactile":"Touch","TB2 brouillé : drone abattu":"TB2 jammed: drone shot down","Temps":"Time","TENSION":"POWER","Tirage au sort :":"Random draw:","Tirage au sort : chacun pour soi.":"Random draw: free-for-all.","Toit :":"Roof:","Toit complet (":"Roof full (","Toucher à nouveau":"Tap again","Toucher un bâtiment":"Tap a building","Toucher un transport":"Tap a transport","Touchez l'équipe pour la changer (même lettre = alliés), touchez le départ pour échanger les places.":"Tap the team to change it (same letter = allies), tap the start to swap places.","Touchez l'unité à escorter":"Tap the unit to escort","Touchez la carte":"Tap the map","Touchez la cible : un missile part":"Tap the target: a missile launches","Touchez la cible à bombarder":"Tap the target to bomb","Touchez la cible de la bombe nucléaire (carte ou minicarte)":"Tap the nuclear bomb target (map or minimap)","Touchez la cible ou la destination des drones":"Tap the target or the drones' destination","Touchez la destination":"Tap the destination","Touchez la gare d'arrivée":"Tap the arrival station","Touchez la gare de destination":"Tap the destination station","Touchez la zone à frapper (longue portée)":"Tap the area to strike (long range)","Touchez la zone à observer (carte ou minicarte)":"Tap the area to observe (map or minimap)","Touchez le + (en bas à droite) pour construire.":"Tap the + (bottom right) to build.","Touchez le point":"Tap the point","Touchez le point de patrouille : aller-retour en attaquant tout ennemi croisé":"Tap the patrol point: round trips, attacking any enemy encountered","Touchez le terrain pour poser une mine":"Tap the ground to lay a mine","Touchez le toit à l'endroit voulu":"Tap the roof where you want it","Touchez un bâtiment à réparer":"Tap a building to repair","Touchez un de vos transports":"Tap one of your transports","Touchez un emplacement : vos unités passent, pas l'ennemi":"Tap a spot: your units pass, the enemy does not","Touchez une autre de vos gares":"Tap another of your stations","Touchez une de vos unités à escorter":"Tap one of your units to escort","Tour géante":"Giant tower","Tourelle":"Turret","tourelle Gatling":"Gatling turret","Tourelle Gatling":"Gatling turret","Tourelle Gatling en surchauffe : refroidissement":"Gatling turret overheated: cooling down","Tous contre vous":"Everyone against you","Tous les":"All:","Tous les murs":"All walls","Tous les silos sélectionnés sont pleins":"All selected silos are full","Toute la carte · $":"Whole map · $","Toutes les installations ennemies sont détruites. Durée :":"All enemy installations are destroyed. Duration:","Train :":"Train:","Train arrivé : troupes débarquées":"Train arrived: troops unloaded","Train complet (":"Train full (","Transport plein":"Transport full","Transports vides":"Empty transports","Troupes :":"Troops:","Un de vos bâtiments a été piraté !":"One of your buildings has been hacked!","Un de vos bâtiments a été pris d'assaut !":"One of your buildings has been stormed!","Un de vos véhicules a été détourné !":"One of your vehicles has been hijacked!","Un joueur mystère est entré en jeu…":"A mystery player has entered the game…","Un soldat est tombé dans :":"A soldier fell in:","Une autre partie ?":"Another game?","Une troisième armée, lourdement fortifiée, entre en guerre !":"A third army, heavily fortified, enters the war!","Unité ou bâtiment allié (":"Allied unit or building (","Unité ou bâtiment ennemi. Sélectionnez vos unités pour l'attaquer.":"Enemy unit or building. Select your units to attack it.","Unités modernes":"Modern units","Usine":"Factory","Usine d'armement":"Armaments factory","Usine d'armement lourd":"Heavy armaments factory","Usine GNL":"LNG plant","Usine GNL détruite : incendie de gaz pendant 3 min":"LNG plant destroyed: gas fire for 3 min","Usine lourde":"Heavy factory","VCI blindé":"Armored IFV","Véhicule camouflé en camion civil":"Vehicle disguised as a civilian truck","Véhicules envoyés au garage":"Vehicles sent to the garage","Victoire":"Victory","Ville":"City","Violet":"Purple","Vos alliés partagent leur vision avec vous et attaquent vos ennemis. Gagnez en éliminant toutes les armées adverses.":"Your allies share their vision with you and attack your enemies. Win by eliminating all opposing armies.","Vos unités sélectionnées ne peuvent pas viser ce drone : utilisez de l'infanterie, un antiaérien, un Gepard ou un laser":"Your selected units cannot target this drone: use infantry, an anti-air unit, a Gepard or a laser","Votre ami a quitté la partie":"Your friend left the game","Votre ami est prêt.":"Your friend is ready.","Votre base est tombée (plus de centre de commandement ni de moissonneuse) après":"Your base has fallen (no more command center or harvester) after","Votre missile a été intercepté":"Your missile was intercepted","Vous":"You","Vous donnez un code":"You give a code","Zoomer":"Zoom in","forteresse":"fortress","Violette":"Purple","soldats":"soldiers","fantassins,":"infantry,","5 villes":"5 cities","bombe":"bomb","et":"and","Cinq armées sur une grande carte : vous, la rouge, l'orange, la violette et un joueur mystère.":"Five armies on a big map: you, the red one, the orange one, the purple one and a mystery player.","Vous démarrez avec 5 000 crédits, 5 chars et 10 fusiliers.":"You start with 5,000 credits, 5 tanks and 10 riflemen.","Petite carte (deux fois moins de surface) : vous contre l'armée rouge, une ville au centre.":"Small map (half the area): you against the red army, with a city in the center.","Grande carte":"Large map","5 armées":"5 armies","Petite carte":"Small map","1 contre 1 · ville au centre":"1v1 · city in the center","· petite carte 1 contre 1":"· small 1v1 map","1 ville":"1 city","Taille de la carte":"Map size","Décor":"Terrain","Camps":"Teams","Niveau des adversaires":"Opponent level","Réglages":"Settings","Votre partie":"Your game","Stratégie temps réel":"Real-time strategy","▶ Lancer la partie":"▶ Start game","▶ Nouvelle partie":"▶ New game","Arborescence":"Evolution tree","Aide du jeu":"Game help","← Retour":"← Back","Camion PC":"Command truck","Poste de commandement":"Command post","Remettre en camion":"Pack into truck","Annuler le déploiement":"Cancel deployment","Repli en camion en cours…":"Packing into truck…","Déploiement du poste de commandement : aucune construction autour avant la fin":"Command post deploying: nothing can be built around it until it is finished","Poste de commandement déployé":"Command post deployed","Camion PC prêt à partir":"Command truck ready to move","Impossible de déployer ici : il faut 3×3 cases libres, loin des bâtiments ennemis":"Cannot deploy here: 3×3 free tiles needed, away from enemy buildings","Déploiement en cours : aucune construction autour avant la fin":"Deploying: nothing can be built around it until it is finished","est vaincue : plus de poste de commandement ni de camion PC":"army is defeated: no more command post or command truck","Votre base est tombée (plus de poste de commandement ni de camion PC) après":"Your base has fallen (no more command post or command truck) after","Repli demandé…":"Packing requested…","Déploiement demandé…":"Deployment requested…","Camions :":"Trucks:","Repli du poste de commandement en camion…":"Packing the command post into a truck…","Puits ou Usine GNL":"Oil well or LNG plant","renfort +50 % des murs, portails et tourelles, production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin.":"+50% stronger walls, gates and turrets, +50% production per military building, secret service: hackers hack from twice as far away.","Militaire":"Military","Astuce : maintenez et glissez sur la carte pour poser plusieurs bâtiments en grille.":"Tip: hold and drag on the map to place several buildings in a grid.","Aucun emplacement valide dans cette zone":"No valid spot in this area",": construction lancée":": construction started","emplacement(s) impossible(s)":"spot(s) not possible","Grand entrepôt":"Large warehouse","Entrepôt solaire":"Solar warehouse","Entrepôt":"Warehouse","Hangar":"Shed","Atelier Sodyum":"Sodyum workshop","Atelier":"Workshop","Bureaux":"Offices","Usine à silos":"Silo plant","Camionnette MAN TGE":"MAN TGE van","Camionnette MAN TGE : sélectionnez un hacker puis touchez-la pour la pirater (":"MAN TGE van: select a hacker, then tap it to hack it (","s). Elle devient un essaim de drones à vos ordres.":"s). It becomes a drone swarm under your command.","Piratage de la camionnette MAN TGE :":"Hacking the MAN TGE van:","s à côté du véhicule":"s next to the vehicle","Camionnette MAN TGE piratée : essaim de drones à vos ordres, camouflé en véhicule civil":"MAN TGE van hacked: drone swarm under your command, disguised as a civilian vehicle","▶ Reprendre":"▶ Resume","Son":"Sound","Activé":"On","Coupé":"Off","Taille de l'interface":"Interface size","Langue":"Language","Réduire":"Smaller","Agrandir":"Larger","Produire":"Produce","File vide : touchez une unité pour la commander":"Empty queue: tap a unit to order it","Maintenir 3 s":"Hold 3 s","Maintenir 3 s pour détruire":"Hold 3 s to destroy","Maintenez le bouton rouge 3 secondes pour détruire":"Hold the red button for 3 seconds to destroy","unité(s) détruite(s)":"unit(s) destroyed","bâtiment(s) démoli(s), 50 % remboursés":"building(s) demolished, 50% refunded","Duel : 2 satellites maximum par joueur":"Duel: 2 satellites max per player",": production annulée, remboursée":": production cancelled, refunded",": toucher pour annuler":": tap to cancel","Bâtiment":"Building","Énergie insuffisante : production d'unités, défenses, puits, minicarte et satellites à l'arrêt. Construisez une centrale.":"Low power: unit production, defenses, wells, minimap and satellites are offline. Build a power plant.","Production à l'arrêt : énergie insuffisante":"Production halted: low power","Moyenne":"Medium","Petite":"Small","1 contre 1 · rapide":"1 vs 1 · fast","Carte moyenne (deux fois moins de surface) : vous contre l'armée rouge, une ville au centre.":"Medium map (half the area): you against the red army, one city in the centre.","Petite carte (trois fois moins de surface que la grande) : un face-à-face rapide contre l'armée rouge, une ville au centre.":"Small map (a third of the large one): a fast head-to-head against the red army, one city in the centre.","· petite carte":"· small map","· carte moyenne":"· medium map","· grande carte":"· large map","Banque":"Bank","Banque piratée : +1 000 crédits par seconde":"Bank hacked: +1,000 credits per second","Banque : il faut":"Bank: you need","hackers à l'intérieur pour la pirater":"hackers inside to hack it","Banque · faites-y entrer":"Bank · send in","hackers : +1 000 crédits par seconde":"hackers: +1,000 credits per second","Atelier Sodyum occupé : +1 000 000 crédits !":"Sodyum workshop occupied: +1,000,000 credits!","tourelles":"turrets","Trop près de l'ennemi : pas de défense à moins de":"Too close to the enemy: no defenses within","cases de ses bâtiments":"tiles of its buildings"};
+const EN_D={": 3 920 PV.":": 3,920 HP.",": choisissez au menu":": choose in the menu",": en mode":": in mode","· ☢ bombe prête":"· ☢ bomb ready","· actif":"· active","· blindé":"· armored","· camouflé":"· disguised","· carburant":"· fuel","· carte identique pour les deux joueurs · 5 000 crédits, 5 chars, 10 fusiliers":"· identical map for both players · 5,000 credits, 10 tanks, 30 riflemen","· consomme":"· uses","· départ":"· start","· furtifs, repérés quand ils tirent · touchez un bâtiment ennemi occupé pour l'assaut":"· stealthy, spotted when they fire · tap an occupied enemy building to assault it","· glisser":"· drag","· inactif (bâtiment non occupé)":"· inactive (building not occupied)","· la vôtre":"· yours","· livrez une caisse en Chinook":"· deliver a crate by Chinook","· missile prêt":"· missile ready","· préparation":"· preparing","· prêt":"· ready","· produit":"· produces","· PV":"· HP","· recharge":"· reload","· tous les bâtiments requis":"· all required buildings","· vide":"· empty","· vide ·":"· empty ·","· vol":"· flight","», actuels et futurs":"», current and future","(crédits insuffisants pour le reste)":"(not enough credits for the rest)","(hors tension)":"(no power)","(neige, arbres givrés),":"(snow, frosted trees),","(recharge":"(reload","⚡ libres (vous avez":"⚡ free (you have","$ par drone":"$ per drone","$ par drone)":"$ per drone)","accrochée : survolez un bâtiment occupé puis Déployer":"attached: fly over an occupied building, then Deploy","appareil(s) en patrouille":"aircraft on patrol","appareil(s) envoyé(s) en réparation à l'aéroport":"aircraft sent for repair at the airport","atteint ! Nouveaux bâtiments et unités disponibles.":"reached! New buildings and units available.","avions)":"planes)","bâtiment(s)":"building(s)","bâtiments":"buildings","bâtiments sélectionnés : production répartie":"buildings selected: production split","canon AA ·":"AA gun ·","capturé(e)":"captured","cases : abat les drones kamikazes sans fil et les TB2 ennemis (fibre insensible). Vos véhicules sont protégés des drones.":"tiles: shoots down wireless kamikaze drones and enemy TB2s (fiber-optic ones are immune). Your vehicles are protected from drones.","cases : détruit tout, y compris vos unités.":"tiles: destroys everything, including your own units.","contre":"vs","crédits nécessaires":"credits required","crédits toutes les":"credits every","défensif,":"defensive,","demandée…":"requested…","détourné(e) !":"hijacked!","détruit(e) !":"destroyed!","détruit(s)":"destroyed","drone(s) déployé(s)":"drone(s) deployed","drone(s) FPV lancé(s) : touchez une cible (câble de 1,5 km depuis l'opérateur)":"FPV drone(s) launched: tap a target (1.5 km cable from the operator)","drone(s) lâché(s) sur l'ennemi":"drone(s) released on the enemy","drone(s) lancé(s) sur la cible":"drone(s) launched at the target","drone(s) pour":"drone(s) for","drones déployés : sélectionnez-les et touchez une cible":"drones deployed: select them and tap a target","élément(s) : destruction demandée":"item(s): destruction requested","en cours :":"in progress:","en cours…":"in progress…","en production (maximum possible)":"in production (maximum possible)","encore sélectionné(s) : touchez un autre bâtiment":"still selected: tap another building","encore sélectionnée(s) : touchez un autre transport":"still selected: tap another transport","équipes.":"teams.","essaim(s) en route vers l'usine d'armement ·":"swarm(s) heading to the armaments factory ·","est vaincue : plus de centre de commandement ni de moissonneuse":"army is defeated: no more command center or harvester","et de portée":"and range","fantassin(s) entrent dans :":"infantry enter:","installé sur :":"installed on:","intercepteur(s) lâché(s) sur les drones et appareils ennemis":"interceptor(s) released on enemy drones and aircraft","mine(s) posée(s)":"mine(s) laid","mur(s) renforcé(s) en béton":"wall(s) reinforced with concrete","occupé(e) par les commandos":"occupied by commandos","occupé(e) par vos troupes":"occupied by your troops","opérationnel(le)":"operational","Patriot (à transporter en Chinook)":"Patriot (to be carried by Chinook)","piraté(e) : il passe sous votre contrôle":"hacked: it comes under your control","places : sélectionnez de l'infanterie puis touchez-le. Chars, avions et lance-missiles peuvent le raser.":"seats: select infantry, then tap it. Tanks, planes and rocket launchers can raze it.","plein (":"full (","pour vous":"for you","prêt":"ready","prêt(e)":"ready","prête":"ready","prête : sélectionnez un Chinook pour la transporter":"ready: select a Chinook to carry it","PV":"HP","PV. Renforcé en béton :":"HP. Concrete-reinforced:","rasé(e) : il reste des décombres":"razed: rubble remains","réparé":"repaired","s à côté du bâtiment":"s next to the building","s par puits relié par conduite.":"s per pipeline-connected well.","s) : décollage à la fin":"s): takes off when done","sélectionnés":"selected","unité(s)":"unit(s)","unité(s) débarquent":"unit(s) unloading","unité(s) embarquent":"unit(s) boarding","unité(s) en escorte":"unit(s) escorting","unités dans":"units in","unités)":"units)","véhicules":"vehicles","wagon(s) vers la gare de destination":"wagon(s) to the destination station",", construisez :":", build:",", gaz":", gas",") : contrôlé par l'IA.":"): controlled by the AI.","). Construisez des centrales nucléaires.":"). Build nuclear power plants.","☢ ALERTE : bombe nucléaire ennemie en approche ! Elle ne peut pas être interceptée":"☢ WARNING: incoming enemy nuclear bomb! It cannot be intercepted","☢ Bombe nucléaire lancée : impact dans":"☢ Nuclear bomb launched: impact in","☢ Bombe nucléaire prête : sélectionnez le lanceur, puis Lancer":"☢ Nuclear bomb ready: select the launcher, then Launch","☢ Centrale nucléaire détruite : explosion majeure !":"☢ Nuclear plant destroyed: major explosion!","☢ Explosion d'une centrale nucléaire ennemie !":"☢ Enemy nuclear plant exploded!","☢ Ouverture du silo…":"☢ Opening the silo…","☢ Une bombe nucléaire a été lancée":"☢ A nuclear bomb has been launched","⚠ Énergie insuffisante : recharge arrêtée":"⚠ Insufficient power: recharging halted","⚠ Hors tension ·":"⚠ No power ·","✕ Annuler":"✕ Cancel","1 bombe par lanceur, toutes les 5 min. Non interceptable. Rayon":"1 bomb per launcher, every 5 min. Cannot be intercepted. Radius","1 satellite par service secret":"1 satellite per secret service","2 bombes lourdes larguées : retour à la base":"2 heavy bombs dropped: returning to base","À bord :":"On board:","Aéroport":"Airport","Aéroport militaire":"Military airport","Aéroports pleins : 10 avions maximum par aéroport":"Airports full: maximum 10 planes per airport","Agent à bord : il en faut un second pour détourner le véhicule":"Agent on board: a second one is needed to hijack the vehicle","Agent secret":"Secret agent","Aléatoire":"Random","Alerte : assaut ennemi dans un de vos bâtiments !":"Alert: enemy assault on one of your buildings!","Alerte : barrage ennemi (missiles, artillerie, drones) avant l'assaut !":"Alert: enemy barrage (missiles, artillery, drones) before the assault!","Alerte : bombardement ennemi !":"Alert: enemy bombing raid!","Alerte : missile balistique ennemi en approche !":"Alert: enemy ballistic missile incoming!","Alerte : missile balistique ennemi lancé !":"Alert: enemy ballistic missile launched!","Alimente la base en électricité.":"Supplies the base with electricity.","Aller à l'aéroport":"Go to the airport","Ami connecté : la partie démarre":"Friend connected: the game is starting","Ami connecté. En attente de sa confirmation…":"Friend connected. Waiting for their confirmation…","Annulé":"Cancelled","Annuler":"Cancel","Annuler constr.":"Cancel constr.","Anti-balistique :":"Anti-ballistic:","Antiaérien":"Anti-air","Antichar Javelin":"Javelin anti-tank","Argent de départ (chaque joueur)":"Starting money (each player)","Armée":"Army","Arrêter":"Stop","Assaut à l'intérieur :":"Assault inside:","assaut blindé":"armored assault","Assaut ennemi combiné : blindés, infanterie et aviation !":"Combined enemy assault: armor, infantry and aircraft!","Assaut ennemi repoussé":"Enemy assault repelled","Assaut repoussé : commandos perdus":"Assault repelled: commandos lost","Attaque":"Attack","Attaque-mouvement : cliquez la destination":"Attack-move: click the destination","Aucun aéroport disponible":"No airport available","Aucun drone à bord":"No drones on board","Aucune bombe prête":"No bomb ready","Aucune gare reliée par voie ferrée":"No station connected by rail","Aucune mine en réserve":"No mines in reserve","Aucune unité à bord":"No units on board","Aucune usine d'armement disponible":"No armaments factory available","Aucune voie ferrée entre ces deux gares":"No rail between these two stations","Aucune voie ferrée vers cette gare":"No rail to this station","Avion de chasse":"Fighter jet","Avion prêt au décollage":"Plane ready for takeoff","Barre HLM":"Housing block","Bâtiment démoli":"Building demolished","Bâtiment plein : les commandos restent dehors":"Building full: commandos stay outside","Bâtiment pris d'assaut :":"Building stormed:","Bombardier":"Bomber","Bombardier en route vers la cible":"Bomber heading to the target","Bombardier en vol vers ce point":"Bomber flying to this point","Bombardier furtif":"Stealth bomber","Bombardier furtif ennemi signalé en approche":"Enemy stealth bomber spotted approaching","Bombardier furtif prêt : sélectionnez-le puis touchez la cible":"Stealth bomber ready: select it, then tap the target","Bombardier non réarmé : retour à la base":"Bomber not rearmed: returning to base","Bombes larguées : retour à la base":"Bombs dropped: returning to base","Bord":"Edge","Bord (au hasard)":"Edge (random)","Briser":"Break","Brouillage sur":"Jamming over","Brouilleur anti-drone":"Anti-drone jammer","Brouilleur mobile":"Mobile jammer","Bulldozer : murs, portails, et arbres à raser.":"Bulldozer: walls, gates, and trees to clear.","Bulldozer(s) : déblayage des décombres":"Bulldozer(s): clearing rubble","Bunker opérationnel":"Bunker operational","Caisse canon AA":"AA gun crate","Caisse Patriot":"Patriot crate","Caisses prêtes :":"Crates ready:","Camoufler":"Disguise","canon AA":"AA gun","Canon AA de toit":"Rooftop AA gun","Canon AA Gepard":"Gepard AA gun","Canon AA sur le toit":"AA gun on the roof","Canon CAESAR":"CAESAR gun","Carré":"Square","Caserne":"Barracks","Caserne (niv. 5)":"Barracks (lvl 5)","Caserne requise":"Barracks required","Centrale électrique":"Power plant","Centrale nucléaire":"Nuclear plant","Centre":"Center","Centre commercial":"Shopping mall","CENTRE COMMERCIAL":"SHOPPING MALL","Certains drones n'ont plus de portée : approchez un brouilleur mobile":"Some drones are out of range: bring a mobile jammer closer","Ces unités ne peuvent pas monter dans ce transport":"These units cannot board this transport","Ces unités ne peuvent pas toucher cette cible":"These units cannot hit this target","Chacun pour soi":"Free for all","Chacun pour soi :":"Free-for-all:","Chaque armée ennemie suit une doctrine tirée au sort : assaut, nucléaire, forteresse, sabotage ou aviation…":"Each enemy army follows a random doctrine: assault, nuclear, fortress, sabotage or air power…","Char":"Tank","Char du génie":"Engineer tank","Char lourd":"Heavy tank","Charge C4":"C4 charge","Charge C4 : drones FPV +100 % de puissance":"C4 charge: FPV drones +100% power","Charge C4 : tous vos drones FPV (sans fil et fibre) frappent 2× plus fort":"C4 charge: all your FPV drones (wireless and fiber) hit 2× harder","Charge de déminage lancée":"Demining charge launched","Charge en préparation :":"Charge being prepared:","Choisir une zone":"Choose an area","Choisissez au moins un adversaire dans une autre équipe":"Choose at least one opponent on another team","Choisissez les équipes, puis le niveau des adversaires.":"Choose the teams, then the opponents' level.","Cible aérienne : seuls les antiaériens, Patriot, Gepard, avions et l'infanterie antichar peuvent la toucher":"Aerial target: only anti-air units, Patriots, Gepards, planes and anti-tank infantry can hit it","Cinq armées sur une grande carte : vous, la rouge, l'orange, la violette et un joueur mystère. Vous démarrez avec 5 000 crédits, 5 chars et 10 fusiliers.":"Five armies on a big map: you, the red one, the orange one, the purple one and a mystery player. You start with 5,000 credits, 10 tanks and 30 riflemen.","Classique":"Classic","Clavier":"Keyboard","Collez la mine à un gisement de minerai":"Place the mine next to an ore deposit","Commandos :":"Commandos:","Commandos : assaut de":"Commandos: assaulting","Commandos : prise de":"Commandos: taking","Commandos à bord : touchez un bâtiment pour les déposer en corde (assaut s'il est occupé par l'ennemi)":"Commandos on board: tap a building to rope them in (assault if enemy-occupied)","Commencer":"Start","Conduite":"Pipeline","Conduites, rails":"Pipelines, rails","Confirmer ?":"Confirm?","Connecté. En attendant que votre ami lance la partie…":"Connected. Waiting for your friend to start the game…","Connexion perdue avec l'hôte…":"Connection to the host lost…","Connexion satellite globale : toute la carte est visible, les anciens satellites sont désorbités":"Global satellite link: the whole map is visible, old satellites are deorbited","Connexion satellite globale active":"Global satellite link active","Connexion…":"Connecting…","Consomme":"Uses","Construction annulée":"Construction cancelled","Construction demandée":"Construction requested","Construction en cours…":"Construction in progress…","Construction lancée":"Construction started","Construire":"Build","Construire un bâtiment":"Build a building","Construisez d'abord :":"Build first:","Construisez d'abord une Caserne":"Build a Barracks first","Couloir nettoyé : les avions rentrent":"Corridor cleared: planes are returning","course à l'arme nucléaire":"nuclear arms race","Crédits":"Credits","Crédits insuffisants":"Not enough credits","Crédits insuffisants pour recharger l'essaim (":"Not enough credits to refill the swarm (","Créer un duel":"Create a duel","Débarquer":"Unload","Décombres déblayés : terrain constructible":"Rubble cleared: buildable ground","Défaite":"Defeat","Défend automatiquement la zone.":"Automatically defends the area.","Défense":"Defense","Démolir":"Demolish","Départ":"Depart","Départ du train :":"Train departing:","Déplacer":"Move","Déploiement annulé":"Deployment cancelled","Déployer":"Deploy","Déployer drones":"Deploy drones","Dernier ordre":"Last order","Désélect.":"Deselect","Désélectionné":"Deselected","Désert":"Desert","Désert (5 villes)":"Desert (5 cities)","Détoner":"Detonate","Détruire":"Destroy","Détruire la sélection":"Destroy selection","Dézoomer":"Zoom out","Difficile":"Hard","Direction le service secret pour camouflage":"Head to the secret service for disguise","Disponible au niveau":"Available at level","Doctrines ennemies":"Enemy doctrines","Donnez ce code à votre ami (il doit ouvrir le jeu, toucher « Rejoindre » et le saisir) :":"Give this code to your friend (they must open the game, tap “Join” and enter it):","Drone à court de portée : approchez un brouilleur mobile pour la réinitialiser":"Drone out of range: bring a mobile jammer closer to reset it","Drone brouillé : liaison perdue":"Drone jammed: link lost","Drone en défense : attaque d'un ennemi":"Drone on defense: attacking an enemy","Drone FPV : câble à longueur maximale (1,5 km)":"FPV drone: cable at maximum length (1.5 km)","Drone FPV fibre":"Fiber FPV drone","Drone intercepteur":"Interceptor drone","Drone kamikaze":"Kamikaze drone","Drone sans portée : approchez un brouilleur mobile pour la réinitialiser":"Drone out of range: bring a mobile jammer closer to reset it","Drone TB2":"TB2 drone","Drones :":"Drones:","Drones à bord :":"Drones on board:","Drones FPV +100 % · $":"FPV drones +100% · $","Duel en ligne":"Online duel","Duel en ligne : vous êtes la base en bas à gauche":"Online duel: you are the base at the bottom left","Duel en ligne : vous êtes la base en haut à droite":"Online duel: you are the base at the top right","Duel en ligne · 1 contre 1 avec un ami":"Online duel · 1 vs 1 with a friend","Duel indisponible":"Duel unavailable","Échap":"Esc","Éco":"Eco","Économie":"Economy","Église":"Church","Élevée":"High","Embarquement à la gare la plus proche, puis départ automatique vers la gare choisie":"Boards at the nearest station, then departs automatically for the chosen station","Embarquement dans le train de cette gare (sélectionnez la gare pour le faire partir)":"Boards this station's train (select the station to send it off)","Embarquer":"Board","Emplacement impossible":"Impossible location","Emplacement invalide : zone explorée, libre, près de vos bâtiments":"Invalid location: explored, free area near your buildings","En attente de votre ami…":"Waiting for your friend…","En réserve :":"In reserve:","Énergie":"Power","Énergie insuffisante : il faut":"Not enough power: you need","Énergie insuffisante : minicarte et satellites coupés. Construisez une centrale.":"Not enough power: minimap and satellites cut. Build a power plant.","Énergie rétablie":"Power restored","Ennemi ·":"Enemy ·","Ennemis":"Enemies","Équipe":"Team","Équipes":"Teams","Équipes au hasard":"Random teams","Escorter":"Escort","Essaim : intercepteurs":"Swarm: interceptors","Essaim : kamikazes":"Swarm: kamikazes","Essaim de drones":"Drone swarm","Essaim rechargé :":"Swarm refilled:","Essaims":"Swarms","Essaims déjà pleins":"Swarms already full","Été":"Summer","Évacuer":"Evacuate","Évacuer tout":"Evacuate all","Exploser sur place":"Self-destruct","Extrait le minerai voisin en continu.":"Continuously extracts nearby ore.","Facile":"Easy","Fermer":"Close","Files de production pleines":"Production queues full","Fluide":"Smooth","Formation : sélectionnez au moins 2 unités terrestres de combat":"Formation: select at least 2 ground combat units","Formation aérienne":"Air formation","Formation aérienne : au moins 2 avions":"Air formation: at least 2 planes","Formation brisée":"Formation broken","Frappe":"Strike","Frappe ordonnée":"Strike ordered","Fusilier":"Rifleman","Garage de réparation":"Repair garage","Gare ferroviaire":"Train station","Génie : déminage automatique ; touchez un mur, portail ou bâtiment ennemi pour la charge linéaire":"Engineer: automatic demining; tap a wall, gate or enemy building for the linear charge","Glissez d'une gare à l'autre pour poser des rails":"Drag from one station to another to lay rails","Glissez du puits jusqu'à la raffinerie pour tracer une conduite":"Drag from the well to the refinery to lay a pipeline","Glissez sur le terrain pour tracer un mur":"Drag across the terrain to draw a wall","Glissez sur les conduites ou rails à supprimer (50 % remboursés)":"Drag over pipelines or rails to remove (50% refunded)","Graphismes":"Graphics","Gratte-ciel":"Skyscraper","Hacker : touchez un bâtiment ennemi, puis restez à côté pendant le piratage":"Hacker: tap an enemy building, then stay next to it during the hack","Hélicoptère de combat":"Combat helicopter","Héliportage : assaut des commandos sur":"Helicopter drop: commando assault on","Héliportage : les commandos vont occuper":"Helicopter drop: the commandos will occupy","Herbe":"Grass","Hiver":"Winter","Hôpital":"Hospital","HORS":"NO","Hôtel de ville":"Town hall","Hôtel Voile":"Sail Hotel","Il faut au moins un adversaire dans une autre équipe que la vôtre.":"You need at least one opponent on a team other than yours.","Il faut au moins une moissonneuse pour construire un centre de commandement":"You need at least one harvester to build a command center","Immeuble":"Building","Infra&shy;structures":"Infra&shy;structure","Infrastructures":"Infrastructure","Intercepteurs :":"Interceptors:","Intercepteurs à bord :":"Interceptors on board:","Inutile : connexion satellite globale active":"Not needed: global satellite link active","Joueur":"Player","Joueur mystère":"Mystery player","Joueurs, équipes, départs":"Players, teams, starts","L'ami est parti. En attente…":"Your friend left. Waiting…","L'armée":"The","L'hôte a quitté la partie":"The host left the game","L'hôte est parti. Recherche…":"The host left. Searching…","Lance-missiles":"Rocket launcher","Lancer":"Launch","Lancer ☢":"Launch ☢","Lancer FPV":"Launch FPV","Lancer la partie":"Start the game","Lanceur balistique mobile":"Mobile ballistic launcher","Lanceur de fusée nucléaire":"Nuclear rocket launcher","Lanceur lourd":"Heavy launcher","Laser antidrone":"Anti-drone laser","Laser hors service : énergie insuffisante":"Laser offline: insufficient power","Le Chinook va accrocher la caisse à l'usine d'armement":"The Chinook will hook the crate at the armaments factory","Le duel en ligne a besoin de la connexion entre joueurs de Claude. Ouvrez le jeu depuis le lien partagé dans claude.ai, connecté à votre compte (votre ami doit avoir été invité à la page avec le droit de contribuer).":"Online duel needs the connection between Claude players. Open the game from the shared link in claude.ai, signed in to your account (your friend must have been invited to the page with permission to contribute).","Le jeu ralentissait : qualité passée en Économie (modifiable au menu)":"The game was lagging: quality switched to Economy (changeable in the menu)","Le joueur mystère est votre allié":"The mystery player is your ally","Le lien avec votre ami semble coupé…":"The link with your friend seems cut…","Les intercepteurs ne visent que les drones et les appareils":"Interceptors only target drones and aircraft","Les moissonneuses y déposent le minerai.":"Harvesters drop their ore here.","Les prochains essaims partent avec 8 drones intercepteurs (ils ne visent que drones et appareils)":"Next swarms leave with 8 interceptor drones (they only target drones and aircraft)","Les prochains essaims partent avec 8 drones kamikazes":"Next swarms leave with 8 kamikaze drones","Ligne":"Line","Magasin":"Shop","Maison":"House","maîtrise du ciel":"air superiority","Maximum 4 services secrets":"Maximum 4 secret services","Mécano":"Mechanic","Médecin":"Medic","Militaires":"Military","Mine ennemie neutralisée":"Enemy mine neutralized","Mine prête. Sélectionnez l'usine d'armement : Poser mine":"Mine ready. Select the armaments factory: Lay mine","Mines :":"Mines:","Mines, puits, raffinerie":"Mines, wells, refinery","Minicarte":"Minimap","Minicarte hors tension : construisez une centrale électrique":"Minimap offline: build a power plant","Missile balistique":"Ballistic missile","Missile balistique intercepté par vos Patriot !":"Ballistic missile intercepted by your Patriots!","Missile balistique lancé":"Ballistic missile launched","Missile balistique prêt : sélectionnez le silo, puis Lancer":"Ballistic missile ready: select the silo, then Launch","Missiles antiaériens à longue portée.":"Long-range anti-air missiles.","Mode actif : les unités poursuivent l'ennemi":"Active mode: units pursue the enemy","Mode défensif : les drones restent en position et frappent tout ennemi qui approche (intercepteurs : drones et hélicoptères dans le périmètre)":"Defensive mode: drones hold position and strike any enemy that approaches (interceptors: drones and helicopters within the perimeter)","Mode défensif : les unités tiennent la position":"Defensive mode: units hold position","Moissonneuse":"Harvester","Montée au niveau":"Moving up to level","Monter de niveau":"Level up","Mosquée":"Mosque","Mur":"Wall","Mur en béton :":"Concrete wall:","Mur en sacs de sable :":"Sandbag wall:","Murs":"Walls","Murs, portails et tourelles renforcés de 50 % · portée des tourelles +50 %":"Walls, gates and turrets reinforced by 50% · turret range +50%","Murs, portails, tourelles · $":"Walls, gates, turrets · $","Musée":"Museum","mystère":"mystery","Mystère":"Mystery","Neige":"Snow","Niv.":"Lvl","Niveau":"Level","Niveau ▲":"Level ▲","Niveau 5":"Level 5","Niveau 6":"Level 6","Niveau 7":"Level 7","Niveau maximum atteint":"Maximum level reached","Niveaux":"Levels","Nombre de joueurs":"Number of players","Non relié : tracez une conduite (bulldozer) jusqu'à une raffinerie.":"Not connected: lay a pipeline (bulldozer) to a refinery.","Nord-est":"North-east","Nord-ouest":"North-west","Occupants :":"Occupants:","Opérateur FPV":"FPV operator","Opérateur perdu : drone FPV hors contrôle":"Operator lost: FPV drone out of control","Ordre de raser :":"Raze order:","Ouest":"West","Passage au niveau":"Moving to level","Patriot de toit":"Rooftop Patriot","Patriot sur le toit":"Patriot on the roof","Patrouille":"Patrol","Personnalisée":"Custom","PIRATAGE":"HACKING","Piratage de":"Hacking","Plus de caisse en stock":"No crate in stock","Plus de drones : 1 nouveau toutes les":"No more drones: 1 new one every","Plus de mines à bord":"No more mines on board","Plus de mines en réserve":"No more mines in reserve","Point de ralliement défini":"Rally point set","Portail":"Gate","Portail blindé":"Armored gate","Portée du drone réinitialisée":"Drone range reset","Poser mine":"Lay mine","Posez l'usine GNL sur un point de gaz, puis reliez-la à une raffinerie par conduite":"Place the LNG plant on a gas point, then connect it to a refinery by pipeline","Posez le bâtiment : cliquez, ou glissez puis relâchez au doigt":"Place the building: click, or drag and release with your finger","Posez le bunker, le bulldozer le construira":"Place the bunker, the bulldozer will build it","Posez le puits sur une tache de pétrole, puis reliez-le à une raffinerie par conduite":"Place the well on an oil patch, then connect it to a refinery by pipeline","Posez le quartier général : zone explorée, loin de l'ennemi":"Place the headquarters: explored area, far from the enemy","Pour le niveau":"For level","Prêt":"Ready","Prochaine bombe dans":"Next bomb in","Production +50 % active sur tous vos bâtiments de ce type":"Production +50% active on all your buildings of this type","Production +50 % sur tous vos bâtiments «":"Production +50% on all your buildings of type «","Production et défense":"Production and defense","Produisez la caisse à l'usine d'armement":"Produce the crate at the armaments factory","Produit":"Produces","Produit 1 200 ⚡ (10× une centrale). Si elle est détruite par l'ennemi, elle explose sur un très grand rayon. La démolir ne provoque pas d'explosion.":"Produces 1,200 ⚡ (10× a power plant). If destroyed by the enemy, it explodes over a very large radius. Demolishing it causes no explosion.","Puits":"Well","Puits de gaz":"Gas well","Puits de pétrole détruit : incendie pendant 5 min":"Oil well destroyed: fire for 5 min","QG, soutien, transport":"HQ, support, transport","Qualité":"Quality","Quartier général":"Headquarters","Raffine : pétrole":"Refines: oil","Raffinerie":"Refinery","Raid ennemi sur vos moissonneuses !":"Enemy raid on your harvesters!","Ralliement":"Rally","Rassemblement de troupes ennemies détecté…":"Enemy troop buildup detected…","Réarmement :":"Rearm:","Réarmement en cours (":"Rearming (","Rechargement :":"Reload:","Rechargement en cours : décollage à la fin":"Reloading: takes off when done","Recharger":"Refill","Recherche de la partie…":"Looking for the game…","Recherche en cours":"Research in progress","Récoltez, construisez, puis attaquez.":"Harvest, build, then attack.","Récupère 50 %":"Recovers 50%","Rejoindre":"Join","Rejoindre un duel":"Join a duel","Relié à une raffinerie : produit.":"Connected to a refinery: producing.","Reliez deux gares par des rails (bulldozer), puis touchez une gare avec des véhicules sélectionnés.":"Connect two stations with rails (bulldozer), then tap a station with vehicles selected.","Rembours. 50 %":"Refund 50%","Remboursé à 80 %":"80% refunded","Renforcé : +50 % de résistance":"Reinforced: +50% durability","Renforcer":"Reinforce","Renforcer +50%":"Reinforce +50%","Rentrer":"Return","Réparation":"Repair","Répare les véhicules qui s'y arrêtent.":"Repairs vehicles that stop here.","Réparer":"Repair","Réparer les véhicules":"Repair vehicles","Répartition aléatoire":"Random split","Ressources":"Resources","Retirer":"Remove","Retour":"Back","Retour à l'aéroport":"Return to the airport","Robot terrestre":"Ground robot","Rouge":"Red","Saisir le code de l'ami":"Enter your friend's code","Saisissez le code de 4 lettres donné par votre ami.":"Enter the 4-letter code given by your friend.","Sans remboursement":"No refund","Satellite : 1 par service secret":"Satellite: 1 per secret service","Satellite · touchez la carte pour le déplacer":"Satellite · tap the map to move it","Satellite en déplacement":"Satellite moving","Satellite en orbite : touchez la carte pour le déplacer":"Satellite in orbit: tap the map to move it","Satellite global":"Global satellite","Satellite perdu : le service secret est détruit":"Satellite lost: the secret service is destroyed","Satellites hors tension : construisez une centrale":"Satellites offline: build a power plant","Sélection":"Selection","Sélectionnez des unités puis touchez la gare : 30 fantassins ou 2 véhicules par wagon":"Select units, then tap the station: 30 infantry or 2 vehicles per wagon","Service secret":"Secret service","Service secret · $1 000":"Secret service · $1,000","Services secrets":"Secret services","Services secrets :":"Secret services:","Silo de missile":"Missile silo","Souris":"Mouse","Stock :":"Stock:","Sud-est":"South-east","Sud-ouest":"South-west","Sud-ouest (plateau)":"South-west (plateau)","Survolez un bâtiment de la ville occupé par vos soldats":"Fly over a city building occupied by your soldiers","Tactile":"Touch","TB2 brouillé : drone abattu":"TB2 jammed: drone shot down","Temps":"Time","TENSION":"POWER","Tirage au sort :":"Random draw:","Tirage au sort : chacun pour soi.":"Random draw: free-for-all.","Toit :":"Roof:","Toit complet (":"Roof full (","Toucher à nouveau":"Tap again","Toucher un bâtiment":"Tap a building","Toucher un transport":"Tap a transport","Touchez l'équipe pour la changer (même lettre = alliés), touchez le départ pour échanger les places.":"Tap the team to change it (same letter = allies), tap the start to swap places.","Touchez l'unité à escorter":"Tap the unit to escort","Touchez la carte":"Tap the map","Touchez la cible : un missile part":"Tap the target: a missile launches","Touchez la cible à bombarder":"Tap the target to bomb","Touchez la cible de la bombe nucléaire (carte ou minicarte)":"Tap the nuclear bomb target (map or minimap)","Touchez la cible ou la destination des drones":"Tap the target or the drones' destination","Touchez la destination":"Tap the destination","Touchez la gare d'arrivée":"Tap the arrival station","Touchez la gare de destination":"Tap the destination station","Touchez la zone à frapper (longue portée)":"Tap the area to strike (long range)","Touchez la zone à observer (carte ou minicarte)":"Tap the area to observe (map or minimap)","Touchez le + (en bas à droite) pour construire.":"Tap the + (bottom right) to build.","Touchez le point":"Tap the point","Touchez le point de patrouille : aller-retour en attaquant tout ennemi croisé":"Tap the patrol point: round trips, attacking any enemy encountered","Touchez le terrain pour poser une mine":"Tap the ground to lay a mine","Touchez le toit à l'endroit voulu":"Tap the roof where you want it","Touchez un bâtiment à réparer":"Tap a building to repair","Touchez un de vos transports":"Tap one of your transports","Touchez un emplacement : vos unités passent, pas l'ennemi":"Tap a spot: your units pass, the enemy does not","Touchez une autre de vos gares":"Tap another of your stations","Touchez une de vos unités à escorter":"Tap one of your units to escort","Tour géante":"Giant tower","Tourelle":"Turret","tourelle Gatling":"Gatling turret","Tourelle Gatling":"Gatling turret","Tourelle Gatling en surchauffe : refroidissement":"Gatling turret overheated: cooling down","Tous contre vous":"Everyone against you","Tous les":"All:","Tous les murs":"All walls","Tous les silos sélectionnés sont pleins":"All selected silos are full","Toute la carte · $":"Whole map · $","Toutes les installations ennemies sont détruites. Durée :":"All enemy installations are destroyed. Duration:","Train :":"Train:","Train arrivé : troupes débarquées":"Train arrived: troops unloaded","Train complet (":"Train full (","Transport plein":"Transport full","Transports vides":"Empty transports","Troupes :":"Troops:","Un de vos bâtiments a été piraté !":"One of your buildings has been hacked!","Un de vos bâtiments a été pris d'assaut !":"One of your buildings has been stormed!","Un de vos véhicules a été détourné !":"One of your vehicles has been hijacked!","Un joueur mystère est entré en jeu…":"A mystery player has entered the game…","Un soldat est tombé dans :":"A soldier fell in:","Une autre partie ?":"Another game?","Une troisième armée, lourdement fortifiée, entre en guerre !":"A third army, heavily fortified, enters the war!","Unité ou bâtiment allié (":"Allied unit or building (","Unité ou bâtiment ennemi. Sélectionnez vos unités pour l'attaquer.":"Enemy unit or building. Select your units to attack it.","Unités modernes":"Modern units","Usine":"Factory","Usine d'armement":"Armaments factory","Usine d'armement lourd":"Heavy armaments factory","Usine GNL":"LNG plant","Usine GNL détruite : incendie de gaz pendant 3 min":"LNG plant destroyed: gas fire for 3 min","Usine lourde":"Heavy factory","VCI blindé":"Armored IFV","Véhicule camouflé en camion civil":"Vehicle disguised as a civilian truck","Véhicules envoyés au garage":"Vehicles sent to the garage","Victoire":"Victory","Ville":"City","Violet":"Purple","Vos alliés partagent leur vision avec vous et attaquent vos ennemis. Gagnez en éliminant toutes les armées adverses.":"Your allies share their vision with you and attack your enemies. Win by eliminating all opposing armies.","Vos unités sélectionnées ne peuvent pas viser ce drone : utilisez de l'infanterie, un antiaérien, un Gepard ou un laser":"Your selected units cannot target this drone: use infantry, an anti-air unit, a Gepard or a laser","Votre ami a quitté la partie":"Your friend left the game","Votre ami est prêt.":"Your friend is ready.","Votre base est tombée (plus de centre de commandement ni de moissonneuse) après":"Your base has fallen (no more command center or harvester) after","Votre missile a été intercepté":"Your missile was intercepted","Vous":"You","Vous donnez un code":"You give a code","Zoomer":"Zoom in","forteresse":"fortress","Violette":"Purple","soldats":"soldiers","fantassins,":"infantry,","5 villes":"5 cities","bombe":"bomb","et":"and","Cinq armées sur une grande carte : vous, la rouge, l'orange, la violette et un joueur mystère.":"Five armies on a big map: you, the red one, the orange one, the purple one and a mystery player.","Vous démarrez avec 5 000 crédits, 5 chars et 10 fusiliers.":"You start with 5,000 credits, 5 tanks and 10 riflemen.","Petite carte (deux fois moins de surface) : vous contre l'armée rouge, une ville au centre.":"Small map (half the area): you against the red army, with a city in the center.","Grande carte":"Large map","5 armées":"5 armies","Petite carte":"Small map","1 contre 1 · ville au centre":"1v1 · city in the center","· petite carte 1 contre 1":"· small 1v1 map","1 ville":"1 city","Taille de la carte":"Map size","Décor":"Terrain","Camps":"Teams","Niveau des adversaires":"Opponent level","Réglages":"Settings","Votre partie":"Your game","Stratégie temps réel":"Real-time strategy","▶ Lancer la partie":"▶ Start game","▶ Nouvelle partie":"▶ New game","Arborescence":"Evolution tree","Aide du jeu":"Game help","← Retour":"← Back","Camion PC":"Command truck","Poste de commandement":"Command post","Remettre en camion":"Pack into truck","Annuler le déploiement":"Cancel deployment","Repli en camion en cours…":"Packing into truck…","Déploiement du poste de commandement : aucune construction autour avant la fin":"Command post deploying: nothing can be built around it until it is finished","Poste de commandement déployé":"Command post deployed","Camion PC prêt à partir":"Command truck ready to move","Impossible de déployer ici : il faut 3×3 cases libres, loin des bâtiments ennemis":"Cannot deploy here: 3×3 free tiles needed, away from enemy buildings","Déploiement en cours : aucune construction autour avant la fin":"Deploying: nothing can be built around it until it is finished","est vaincue : plus de poste de commandement ni de camion PC":"army is defeated: no more command post or command truck","Votre base est tombée (plus de poste de commandement ni de camion PC) après":"Your base has fallen (no more command post or command truck) after","Repli demandé…":"Packing requested…","Déploiement demandé…":"Deployment requested…","Camions :":"Trucks:","Repli du poste de commandement en camion…":"Packing the command post into a truck…","Puits ou Usine GNL":"Oil well or LNG plant","renfort +50 % des murs, portails et tourelles, production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin.":"+50% stronger walls, gates and turrets, +50% production per military building, secret service: hackers hack from twice as far away.","Militaire":"Military","Astuce : maintenez et glissez sur la carte pour poser plusieurs bâtiments en grille.":"Tip: hold and drag on the map to place several buildings in a grid.","Aucun emplacement valide dans cette zone":"No valid spot in this area",": construction lancée":": construction started","emplacement(s) impossible(s)":"spot(s) not possible","Grand entrepôt":"Large warehouse","Entrepôt solaire":"Solar warehouse","Entrepôt":"Warehouse","Hangar":"Shed","Atelier Sodyum":"Sodyum workshop","Atelier":"Workshop","Bureaux":"Offices","Usine à silos":"Silo plant","Camionnette MAN TGE":"MAN TGE van","Camionnette MAN TGE : sélectionnez un hacker puis touchez-la pour la pirater (":"MAN TGE van: select a hacker, then tap it to hack it (","s). Elle devient un essaim de drones à vos ordres.":"s). It becomes a drone swarm under your command.","Piratage de la camionnette MAN TGE :":"Hacking the MAN TGE van:","s à côté du véhicule":"s next to the vehicle","Camionnette MAN TGE piratée : essaim de drones à vos ordres, camouflé en véhicule civil":"MAN TGE van hacked: drone swarm under your command, disguised as a civilian vehicle","▶ Reprendre":"▶ Resume","Son":"Sound","Activé":"On","Coupé":"Off","Taille de l'interface":"Interface size","Langue":"Language","Réduire":"Smaller","Agrandir":"Larger","Produire":"Produce","File vide : touchez une unité pour la commander":"Empty queue: tap a unit to order it","Maintenir 3 s":"Hold 3 s","Maintenir 3 s pour détruire":"Hold 3 s to destroy","Maintenez le bouton rouge 3 secondes pour détruire":"Hold the red button for 3 seconds to destroy","unité(s) détruite(s)":"unit(s) destroyed","bâtiment(s) démoli(s), 50 % remboursés":"building(s) demolished, 50% refunded","Duel : 2 satellites maximum par joueur":"Duel: 2 satellites max per player",": production annulée, remboursée":": production cancelled, refunded",": toucher pour annuler":": tap to cancel","Bâtiment":"Building","Énergie insuffisante : production d'unités, défenses, puits, minicarte et satellites à l'arrêt. Construisez une centrale.":"Low power: unit production, defenses, wells, minimap and satellites are offline. Build a power plant.","Production à l'arrêt : énergie insuffisante":"Production halted: low power","Moyenne":"Medium","Petite":"Small","1 contre 1 · rapide":"1 vs 1 · fast","Carte moyenne (deux fois moins de surface) : vous contre l'armée rouge, une ville au centre.":"Medium map (half the area): you against the red army, one city in the centre.","Petite carte (trois fois moins de surface que la grande) : un face-à-face rapide contre l'armée rouge, une ville au centre.":"Small map (a third of the large one): a fast head-to-head against the red army, one city in the centre.","· petite carte":"· small map","· carte moyenne":"· medium map","· grande carte":"· large map","Banque":"Bank","Banque piratée : +1 000 crédits par seconde":"Bank hacked: +1,000 credits per second","Banque : il faut":"Bank: you need","hackers à l'intérieur pour la pirater":"hackers inside to hack it","Banque · faites-y entrer":"Bank · send in","hackers : +1 000 crédits par seconde":"hackers: +1,000 credits per second","Atelier Sodyum occupé : +1 000 000 crédits !":"Sodyum workshop occupied: +1,000,000 credits!","tourelles":"turrets","Trop près de l'ennemi : pas de défense à moins de":"Too close to the enemy: no defenses within","cases de ses bâtiments":"tiles of its buildings","Production en pause : énergie insuffisante (":"Production paused: low power (","). Construisez une centrale.":"). Build a power plant.","Partie en ligne":"Online game","Donnez ce code à vos amis (1 ou 2 joueurs ; ils ouvrent le jeu, touchent « Rejoindre » et le saisissent) :":"Give this code to your friends (1 or 2 players; they open the game, tap “Join” and enter it):","carte identique pour tous":"same map for everyone","5 000 crédits, 4 chars, 10 fusiliers chacun":"5,000 credits, 4 tanks, 10 riflemen each","Joueur 1 (vous)":"Player 1 (you)","✅ hôte":"✅ host","Joueur 2":"Player 2","Joueur 3":"Player 3","en attente…":"waiting…","✅ prêt":"✅ ready","connexion…":"connecting…","⚠ autre version du jeu : il doit recharger la page":"⚠ different game version: they must reload the page","Mode de jeu":"Game mode","Vous + J2 contre J3":"You + P2 vs P3","Vous contre J2 + J3":"You vs P2 + P3","Lancer à 2":"Start with 2","Lancer à 3":"Start with 3","Rejoindre une partie":"Join a game","En ligne · 2 ou 3 joueurs avec des amis":"Online · 2 or 3 players with friends","Créer une partie":"Create a game","La partie a été lancée sans vous. Demandez à l'hôte de recréer une partie.":"The game started without you. Ask the host to create a new game.","Vous êtes éliminé : vous pouvez regarder la fin de la partie":"You are eliminated: you can watch the rest of the game","Tous les joueurs sont connectés : la partie démarre":"All players connected: the game starts","Joueur 2 est éliminé":"Player 2 is eliminated","Joueur 3 est éliminé":"Player 3 is eliminated","Joueur 2 a quitté la partie":"Player 2 left the game","Joueur 3 a quitté la partie":"Player 3 left the game"};
 
 /* variantes en minuscule initiale (le jeu met parfois les noms en minuscules) */
 {const PN=/^(Gepard|Javelin|Gatling|Patriot|Chinook|TB2|FPV|LNG|AA|C4|CAESAR|Sail|IFV|HQ)\b/;
@@ -1749,7 +1749,7 @@ function update(dt){
   G.pp=(G.pp||0)-dt;if(G.pp<=0){G.pp=.5;updPipes();updPower()}
   G.ft-=dt;if(G.ft<=0){G.ft=.18;updateVis();for(const t of [0,1,2,3,4])G.apd[t]=G.blds.some(b=>b.team===t&&b.type==='apdlab'&&b.prog>=1)}
   G.aitk-=dt;if(G.aitk<=0){G.aitk=1;for(const t of (G.aiTeams||[1,2,3,4])){aiCmd(t);aiTick(t)}if(!G.duel)mystTick(4)}
-  if(!G.over){
+  if(!G.over&&!(G.duel&&G.np>2)){
     const real=b=>!b.bp&&!b.city&&!b.roof,pb=G.blds.some(b=>b.team===0&&real(b)),eb=G.blds.some(b=>b.team>0&&b.team<NEU&&foe(0,b.team)&&real(b))||[1,2,3,4].some(t=>foe(0,t)&&!(G.elim&&G.elim[t])&&hasMcv(t));
     const noHq=!G.blds.some(b=>b.team===0&&b.type==='hq'&&!b.dead)&&!hasMcv(0);
     if(!eb){G.over=1;showOverlay('win')}else if(noHq){G.over=2;showOverlay('lose')}
@@ -10603,18 +10603,23 @@ window.__cust={CUST,custSetup,custValid,custPanel};
    L'hôte fait tourner toute la partie. L'invité reçoit l'état (instantanés par différences) et envoie ses ordres.
    Chez l'invité les équipes 0 et 1 sont échangées : son interface native croit être l'équipe 0. */
 let NG_SEED=null;
-const DG={on:false,role:null,code:null,nr:null,room:null,other:null,ready:false,tick:0,acc:0,seq:0,last:new Map(),dead:[],gone:[],booms:[],fires:[],rx:null,cmds:[],pend:new Map(),GM:new Map(),inKill:0,applying:0,lastRx:0,seen:new Set(),st:'',netBytes:0};
-const dsw=t=>t===0?1:t===1?0:t;
+const DG={guests:[],seat:1,teams:[0,1],mode:'ffa',gid:'',on:false,role:null,code:null,nr:null,room:null,other:null,ready:false,tick:0,acc:0,seq:0,last:new Map(),dead:[],gone:[],booms:[],fires:[],rx:null,cmds:[],pend:new Map(),GM:new Map(),inKill:0,applying:0,lastRx:0,seen:new Set(),st:'',netBytes:0};
+/* invité : son équipe devient 0 chez lui, l'équipe 0 de l'hôte prend son numéro (siège 1 ou 2) */
+const dsw=t=>{const s=DG.seat||1;return t===0?s:t===s?0:t};
+const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=118;
+const DUEL_VER=122;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
 /* ---------- création de la partie (identique des deux côtés) ---------- */
 function duelSetup(){
-  G.duel=1;G.ally=[0,1,2,3,4];G.aiTeams=[];G.mode='duel';
+  const PL=DG.teams&&DG.teams.length?DG.teams:[0,1];
+  G.duel=1;G.np=PL.length;G.aiTeams=[];G.mode='duel';
+  /* alliances : chacun pour soi, ou équipes (a : hôte + joueur 2 contre joueur 3 ; b : hôte contre joueurs 2 et 3) */
+  G.ally=PL.length>2&&DG.mode==='a'?[0,0,2,3,4]:PL.length>2&&DG.mode==='b'?[0,1,1,3,4]:[0,1,2,3,4];
   G.asl=G.asl||[];
   /* retrait silencieux (pas d'explosion, d'épave ni de son) : la partie démarre directement avec les bonnes unités */
   const zap=e=>{if(!e||e.dead)return;e.dead=1;e.quiet=1;
@@ -10622,22 +10627,37 @@ function duelSetup(){
     else{const i=G.blds.indexOf(e);if(i>=0)G.blds.splice(i,1);markBld(e,0);
       if(e.type==='well'||e.type==='gaswell'){const o=G.oil[G.oilAt[e.ty*MW+e.tx]];if(o)o.w=null}}};
   G.elim=G.elim||{};
-  for(const tm of [2,3,4]){G.elim[tm]=1;
+  for(const tm of [1,2,3,4]){if(PL.includes(tm))continue;G.elim[tm]=1;
     for(const u of G.units.slice())if(u.team===tm)zap(u);
     for(const b of G.blds.slice())if(b.team===tm){if(b.city){b.cargo=[];b.team=NEU}else zap(b)}}
-  for(const b of G.blds.slice())if(b.team===1&&(b.type==='barracks'||b.type==='factory'))zap(b);
-  for(const u of G.units.slice())if(u.team===1&&u.type==='rifle')zap(u);
-  const B=G.blds.find(b=>b.team===1&&b.type==='hq');
-  /* départ du duel : 4 chars, 10 fusiliers et 5 000 crédits pour chaque joueur */
-  for(let i=0;i<4;i++)mkUnit('tank',1,(B.tx+2+(i%5)*2.2)*TS,(B.ty+8+((i/5)|0)*2.4)*TS);
-  for(let i=0;i<10;i++)mkUnit('rifle',1,(B.tx+2+(i%10)*1.1)*TS,(B.ty+13+((i/10)|0)*1.2)*TS);
-  {const t0=G.units.filter(u=>u.team===0&&u.type==='tank');for(const u of t0.slice(4))zap(u)}
-  {const r0=G.units.filter(u=>u.team===0&&u.type==='rifle');for(const u of r0.slice(10))zap(u)}
+  /* départ identique pour chaque joueur : poste de commandement, 2 moissonneuses, 4 chars, 10 fusiliers, 5 000 crédits */
+  for(const T of PL){
+    const B=G.blds.find(b=>b.team===T&&b.type==='hq');if(!B)continue;
+    if(T!==0){
+      for(const b of G.blds.slice())if(b.team===T&&!b.city&&b.type!=='hq')zap(b);
+      for(const u of G.units.slice())if(u.team===T&&u.type!=='harv')zap(u);
+      for(let i=0;i<4;i++)mkUnit('tank',T,(B.tx+2+(i%5)*2.2)*TS,(B.ty+8+((i/5)|0)*2.4)*TS);
+      for(let i=0;i<10;i++)mkUnit('rifle',T,(B.tx+2+(i%10)*1.1)*TS,(B.ty+13+((i/10)|0)*1.2)*TS);
+      G.lv[T]=1;
+    }else{
+      {const t0=G.units.filter(u=>u.team===0&&u.type==='tank');for(const u of t0.slice(4))zap(u)}
+      {const r0=G.units.filter(u=>u.team===0&&u.type==='rifle');for(const u of r0.slice(10))zap(u)}
+    }
+    const hv=G.units.filter(u=>u.team===T&&u.type==='harv');for(const u of hv.slice(2))zap(u);
+    for(let i=hv.length;i<2;i++)mkUnit('harv',T,(B.tx+5+i*2)*TS,(B.ty+5)*TS);
+    G.cr[T]=5000;
+  }
   G.fx=[];G.decals&&(G.decals.length=0);G.bodies&&(G.bodies.length=0);G.shake=0;G.flash=0;
-  G.cr[0]=5000;G.cr[1]=5000;G.lv[1]=1;G.res1=null;
+  G.resP={};G.res1=null;G.hostOut=0;
 }
+/* état d'envoi propre à chaque invité (hôte) */
+function dNewPeer(peer,gid,seat){return {peer,gid,seat,st:'cfg',ready:false,lastRx:performance.now(),last:new Map(),seen:new Set(),seq:0,gAck:0,ackT:0,rtt:0,held:0,forceT:0,nextC:1,buf:new Map(),dead:[],booms:[],fires:[],ore:null,ov:null,left:0,warned:0}}
+const dIn=()=>DG.guests.filter(P=>DG.teams.includes(P.seat));
+function dCorner(t){const hq=G.blds.find(b=>b.team===t&&b.type==='hq');if(!hq)return '';return (hq.y<MH*TS/2?'en haut':'en bas')+' à '+(hq.x<MW*TS/2?'gauche':'droite')}
 function duelBegin(role,seed,season){
   DG.on=true;DG.role=role;DG.ready=false;DG.last=new Map();DG.dead=[];DG.gone=[];DG.booms=[];DG.fires=[];DG.cmds=[];DG.cq=0;DG.unack=[];DG.nextC=1;DG.away=false;DG.ak=0;DG.gAck=0;DG.ackT=0;DG.rtt=0;DG.held=0;DG.forceT=0;DG.buf=new Map();DG.pend=new Map();DG.GM=new Map();DG.tick=0;DG.acc=0;DG.seq=0;DG.rx=null;DG.seen=new Set();DG.lastRx=performance.now();
+  if(!DG.teams||!DG.teams.length)DG.teams=[0,1];
+  if(role==='host')DG.seat=0;else if(!DG.seat)DG.seat=1;
   GFX.season=season;
   const rr=Math.random;Math.random=mulb(seed*7919+13);NG_SEED=seed;
   MAPF=DG.small===2?2:DG.small?1:0;
@@ -10645,23 +10665,28 @@ function duelBegin(role,seed,season){
   $('pause').textContent='II';
   for(const e of G.units)DG.GM.set(e.id,e);for(const e of G.blds)DG.GM.set(e.id,e);
   if(role==='host'){
-    /* base de comparaison : état initial connu des deux côtés (l'invité n'a pas les unités de l'hôte) */
-    for(const e of G.blds)DG.last.set(e.id,dFields(e));
-    for(const u of G.units)if(u.team===1)DG.last.set(u.id,dFields(u));
+    /* base de comparaison par invité : état initial connu des deux côtés (bâtiments + ses propres unités) */
+    for(const P of dIn()){P.last=new Map();P.seen=new Set();P.seq=0;P.gAck=0;P.ackT=0;P.rtt=0;P.nextC=1;P.buf=new Map();P.dead=[];P.booms=[];P.fires=[];P.ore=null;P.ov=null;P.ready=false;P.lastRx=performance.now();
+      for(const e of G.blds)P.last.set(e.id,dFields(e,e.team===P.seat));
+      for(const u of G.units)if(u.team===P.seat)P.last.set(u.id,dFields(u,true));}
     const hq=G.blds.find(b=>b.team===0&&b.type==='hq');
     G.cam.x=hq.x-W/G.cam.z/2;G.cam.y=hq.y-H/G.cam.z/2;clampCam();
   }else{
-    /* l'invité se voit comme l'équipe 0 : échange des étiquettes */
-    for(const u of G.units.slice())if(u.team===0){u.quiet=1;u.dead=1;G.units.splice(G.units.indexOf(u),1);DG.GM.delete(u.id)}
+    /* l'invité se voit comme l'équipe 0 : il ne garde que ses unités, puis échange les étiquettes */
+    for(const u of G.units.slice())if(dPlayer(u.team)&&u.team!==DG.seat){u.quiet=1;u.dead=1;G.units.splice(G.units.indexOf(u),1);DG.GM.delete(u.id)}
+    const A=G.ally.slice();for(let t=0;t<5;t++)G.ally[dsw(t)]=A[t];
     for(const e of [...G.units,...G.blds])e.team=dsw(e.team);
-    for(const k of ['lv','cr','apd','fort','pw','kits','sat','inv','fastT'])if(G[k]){const t=G[k][0];G[k][0]=G[k][1];G[k][1]=t}
+    const S=DG.seat;
+    for(const k of ['lv','cr','apd','fort','pw','kits','sat','inv','fastT'])if(G[k]){const t=G[k][0];G[k][0]=G[k][S];G[k][S]=t}
+    if(G.elim){const e0=G.elim[0],eS=G.elim[S];G.elim[0]=eS;G.elim[S]=e0}
     G.nid=1e6;
     for(const e of [...G.units,...G.blds])if(e.team===0)dWrapOwn(e);
     const hq=G.blds.find(b=>b.team===0&&b.type==='hq');
     G.cam.x=hq.x-W/G.cam.z/2;G.cam.y=hq.y-H/G.cam.z/2;clampCam();
   }
   updateVis();overlayOn=false;$('ov').hidden=true;G.sig='';
-  msg(role==='host'?'Duel en ligne : vous êtes la base en bas à gauche':'Duel en ligne : vous êtes la base en haut à droite');
+  const n=DG.teams.length,mode=n>2?(DG.mode==='a'?' · équipes : hôte + joueur 2 contre joueur 3':DG.mode==='b'?' · équipes : hôte contre joueurs 2 et 3':' · chacun pour soi'):'';
+  msg((n>2?'Partie à 3':'Duel en ligne')+' : vous êtes la base '+dCorner(0)+mode);
 }
 /* ---------- transport ---------- */
 function dSend(topic,data){
@@ -10701,26 +10726,27 @@ function dFields(e,mine){
 const dSame=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>dSame(v,b[i])));
 const dStatic=e=>e.k==='b'&&(e.type==='wall'||e.type==='pipe'||e.type==='rail'||e.type==='gate'||e.city||e.roof);
 /* ---------- hôte : instantané ---------- */
-function dHostSnap(){
-  const out=[],gone=[],cap=DG.cap||(DFAST?60000:7000);let size=0;const T=DG.tick;
+function dHostSnap(P){
+  const T=P.seat;
+  const out=[],gone=[],cap=DG.cap||(DFAST?60000:7000);let size=0;const TK=DG.tick;
   const present=new Set();
   const cand=[];
   for(const u of G.units){
     if(u.dead)continue;
-    if(u.team===1)cand.push([u,true]);
-    else if(u.team===0&&teamSees(1,u.x,u.y)&&!sealHidden(u,1))cand.push([u,false]);
+    if(u.team===T)cand.push([u,true]);
+    else if(dPlayer(u.team)&&teamSees(T,u.x,u.y)&&!sealHidden(u,T))cand.push([u,false]);
   }
   for(const b of G.blds){
     if(b.dead)continue;
-    if(b.team===1){cand.push([b,true]);continue}
-    if(b.team===0){if(DG.seen.has(b.id)||teamSees(1,b.x,b.y)){DG.seen.add(b.id);cand.push([b,false])}continue}
+    if(b.team===T){cand.push([b,true]);continue}
+    if(dPlayer(b.team)){if(P.seen.has(b.id)||teamSees(T,b.x,b.y)){P.seen.add(b.id);cand.push([b,false])}continue}
     cand.push([b,false]);
   }
   for(const [e,mine] of cand){
     present.add(e.id);
-    const cur=dFields(e,mine),old=DG.last.get(e.id);
+    const cur=dFields(e,mine),old=P.last.get(e.id);
     let rec=null;
-    const refresh=((e.id+T)%(dStatic(e)?75:25))===0;
+    const refresh=((e.id+TK)%(dStatic(e)?75:25))===0;
     if(!old||refresh){rec=cur}
     else{
       for(const k in cur)if(!dSame(cur[k],old[k])){(rec||(rec={}))[k]=cur[k]}
@@ -10731,57 +10757,60 @@ function dHostSnap(){
     rec.i=e.id;rec.k=e.k;
     const s=JSON.stringify(rec);
     if(size+s.length>cap&&old)continue;
-    size+=s.length;out.push(rec);DG.last.set(e.id,cur);
+    size+=s.length;out.push(rec);P.last.set(e.id,cur);
   }
-  for(const id of DG.last.keys())if(!present.has(id)){gone.push(id);DG.last.delete(id)}
-  const S={n:++DG.seq,t:r2(G.t),e:out,g:gone,hs:Math.round(performance.now())};
-  if(DG.seq<=5||T%25===0)S.all=[...present];
-  S.cr=Math.round(G.cr[1]);S.lv=G.lv[1];S.pw=[G.pw[1].p,G.pw[1].c];S.res=G.res1?[G.res1.to,r1(G.res1.p),G.res1.dur]:null;
-  S.ak=DG.nextC-1;S.apd=G.apd[1]?1:0;if(G.fort)S.fort=G.fort[1]?1:0;
-  const now=G.t;DG.dead=DG.dead.filter(d=>now-d[2]<1.6);if(DG.dead.length)S.x=DG.dead.map(d=>[d[0],d[1]]);
-  if(DG.booms.length){S.bm=DG.booms.splice(0,24)}
-  if(DG.fires.length){S.fi=DG.fires.splice(0,6)}
+  for(const id of P.last.keys())if(!present.has(id)){gone.push(id);P.last.delete(id)}
+  const S={n:++P.seq,t:r2(G.t),e:out,g:gone,hs:Math.round(performance.now())};
+  if(P.seq<=5||TK%25===0)S.all=[...present];
+  const rs=G.resP&&G.resP[T];
+  S.cr=Math.round(G.cr[T]);S.lv=G.lv[T];S.pw=G.pw[T]?[G.pw[T].p,G.pw[T].c]:[0,0];S.res=rs?[rs.to,r1(rs.p),rs.dur]:null;
+  S.ak=P.nextC-1;S.apd=G.apd[T]?1:0;if(G.fort)S.fort=G.fort[T]?1:0;
+  const now=G.t;P.dead=P.dead.filter(d=>now-d[2]<1.6);if(P.dead.length)S.x=P.dead.map(d=>[d[0],d[1]]);
+  if(P.booms.length){S.bm=P.booms.splice(0,24)}
+  if(P.fires.length){S.fi=P.fires.splice(0,6)}
   /* minerai : seules les quantités qui ont changé */
-  const oc=[];if(!DG.ore)DG.ore=new Float32Array(G.ore.length).fill(-1);
-  for(let i=0;i<G.ore.length&&oc.length<120;i++){const a=Math.round(G.ore[i].a);if(a!==DG.ore[i]){DG.ore[i]=a;oc.push([i,a])}}
+  const oc=[];if(!P.ore)P.ore=new Float32Array(G.ore.length).fill(-1);
+  for(let i=0;i<G.ore.length&&oc.length<120;i++){const a=Math.round(G.ore[i].a);if(a!==P.ore[i]){P.ore[i]=a;oc.push([i,a])}}
   if(oc.length)S.o=oc;
   /* projectiles visibles */
-  const bl=[];for(const b of G.bul){if(bl.length>=50)break;if(!teamSees(1,b.x,b.y)&&!(b.src&&b.src.team===1))continue;bl.push([b.kind,Math.round(b.x),Math.round(b.y),Math.round(b.lx),Math.round(b.ly),b.sp,b.src?b.src.team:0])}
+  const bl=[];for(const b of G.bul){if(bl.length>=50)break;if(!teamSees(T,b.x,b.y)&&!(b.src&&b.src.team===T))continue;bl.push([b.kind,Math.round(b.x),Math.round(b.y),Math.round(b.lx),Math.round(b.ly),b.sp,b.src?b.src.team:0])}
   S.b=bl;
-  if(G.over)S.ov=G.over;
+  if(P.ov)S.ov=P.ov;
+  if(G.np>2)S.el=[0,1,2].filter(t=>dPlayer(t)&&!dAlive(t));
   return S;
 }
-function dSendSnap(S){
-  const s=JSON.stringify(S),parts=[];
-  if(DFAST){dSend('ff.s',{n:S.n,i:0,c:1,d:s});return}let pos=0;
+function dSendSnap(S,P){
+  const s=JSON.stringify(S),parts=[],g=P.gid;
+  if(DFAST){dSend('ff.s',{g,n:S.n,i:0,c:1,d:s});return}let pos=0;
   while(pos<s.length){
     let sz=2800;
-    while(sz>200&&JSON.stringify({n:S.n,i:99,c:99,d:s.slice(pos,pos+sz)}).length>3900)sz=sz*.8|0;
+    while(sz>200&&JSON.stringify({g,n:S.n,i:99,c:99,d:s.slice(pos,pos+sz)}).length>3900)sz=sz*.8|0;
     parts.push(s.slice(pos,pos+sz));pos+=sz;
   }
-  for(let i=0;i<parts.length;i++)dSend('ff.s',{n:S.n,i,c:parts.length,d:parts[i]});
+  for(let i=0;i<parts.length;i++)dSend('ff.s',{g,n:S.n,i,c:parts.length,d:parts[i]});
 }
 /* ---------- hôte : événements locaux relayés ---------- */
 {const k0=kill;kill=function(e){
   const was=DG.on&&DG.role==='host'&&e&&!e.dead&&(e.k==='u'||e.k==='b');
   const q=was&&!!e.quiet;
   const r=k0(e);
-  if(was)DG.dead.push([e.id,q?1:0,G.t]);
+  if(was)for(const P of DG.guests)P.dead.push([e.id,q?1:0,G.t]);
   return r;
 }}
 {const b0=boom;boom=function(x,y,s,delay){
-  if(DG.on&&DG.role==='host'&&DG.booms.length<60&&teamSees(1,x,y))DG.booms.push([Math.round(x),Math.round(y),r2(s),r2(delay||0)]);
+  if(DG.on&&DG.role==='host')for(const P of DG.guests)if(P.booms.length<60&&teamSees(P.seat,x,y))P.booms.push([Math.round(x),Math.round(y),r2(s),r2(delay||0)]);
   if(DG.on&&DG.role==='guest'&&DG.inKill)return;
   return b0(x,y,s,delay);
 }}
 {const af=addFire;addFire=function(b,k){
-  if(DG.on&&DG.role==='host')DG.fires.push([b.x,b.y,b.tx,b.ty,k]);
+  if(DG.on&&DG.role==='host')for(const P of DG.guests)P.fires.push([b.x,b.y,b.tx,b.ty,k]);
   if(DG.on&&DG.role==='guest'&&DG.inKill)return;
   return af(b,k);
 }}
-/* ---------- hôte : exécution des ordres de l'invité ---------- */
-const dMine=id=>{const e=DG.GM.get(id)||G.units.find(u=>u.id===id)||G.blds.find(b=>b.id===id);return e&&!e.dead&&e.team===1?e:null};
+/* ---------- hôte : exécution des ordres des invités ---------- */
+const dMine=(id,T)=>{const e=DG.GM.get(id)||G.units.find(u=>u.id===id)||G.blds.find(b=>b.id===id);return e&&!e.dead&&e.team===T?e:null};
 const dAny=id=>{const e=G.units.find(u=>u.id===id)||G.blds.find(b=>b.id===id);return e&&!e.dead?e:null};
+const dAlive=t=>t===0?!G.hostOut&&(G.blds.some(b=>b.team===0&&b.type==='hq'&&!b.dead)||hasMcv(0)):!(G.elim&&G.elim[t])&&(G.blds.some(b=>b.team===t&&b.type==='hq'&&!b.dead)||hasMcv(t));
 function dHostOrder(u,o,h){
   if(h!=null)u.hold=!!h;
   if(!o){u.order=null;u.path=null;u.rp=0;return}
@@ -10796,44 +10825,63 @@ function dHostOrder(u,o,h){
   if(o[5])ord.auto=1;
   u.order=ord;u.path=null;u.rp=0;
 }
-function dHostCmd(c){
+function dHostCmd(c,P){
+  const T=P.seat;
   switch(c.c){
-    case 'o':{const u=dMine(c.i);if(u&&u.k==='u')dHostOrder(u,c.o,c.h);break}
+    case 'o':{const u=dMine(c.i,T);if(u&&u.k==='u')dHostOrder(u,c.o,c.h);break}
     case 'qp':{
-      const b=dMine(c.i);if(!b||b.k!=='b'||b.prog<1||!UT[c.t]||!BT[b.type].makes.includes(c.t))break;
-      const d=UT[c.t];if(lvOf(c.t)>G.lv[1]||G.cr[1]<d.cost||b.q.length>=5)break;
+      const b=dMine(c.i,T);if(!b||b.k!=='b'||b.prog<1||!UT[c.t]||!BT[b.type].makes.includes(c.t))break;
+      const d=UT[c.t];if(lvOf(c.t)>G.lv[T]||G.cr[T]<d.cost||b.q.length>=5)break;
       if((c.t==='jet'||c.t==='bomber')&&b.type==='airport'&&apFree(b)<=0)break;
-      G.cr[1]-=d.cost;b.q.push(c.t==='swarm'&&c.v==='i'?{type:c.t,p:0,swk:'i'}:{type:c.t,p:0});break}
-    case 'qx':{const b=dMine(c.i);if(b&&b.k==='b'){const it=b.q.pop();if(it)G.cr[1]+=UT[it.type].cost}break}
-    case 'ry':{const b=dMine(c.i);if(b&&b.k==='b')b.rally=c.r?{x:c.r[0],y:c.r[1]}:null;break}
+      G.cr[T]-=d.cost;b.q.push(c.t==='swarm'&&c.v==='i'?{type:c.t,p:0,swk:'i'}:{type:c.t,p:0});break}
+    case 'qx':{const b=dMine(c.i,T);if(b&&b.k==='b'){const it=b.q.pop();if(it)G.cr[T]+=UT[it.type].cost}break}
+    case 'ry':{const b=dMine(c.i,T);if(b&&b.k==='b')b.rally=c.r?{x:c.r[0],y:c.r[1]}:null;break}
     case 'pl':{
-      const d=BT[c.t];if(!d||c.t==='roof'||BLV(c.t)>G.lv[1]||G.cr[1]<d.cost)break;
+      const d=BT[c.t];if(!d||c.t==='roof'||BLV(c.t)>G.lv[T]||G.cr[T]<d.cost)break;
       const tx=c.x|0,ty=c.y|0;
       const lite=c.t==='wall'||c.t==='gate'||c.t==='pipe'||c.t==='rail';
       if(lite){const k=ty*MW+tx;if(tx<1||ty<1||tx>=MW-1||ty>=MH-1||G.blk[k]||(c.t!=='pipe'&&G.pipe[k])||(c.t!=='rail'&&G.rail[k]))break}
-      else if(!canPlace(c.t,tx,ty,1))break;
-      placeBld(c.t,1,tx,ty);break}
-    case 'rm':{const b=dMine(c.i);if(b&&b.k==='b'&&!b.city)removeBld(b,Math.min(.8,Math.max(0,c.p||.5)));break}
-    case 'kl':{for(const i of c.ids||[]){const e=dMine(i);if(e&&!e.city)kill(e)}break}
-    case 'lv':{dHostLevel();break}
+      else if(!canPlace(c.t,tx,ty,T))break;
+      placeBld(c.t,T,tx,ty);break}
+    case 'rm':{const b=dMine(c.i,T);if(b&&b.k==='b'&&!b.city)removeBld(b,Math.min(.8,Math.max(0,c.p||.5)));break}
+    case 'kl':{for(const i of c.ids||[]){const e=dMine(i,T);if(e&&!e.city)kill(e)}break}
+    case 'lv':{dHostLevel(T);break}
   }
 }
-function dHostLevel(){
-  const to=G.lv[1]+1;if(!LVC[to]||G.res1)return;
-  for(let k=1;k<to;k++)for(const t of LVB[k]){if(t==='gaswell')continue;const alt=t==='well'?['well','gaswell']:[t];if(!G.blds.some(b=>b.team===1&&alt.includes(b.type)&&b.prog>=1))return}
-  if(G.cr[1]<LVC[to])return;
-  G.cr[1]-=LVC[to];G.res1={to,p:0,dur:LVT[to]};
+function dHostLevel(T){
+  G.resP=G.resP||{};
+  const to=G.lv[T]+1;if(!LVC[to]||G.resP[T])return;
+  for(let k=1;k<to;k++)for(const t of LVB[k]){if(t==='gaswell')continue;const alt=t==='well'?['well','gaswell']:[t];if(!G.blds.some(b=>b.team===T&&alt.includes(b.type)&&b.prog>=1))return}
+  if(G.cr[T]<LVC[to])return;
+  G.cr[T]-=LVC[to];G.resP[T]={to,p:0,dur:LVT[to]};
+}
+/* fin de partie à 3 : un joueur est éliminé quand il n'a plus ni poste de commandement ni camion ; la partie finit quand il ne reste qu'un camp */
+function dMultiCheck(){
+  if(G.over||!(G.np>2))return;
+  if(!G.hostOut&&!dAlive(0)){G.hostOut=1;msg('Vous êtes éliminé : vous pouvez regarder la fin de la partie')}
+  for(const P of dIn())if(!P.ov&&!dAlive(P.seat)){P.ov='l';msg('Joueur '+(P.seat+1)+' est éliminé')}
+  const camps=new Set(DG.teams.filter(t=>t===0?!G.hostOut:dAlive(t)).map(t=>G.ally[t]));
+  if(camps.size<=1){
+    const w=[...camps][0];
+    for(const P of dIn())P.ov=G.ally[P.seat]===w&&dAlive(P.seat)?'w':'l';
+    G.over=w===G.ally[0]&&!G.hostOut?1:2;showOverlay(G.over===1?'win':'lose');
+  }
 }
 function dHostTick(dt){
-  if(G.res1){const nuke=G.blds.some(b=>b.team===1&&b.type==='nuke'&&b.prog>=1);G.res1.p+=dt*(nuke?1.3:1);if(G.res1.p>=G.res1.dur){G.lv[1]=G.res1.to;G.res1=null}}
+  G.resP=G.resP||{};
+  for(const P of dIn()){const R=G.resP[P.seat];if(!R)continue;const nuke=G.blds.some(b=>b.team===P.seat&&b.type==='nuke'&&b.prog>=1);R.p+=dt*(nuke?1.3:1);if(R.p>=R.dur){G.lv[P.seat]=R.to;G.resP[P.seat]=null}}
+  DG.mc=(DG.mc||0)-dt;if(DG.mc<=0){DG.mc=1;dMultiCheck()}
+  if(G.np<=2&&G.over)for(const P of dIn())P.ov=G.over===1?'l':'w';
   DG.acc+=dt;
-  const iv=DFAST?(DG.rtt>500?.15:.1):DG.rtt>1500?.5:DG.rtt>700?.35:.2;
+  const rttMax=Math.max(0,...dIn().map(P=>P.rtt||0));
+  const iv=DFAST?(rttMax>500?.15:.1):rttMax>1500?.5:rttMax>700?.35:.2;
   if(DG.acc>=iv){DG.acc=0;DG.tick++;
-    if(DG.ready){
-      /* contrôle de flux : pas plus de 3 instantanés en route vers l'invité, sinon on attend (les changements s'accumulent dans le suivant) */
-      const now=performance.now(),infl=DG.seq-(DG.gAck||0),stale=now-(DG.ackT||0)>2500;
-      if(!DG.gAck||infl<=(DFAST?6:3)||(stale&&now-(DG.forceT||0)>1000)){if(DG.gAck&&infl>3)DG.forceT=now;dSendSnap(dHostSnap())}
-      else DG.held=(DG.held||0)+1;
+    if(DG.ready)for(const P of dIn()){
+      if(P.left)continue;
+      /* contrôle de flux : pas plus de 3 instantanés en route vers cet invité, sinon on attend (les changements s'accumulent dans le suivant) */
+      const now=performance.now(),infl=P.seq-(P.gAck||0),stale=now-(P.ackT||0)>2500;
+      if(!P.gAck||infl<=(DFAST?6:3)||(stale&&now-(P.forceT||0)>1000)){if(P.gAck&&infl>3)P.forceT=now;dSendSnap(dHostSnap(P),P)}
+      else P.held=(P.held||0)+1;
     }
   }
 }
@@ -10842,8 +10890,10 @@ function dHostTick(dt){
   if(DG.on&&DG.role==='host'&&!DG.ready&&performance.now()<DG.goT+15000)return;
   u0(dt);
   if(DG.on&&DG.role==='host')dHostTick(dt);
-  if(G.over&&DG.on&&DG.role==='host'&&!DG.ovT){let n=0;DG.ovT=setInterval(()=>{dSendSnap(dHostSnap());if(++n>=12){clearInterval(DG.ovT)}},500)}
+  if(G.over&&DG.on&&DG.role==='host'&&!DG.ovT){let n=0;DG.ovT=setInterval(()=>{for(const P of dIn())if(!P.left)dSendSnap(dHostSnap(P),P);if(++n>=12){clearInterval(DG.ovT)}},500)}
 }}
+/* hôte éliminé dans une partie à 3 : il voit toute la carte */
+{const uv=updateVis;updateVis=function(){const r=uv.apply(this,arguments);if(G&&G.hostOut&&DG.on&&DG.role==='host'&&G.vis)G.vis.fill(2);return r}}
 /* ---------- invité : étiquettes et commandes sortantes ---------- */
 function dQueueSend(c){
   c.q=++DG.cq;DG.cmds.push(c);DG.unack.push({c,t:performance.now()});
@@ -10987,7 +11037,8 @@ function dGuestApply(S){
   if(S.bm)for(const b of S.bm)boom(b[0],b[1],b[2],b[3]);
   if(S.fi)for(const f of S.fi)addFire({x:f[0],y:f[1],tx:f[2],ty:f[3]},f[4]);
   if(S.b){G.bul=S.b.map(b=>({x:b[1],y:b[2],lx:b[3],ly:b[4],sp:b[5],kind:b[0],tg:null,src:null,dmg:0,vx:0,vy:0,team:dsw(b[6])}))}
-  if(S.ov&&!G.over){G.over=S.ov===1?2:1;showOverlay(G.over===1?'win':'lose')}
+  if(S.el){G.elim=G.elim||{};for(const t of S.el)G.elim[dsw(t)]=1}
+  if(S.ov&&!G.over){G.over=S.ov==='w'?1:2;showOverlay(G.over===1?'win':'lose')}
 }
 function dGuestStep(dt){
   G.t+=dt;gfxUpdate(dt);if(G.shake>0)G.shake-=dt*.8;if(G.flash>0)G.flash-=dt*.7;
@@ -11050,6 +11101,7 @@ function dGuestStep(dt){
 function dRecvSnap(d){
   if(d&&d.away!=null){DG.lastRx=performance.now();DG.away=!!d.away;msg(d.away?'Votre ami a quitté l\'écran du jeu : la partie est figée jusqu\'à son retour':'Votre ami est de retour : la partie reprend');return}
   if(!d||typeof d.n!=='number'||typeof d.d!=='string')return;
+  if(d.g&&d.g!==DG.gid)return;   /* instantané destiné à l'autre invité */
   if(d.n<=DG.rxN)return;
   const P=DG.parts||(DG.parts=new Map());
   let p=P.get(d.n);if(!p){p={c:d.c,got:0,a:[]};P.set(d.n,p)}
@@ -11079,75 +11131,109 @@ async function dRoomApi(){
 }
 const dNoRoom=DFAST?'<h1>Serveur injoignable</h1><p>Impossible de joindre le serveur du jeu. Vérifiez votre connexion internet puis réessayez dans un instant.</p><div class="diff" style="grid-template-columns:1fr"><button class="btn" id="dBack"><span class="n">Retour</span></button></div>':'<h1>Duel indisponible</h1><p>Le duel en ligne a besoin de la connexion entre joueurs de Claude. Ouvrez le jeu depuis le lien partagé dans claude.ai, connecté à votre compte (votre ami doit avoir été invité à la page avec le droit de contribuer).</p><div class="diff" style="grid-template-columns:1fr"><button class="btn" id="dBack"><span class="n">Retour</span></button></div>';
 const dGen=()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=L[Math.random()*L.length|0];return s};
+const dPeerOf=m=>DG.guests.find(P=>P.peer===m.peer);
 async function dHostLobby(){
-  dCard('<h1>Duel en ligne</h1><p>Connexion…</p>');
+  dCard('<h1>Partie en ligne</h1><p>Connexion…</p>');
   const room=await dRoomApi();
   if(!room){dCard(dNoRoom);$('dBack').onclick=dBack;return}
   dLeave();
-  DG.code=dGen();DG.st='wait';
+  DG.code=dGen();DG.st='wait';DG.guests=[];DG.mode=DG.mode||'ffa';
   DG.seed=((Date.now()%90000)|0)+7;DG.season=GFX.season;DG.small=MAPS.tiny?2:MAPS.small?1:0;
   DG.nr=await room.join('ff-'+DG.code.toLowerCase());
   DG.other=null;DG.ready=false;
   dListen('ff.hello',m=>{
-    if(DG.st==='wait'||(DG.st==='cfg'&&m.peer===DG.other)){
-      if(DG.st==='wait'){DG.other=m.peer;DG.st='cfg';dHostCard('Ami connecté. En attente de sa confirmation…',false)}
-      dSend('ff.cfg',{seed:DG.seed,season:DG.season,code:DG.code,small:DG.small||0,v:DUEL_VER});
+    if(DG.st==='run')return;
+    const gid=m.data&&typeof m.data.g==='string'?m.data.g.slice(0,24):m.peer;
+    let P=DG.guests.find(x=>x.gid===gid)||dPeerOf(m);
+    if(!P){
+      if(DG.guests.length>=2)return;           /* 3 joueurs au plus : l'hôte + 2 invités */
+      const seat=DG.guests.some(x=>x.seat===1)?2:1;
+      P=dNewPeer(m.peer,gid,seat);DG.guests.push(P);dHostCard();
     }
+    P.peer=m.peer;P.gid=gid;P.lastRx=performance.now();
+    dSend('ff.cfg',{seed:DG.seed,season:DG.season,code:DG.code,small:DG.small||0,v:DUEL_VER,g:P.gid,seat:P.seat});
   });
   dListen('ff.rdy',m=>{
-    DG.lastRx=performance.now();
+    const P=dPeerOf(m);if(!P)return;P.lastRx=performance.now();
     const s=m.data&&m.data.s;
-    if(DG.st==='cfg'&&s===0){if(m.data.v!==DUEL_VER){if(!DG.vwarn){DG.vwarn=1;dHostCard('Votre ami a une autre version du jeu : demandez-lui de recharger la page (vous aussi), puis de rejoindre à nouveau.',false)}return}DG.vwarn=0;DG.st='ok';dHostCard('Votre ami est prêt.',true)}
-    else if(DG.st==='run'&&s===1&&!DG.ready){DG.ready=true;msg('Ami connecté : la partie démarre')}
+    if(DG.st!=='run'&&s===0){
+      if(m.data.v!==DUEL_VER){if(P.st!=='badver'){P.st='badver';dHostCard()}return}
+      if(P.st!=='ok'){P.st='ok';dHostCard()}
+    }
+    else if(DG.st==='run'&&s===1&&!P.ready&&DG.teams.includes(P.seat)){P.ready=true;
+      if(dIn().every(x=>x.ready)){DG.ready=true;msg(dIn().length>1?'Tous les joueurs sont connectés : la partie démarre':'Ami connecté : la partie démarre')}}
   });
   dListen('ff.c',m=>{
-    DG.lastRx=performance.now();
-    if(m.data&&typeof m.data.an==='number'){if(m.data.an>(DG.gAck||0)){DG.gAck=m.data.an;DG.ackT=performance.now();if(typeof m.data.hs==='number'){const r=performance.now()-m.data.hs;DG.rtt=DG.rtt?DG.rtt*.7+r*.3:r}}}
-    if(DG.st!=='run'||!DG.ready||!m.data||!Array.isArray(m.data.cs))return;
-    for(const c of m.data.cs.slice(0,60)){if(c&&typeof c.q==='number'&&c.q>=DG.nextC&&c.q<DG.nextC+500)DG.buf.set(c.q,c)}
-    while(DG.buf.has(DG.nextC)){const c=DG.buf.get(DG.nextC);DG.buf.delete(DG.nextC);DG.nextC++;try{dHostCmd(c)}catch(e){console.error('duel cmd',e)}}
+    const P=dPeerOf(m);if(!P)return;
+    P.lastRx=performance.now();DG.lastRx=P.lastRx;
+    if(m.data&&typeof m.data.an==='number'){if(m.data.an>(P.gAck||0)){P.gAck=m.data.an;P.ackT=performance.now();if(typeof m.data.hs==='number'){const r=performance.now()-m.data.hs;P.rtt=P.rtt?P.rtt*.7+r*.3:r}}}
+    if(DG.st!=='run'||!DG.ready||!DG.teams.includes(P.seat)||!m.data||!Array.isArray(m.data.cs))return;
+    for(const c of m.data.cs.slice(0,60)){if(c&&typeof c.q==='number'&&c.q>=P.nextC&&c.q<P.nextC+500)P.buf.set(c.q,c)}
+    while(P.buf.has(P.nextC)){const c=P.buf.get(P.nextC);P.buf.delete(P.nextC);P.nextC++;try{dHostCmd(c,P)}catch(e){console.error('duel cmd',e)}}
   });
-  dListen('ff.bye',()=>{if(DG.st==='run')msg('Votre ami a quitté la partie');else if(DG.st!=='wait'){DG.st='wait';DG.other=null;dHostCard('L\'ami est parti. En attente…',false)}});
-  dHostCard('En attente de votre ami…',false);
+  dListen('ff.bye',m=>{
+    const P=dPeerOf(m);if(!P)return;
+    if(DG.st==='run'){P.left=1;msg('Joueur '+(P.seat+1)+' a quitté la partie')}
+    else{DG.guests.splice(DG.guests.indexOf(P),1);dHostCard()}
+  });
+  dHostCard();
 }
-function dHostCard(txt,can){
+function dHostCard(){
   if(DG.st==='run')return;
-  dCard(`<h1>Duel en ligne</h1><p>Donnez ce code à votre ami (il doit ouvrir le jeu, toucher « Rejoindre » et le saisir) :</p><div class="dcode">${DG.code}</div><small>${GFX.season==='winter'?'Hiver':GFX.season==='desert'?'Désert (5 villes)':'Été'} ${DG.small===2?'· petite carte ':DG.small?'· carte moyenne ':'· grande carte '}· carte identique pour les deux joueurs · 5 000 crédits, 4 chars, 10 fusiliers</small><p style="margin-top:12px">${txt}</p><div class="diff" style="grid-template-columns:1fr 1fr">${can?'<button class="btn" id="dGo"><span class="n">Lancer la partie</span></button>':'<span></span>'}<button class="btn" id="dBack"><span class="n">Annuler</span></button></div>`);
+  const G2=DG.guests,ok=G2.filter(P=>P.st==='ok'),n=1+ok.length;
+  const row=(seat)=>{const P=G2.find(x=>x.seat===seat);const st=!P?'<i>en attente…</i>':P.st==='ok'?'✅ prêt':P.st==='badver'?'⚠ autre version du jeu : il doit recharger la page':'connexion…';return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>Joueur ${seat+1}</span><span>${st}</span></div>`};
+  const mb=(k,t)=>`<button class="btn${DG.mode===k?' act':''}" data-dm="${k}"><span class="n" style="font-size:13px">${t}</span></button>`;
+  const modes=n>2?`<div class="lbl" style="margin-top:10px">Mode de jeu</div><div class="diff" style="grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 0">${mb('ffa','Chacun pour soi')}${mb('a','Vous + J2 contre J3')}${mb('b','Vous contre J2 + J3')}</div>`:'';
+  dCard(`<h1>Partie en ligne</h1><p>Donnez ce code à vos amis (1 ou 2 joueurs ; ils ouvrent le jeu, touchent « Rejoindre » et le saisissent) :</p><div class="dcode">${DG.code}</div><small>${GFX.season==='winter'?'Hiver':GFX.season==='desert'?(DG.small?'Désert':'Désert (5 villes)'):'Été'} ${DG.small===2?'· petite carte ':DG.small?'· carte moyenne ':'· grande carte '}· carte identique pour tous · 5 000 crédits, 4 chars, 10 fusiliers chacun</small>
+  <div style="margin-top:12px"><div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.12)"><span>Joueur 1 (vous)</span><span>✅ hôte</span></div>${row(1)}${row(2)}</div>${modes}
+  <div class="diff" style="grid-template-columns:1fr 1fr;margin-top:12px">${ok.length?`<button class="btn" id="dGo"><span class="n">Lancer à ${n}</span></button>`:'<span></span>'}<button class="btn" id="dBack"><span class="n">Annuler</span></button></div>`);
   $('dBack').onclick=dBack;
-  if(can)$('dGo').onclick=dHostGo;
+  if(ok.length)$('dGo').onclick=dHostGo;
+  document.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{DG.mode=b.dataset.dm;dHostCard()});
 }
 function dHostGo(){
+  const ok=DG.guests.filter(P=>P.st==='ok');if(!ok.length)return;
+  DG.guests=ok;DG.teams=[0,...ok.map(P=>P.seat).sort()];if(DG.teams.length<3)DG.mode='ffa';
   DG.st='run';DG.goT=performance.now();DG.lastRx=DG.goT;
-  const go=()=>dSend('ff.go',{seed:DG.seed,season:DG.season,small:DG.small||0});
+  const go=()=>dSend('ff.go',{seed:DG.seed,season:DG.season,small:DG.small||0,teams:DG.teams,mode:DG.mode});
   go();setTimeout(go,500);setTimeout(go,1500);
   duelBegin('host',DG.seed,DG.season);
   DG.st='run';
-  clearInterval(DG.wdT);DG.wdT=setInterval(()=>{if(!DG.ready)go();if(DG.ready&&performance.now()-DG.lastRx>12000&&!DG.warned){DG.warned=1;msg('Le lien avec votre ami semble coupé…')}if(performance.now()-DG.lastRx<4000)DG.warned=0},1500);
+  clearInterval(DG.wdT);DG.wdT=setInterval(()=>{
+    if(!DG.ready)go();
+    const now=performance.now();
+    for(const P of dIn()){if(P.left)continue;if(DG.ready&&now-P.lastRx>12000&&!P.warned){P.warned=1;msg(dIn().length>1?'Le lien avec le joueur '+(P.seat+1)+' semble coupé…':'Le lien avec votre ami semble coupé…')}if(now-P.lastRx<4000)P.warned=0}
+  },1500);
 }
 async function dJoinLobby(){
-  dCard('<h1>Rejoindre un duel</h1><p>Saisissez le code de 4 lettres donné par votre ami.</p><input class="dinp" id="dCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="diff" style="grid-template-columns:1fr 1fr;margin-top:12px"><button class="btn" id="dOk"><span class="n">Rejoindre</span></button><button class="btn" id="dBack"><span class="n">Annuler</span></button></div>');
+  dCard('<h1>Rejoindre une partie</h1><p>Saisissez le code de 4 lettres donné par votre ami.</p><input class="dinp" id="dCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="diff" style="grid-template-columns:1fr 1fr;margin-top:12px"><button class="btn" id="dOk"><span class="n">Rejoindre</span></button><button class="btn" id="dBack"><span class="n">Annuler</span></button></div>');
   $('dBack').onclick=dBack;
   const inp=$('dCode');inp.focus();
   $('dOk').onclick=()=>{const c=inp.value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){inp.style.borderColor='#e55';return}dGuestGo(c)};
   inp.onkeydown=e=>{if(e.key==='Enter')$('dOk').onclick()};
 }
 async function dGuestGo(code){
-  dCard('<h1>Duel en ligne</h1><p>Connexion…</p>');
+  dCard('<h1>Partie en ligne</h1><p>Connexion…</p>');
   const room=await dRoomApi();
   if(!room){dCard(dNoRoom);$('dBack').onclick=dBack;return}
   dLeave();
-  DG.code=code;DG.st='hello';DG.rxN=0;DG.parts=null;DG.other=null;DG.ready=false;
+  DG.code=code;DG.st='hello';DG.rxN=0;DG.parts=null;DG.other=null;DG.ready=false;DG.seat=1;
+  DG.gid=DG.gid||Math.random().toString(36).slice(2,12);
   DG.nr=await room.join('ff-'+code.toLowerCase());
-  const waitTxt=t=>{if(DG.st==='run')return;dCard(`<h1>Duel ${code}</h1><p>${t}</p><div class="diff" style="grid-template-columns:1fr"><button class="btn" id="dBack"><span class="n">Annuler</span></button></div>`);$('dBack').onclick=dBack};
+  const waitTxt=t=>{if(DG.st==='run')return;dCard(`<h1>Partie ${code}</h1><p>${t}</p><div class="diff" style="grid-template-columns:1fr"><button class="btn" id="dBack"><span class="n">Annuler</span></button></div>`);$('dBack').onclick=dBack};
   waitTxt('Recherche de la partie…');
   dListen('ff.cfg',m=>{
     const d=m.data;if(!d||typeof d.seed!=='number'||d.code!==code)return;
-    if(DG.st==='hello'){DG.other=m.peer;DG.seed=d.seed;DG.season=['summer','desert'].includes(d.season)?d.season:'winter';DG.small=d.small===2?2:d.small?1:0;DG.st='cfg';waitTxt('Connecté. En attendant que votre ami lance la partie…')}
-    if(DG.st==='cfg'&&d.v!==DUEL_VER){DG.st='badver';waitTxt('Votre ami et vous n\'avez pas la même version du jeu. Rechargez la page tous les deux, puis recommencez.');return}
+    if(d.g&&d.g!==DG.gid)return;                    /* réponse destinée à l'autre invité */
+    if(DG.st==='hello'){DG.other=m.peer;DG.seed=d.seed;DG.season=['summer','desert'].includes(d.season)?d.season:'winter';DG.small=d.small===2?2:d.small?1:0;DG.seat=d.seat===2?2:1;DG.st='cfg';waitTxt('Connecté (joueur '+(DG.seat+1)+'). En attendant que l\'hôte lance la partie…')}
+    if(DG.st==='cfg'&&d.v!==DUEL_VER){DG.st='badver';waitTxt('Vous n\'avez pas la même version du jeu que l\'hôte. Rechargez la page tous les deux, puis recommencez.');return}
     if(DG.st==='cfg')dSend('ff.rdy',{s:0,v:DUEL_VER});
   });
   dListen('ff.go',m=>{
     if(DG.st==='run'||DG.st==='hello')return;
+    const d=m.data||{};const teams=Array.isArray(d.teams)?d.teams.filter(t=>t===0||t===1||t===2):[0,1];
+    if(!teams.includes(DG.seat)){DG.st='out';waitTxt('La partie a été lancée sans vous. Demandez à l\'hôte de recréer une partie.');return}
+    DG.teams=teams;DG.mode=['a','b'].includes(d.mode)?d.mode:'ffa';
     DG.st='run';
     duelBegin('guest',DG.seed,DG.season);
     DG.st='run';DG.lastRx=performance.now();
@@ -11157,15 +11243,15 @@ async function dGuestGo(code){
   dListen('ff.s',m=>{if(DG.st==='run')dRecvSnap(m.data)});
   dListen('ff.bye',()=>{if(DG.st==='run')msg('L\'hôte a quitté la partie');else{DG.st='hello';DG.other=null;waitTxt('L\'hôte est parti. Recherche…')}});
   clearInterval(DG.hbT);
-  DG.hbT=setInterval(()=>{if(DG.st==='hello')dSend('ff.hello',{v:1});else if(DG.st==='cfg')dSend('ff.rdy',{s:0,v:DUEL_VER})},1000);
-  dSend('ff.hello',{v:1});
+  DG.hbT=setInterval(()=>{if(DG.st==='hello')dSend('ff.hello',{v:1,g:DG.gid});else if(DG.st==='cfg')dSend('ff.rdy',{s:0,v:DUEL_VER})},1000);
+  dSend('ff.hello',{v:1,g:DG.gid});
 }
 /* ---------- menu : boutons du duel ---------- */
 {const so=showOverlay;showOverlay=function(kind){
   so(kind);
   const card=$('card'),help=card.querySelector('.help');
   if(!help||card.querySelector('#dlHost'))return;
-  help.insertAdjacentHTML('beforebegin','<div class="stat" style="margin:10px 0 0;padding:10px 12px"><span class="lbl">Duel en ligne · 1 contre 1 avec un ami</span><div class="diff" style="grid-template-columns:1fr 1fr;margin:8px 0 0"><button class="btn" id="dlHost"><span class="n">Créer un duel</span><small>Vous donnez un code</small></button><button class="btn" id="dlJoin"><span class="n">Rejoindre</span><small>Saisir le code de l\'ami</small></button></div></div>');
+  help.insertAdjacentHTML('beforebegin','<div class="stat" style="margin:10px 0 0;padding:10px 12px"><span class="lbl">En ligne · 2 ou 3 joueurs avec des amis</span><div class="diff" style="grid-template-columns:1fr 1fr;margin:8px 0 0"><button class="btn" id="dlHost"><span class="n">Créer une partie</span><small>Vous donnez un code</small></button><button class="btn" id="dlJoin"><span class="n">Rejoindre</span><small>Saisir le code de l\'ami</small></button></div></div>');
   $('dlHost').onclick=dHostLobby;$('dlJoin').onclick=dJoinLobby;
 }}
 /* une nouvelle partie normale coupe le duel */
@@ -11603,10 +11689,11 @@ function aiMcvRescue(tm){
   }
 }
 /* ---------- duel : l'invité demande, l'hôte exécute ---------- */
-if(typeof dHostCmd==='function'){const hc=dHostCmd;dHostCmd=function(c){
-  if(c&&c.c==='mcvd'){const u=dMine(c.i);if(u&&u.k==='u'&&u.type==='mcv')mcvDeploy(u);return}
-  if(c&&c.c==='hqp'){const b=dMine(c.i);if(b&&b.k==='b'&&b.type==='hq')hqPack(b);return}
-  return hc(c);
+if(typeof dHostCmd==='function'){const hc=dHostCmd;dHostCmd=function(c,P){
+  const T=P&&P.seat!=null?P.seat:1;
+  if(c&&c.c==='mcvd'){const u=dMine(c.i,T);if(u&&u.k==='u'&&u.type==='mcv')mcvDeploy(u);return}
+  if(c&&c.c==='hqp'){const b=dMine(c.i,T);if(b&&b.k==='b'&&b.type==='hq')hqPack(b);return}
+  return hc(c,P);
 }}
 /* ---------- interface ---------- */
 function hqTruckUI(row,b){
@@ -13514,6 +13601,77 @@ const plWhy=(t,team,tx,ty)=>{
   if(t==='turret'&&G.blds.filter(b=>b.team===0&&b.type==='turret'&&!b.dead).length>=TURRET_MAX){msg('Maximum '+TURRET_MAX+' tourelles');return false}
   return sp.apply(this,arguments);
 }}
+/* ===================== v120 : unités de soutien en retrait, avertissement production en pause ===================== */
+/* Les unités qui ne tirent pas (mécano, médecin, ambulance, réparation, brouilleur) ne foncent plus sur l'ennemi :
+   elles suivent l'unité de combat la plus proche et restent ~110 px en retrait, du côté opposé à l'ennemi.
+   Valable partout : ordres du joueur, de l'invité (exécutés par l'hôte) et de l'IA. */
+const SUP_T=new Set(['mech','medic','ambulance','rep','jammer']);
+const isSup=u=>SUP_T.has(u.type)||(UT[u.type]&&UT[u.type].heal>0&&!(UT[u.type].dmg>0));
+const isFighter=u=>{const d=UT[u.type];return d&&d.dmg>0&&!isSup(u)&&u.type!=='harv'&&u.type!=='mcv'&&!flying(u)&&!isDrn(u.type)&&!u.dead};
+function supLeader(u){
+  let best=null,bd=900*900;
+  for(const f of G.units){if(f.team!==u.team||!isFighter(f))continue;
+    const d=(f.x-u.x)**2+(f.y-u.y)**2,busy=f.order&&(f.order.t==='atk'||f.order.t==='amove')?.5:1;
+    if(d*busy<bd){bd=d*busy;best=f}}
+  return best;
+}
+function supSpot(u,L){
+  /* ennemi de référence : la cible du chef, sinon l'ennemi le plus proche du chef */
+  let e=L.order&&L.order.t==='atk'&&alive(L.order.tg)?L.order.tg:null;
+  if(!e)e=findEnemy({x:L.x,y:L.y,team:L.team,type:L.type,k:'u'},420);
+  let dx,dy;
+  if(e){dx=L.x-e.x;dy=L.y-e.y}else{dx=u.x-L.x;dy=u.y-L.y}
+  const n=Math.hypot(dx,dy)||1,back=e?110:70;
+  /* petit décalage latéral par unité pour ne pas s'empiler */
+  const side=((u.id%5)-2)*18;
+  return {x:L.x+dx/n*back-dy/n*side,y:L.y+dy/n*back+dx/n*side,e};
+}
+function supTick(){
+  for(const u of G.units){
+    if(u.dead||!isSup(u)||u.team===NEU)continue;
+    const o=u.order;
+    /* ordre d'attaque ou d'attaque-déplacement → suivre en retrait */
+    if(o&&(o.t==='atk'&&o.tg&&foe(o.tg.team,u.team)||o.t==='amove'||o.t==='patrol')){u.supL=supLeader(u);u.order=null;u.path=null;if(!u.supL)continue}
+    if(!u.supL)continue;
+    if(!alive(u.supL)||u.supL.team!==u.team){u.supL=supLeader(u);if(!u.supL){if(u.order&&u.order.sup)u.order=null;continue}}
+    if(u.order&&!u.order.sup)continue;              /* un autre ordre (soin, réparation, déplacement manuel) passe avant */
+    if(u.hl&&G.t-u.hl<.6)continue;                   /* en train de soigner */
+    const p=supSpot(u,u.supL);
+    if(Math.hypot(p.x-u.x,p.y-u.y)<45){if(u.order&&u.order.sup){u.order=null;u.path=null}continue}
+    if(!u.order||Math.hypot(u.order.x-p.x,u.order.y-p.y)>50){u.order={t:'move',x:p.x,y:p.y,sup:1};u.rp=0;setPath(u,p.x,p.y)}
+  }
+}
+{const up0=update;update=function(dt){
+  const r=up0.apply(this,arguments);
+  if(!(DG&&DG.on&&DG.role==='guest')){G.supT=(G.supT||0)-dt;if(G.supT<=0){G.supT=.3;try{supTick()}catch(e){if(typeof ffErr==='function')ffErr('supTick',e)}}}
+  return r;
+}}
+/* un ordre donné à la main au soutien (déplacement, soin, réparation) annule le suivi automatique ; un ordre d'attaque le relance */
+{const oa=orderAt;orderAt=function(w,kind){
+  const sel=G.sel.slice();for(const u of sel)if(u.k==='u'&&isSup(u))u.supL=null;
+  const r=oa.apply(this,arguments);
+  /* ordre offensif donné à un groupe (attaque d'un ennemi ou attaque-déplacement) : le soutien du groupe suit en retrait */
+  const fighters=sel.filter(u=>u.k==='u'&&isFighter(u));
+  const hostile=kind==='amove'||fighters.some(u=>u.order&&(u.order.t==='atk'&&u.order.tg&&foe(u.order.tg.team,u.team)||u.order.t==='amove'||(u.order.esc&&u.order.t==='atk')));
+  if(hostile)for(const u of sel){
+    if(u.k!=='u'||!isSup(u)||u.dead)continue;
+    if(u.order&&!['move','atk','amove','patrol','fmove'].includes(u.order.t))continue;
+    let L=null,bd=1e18;for(const f of fighters){const d=(f.x-u.x)**2+(f.y-u.y)**2;if(d<bd){bd=d;L=f}}
+    u.supL=L||supLeader(u);u.order=null;u.path=null;if(u.form)try{breakForm([u])}catch(e){}
+  }
+  return r;
+}}
+
+/* production en pause faute d'énergie : rappel visible (le joueur croyait que rien ne se passait) */
+{const ut=uiTick;uiTick=function(dt){
+  ut.apply(this,arguments);
+  if(!G||G.over)return;
+  G.pwNag=(G.pwNag||0)-dt;
+  const p=G.pw&&G.pw[0];
+  if(p&&p.c>p.p&&G.pwNag<=0&&G.blds.some(b=>b.team===0&&b.q&&b.q.length&&b.prog>=1)){
+    G.pwNag=12;msg('Production en pause : énergie insuffisante ('+Math.round(p.c)+' / '+Math.round(p.p)+'). Construisez une centrale.');
+  }
+}}
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
@@ -13658,6 +13816,74 @@ showOverlay=function(kind){
   sync();setTimeout(sync,200);
 };
 })();
+/* ===================== v119 : garde-fous d'erreurs + journal dans la base de données de l'artefact ===================== */
+/* Une erreur dans le dessin ou la mise à jour d'UNE entité ne doit plus arrêter toute la partie
+   (avant : la boucle s'arrêtait → écran figé, brouillard non dessiné). Chaque erreur est envoyée
+   (une fois par message, 25 au plus par session) dans la collection « logs » ; un résumé de session
+   (nombre max d'unités/bâtiments, images par seconde, ralentissements) est tenu dans « sessions ». */
+const FFLOG={n:0,seen:new Set(),sid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),start:new Date().toISOString(),
+  maxU:0,maxB:0,maxFx:0,slow:0,worst:0,errs:0,fpsAcc:0,fpsN:0,lastSave:0};
+let FFDBp=null;
+function ffDb(){if(!FFDBp)FFDBp=(async()=>{try{return window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){return null}})();return FFDBp}
+const ffNum=v=>typeof v==='number'?(v===v&&isFinite(v)?Math.round(v*100)/100:String(v)):v;
+function ffGame(){
+  if(!G)return null;
+  return {t:Math.round(G.t||0),units:G.units.length,blds:G.blds.length,fx:G.fx.length,bul:G.bul.length,
+    duel:!!(DG&&DG.on),role:(DG&&DG.on&&DG.role)||'solo',season:G.season||'',map:MW,over:G.over||0,
+    cr0:ffNum(G.cr&&G.cr[0]),zoom:ffNum(G.cam&&G.cam.z)};
+}
+function ffWrite(col,id,doc){ffDb().then(db=>{if(!db)return;try{db.collection(col).doc(id).set(doc).catch(()=>{})}catch(e){}}).catch(()=>{})}
+function ffErr(where,e,ent){
+  const m=String((e&&e.message)||e).slice(0,300),key=where+'|'+m+'|'+(ent&&ent.type||'');
+  FFLOG.errs++;
+  if(FFLOG.seen.has(key))return;FFLOG.seen.add(key);
+  console.error('[Front Froid] '+where,e);
+  if(FFLOG.n>=25)return;FFLOG.n++;
+  ffWrite('logs',FFLOG.sid+'-'+FFLOG.n,{kind:'error',at:new Date().toISOString(),session:FFLOG.sid,ver:DUEL_VER,where,msg:m,
+    stack:String((e&&e.stack)||'').slice(0,1500),
+    ent:ent?{type:String(ent.type),team:ffNum(ent.team),id:ffNum(ent.id),hp:ffNum(ent.hp),x:ffNum(ent.x),y:ffNum(ent.y)}:null,
+    game:ffGame(),ua:navigator.userAgent.slice(0,180)});
+}
+window.addEventListener('error',ev=>ffErr('page',ev.error||ev.message));
+window.addEventListener('unhandledrejection',ev=>ffErr('promesse',ev.reason));
+/* résumé de session : enregistré toutes les 60 s de partie (une écriture par minute au plus) */
+function ffSession(force){
+  if(!G)return;const now=performance.now();
+  if(!force&&now-FFLOG.lastSave<60000)return;FFLOG.lastSave=now;
+  ffWrite('sessions',FFLOG.sid,{at:new Date().toISOString(),start:FFLOG.start,ver:DUEL_VER,game:ffGame(),
+    maxUnits:FFLOG.maxU,maxBlds:FFLOG.maxB,maxFx:FFLOG.maxFx,fps:FFLOG.fpsN?Math.round(FFLOG.fpsAcc/FFLOG.fpsN):0,
+    slowFrames:FFLOG.slow,worstFrameMs:Math.round(FFLOG.worst),errors:FFLOG.errs,ua:navigator.userAgent.slice(0,180)});
+}
+function ffFrame(ms){
+  if(!G)return;
+  FFLOG.maxU=Math.max(FFLOG.maxU,G.units.length);FFLOG.maxB=Math.max(FFLOG.maxB,G.blds.length);FFLOG.maxFx=Math.max(FFLOG.maxFx,G.fx.length);
+  if(ms>0){FFLOG.fpsAcc+=Math.min(120,1000/ms);FFLOG.fpsN++}
+  if(ms>250){FFLOG.slow++;if(ms>FFLOG.worst)FFLOG.worst=ms;
+    if(ms>1500&&!FFLOG.seen.has('lent')){FFLOG.seen.add('lent');ffWrite('logs',FFLOG.sid+'-slow',{kind:'slow',at:new Date().toISOString(),session:FFLOG.sid,ver:DUEL_VER,frameMs:Math.round(ms),game:ffGame(),ua:navigator.userAgent.slice(0,180)})}}
+  if(G.t>5&&(!overlayOn||(DG&&DG.on&&DG.st==='run')))ffSession(false);
+}
+addEventListener('pagehide',()=>{try{ffSession(true)}catch(e){}});
+/* --- garde-fous par entité --- */
+{const ub=updBld;updBld=function(b,dt){try{return ub.apply(this,arguments)}catch(e){ffErr('updBld',e,b)}}}
+{const uu=updUnit;updUnit=function(u,dt){try{return uu.apply(this,arguments)}catch(e){ffErr('updUnit',e,u)}}}
+{const db0=drawBld;drawBld=function(b){ctx.save();try{return db0.apply(this,arguments)}catch(e){ffErr('drawBld',e,b)}finally{ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}}
+{const du=drawUnit;drawUnit=function(u){ctx.save();try{return du.apply(this,arguments)}catch(e){ffErr('drawUnit',e,u)}finally{ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}}
+{const df=drawFx;drawFx=function(f){ctx.save();try{return df.apply(this,arguments)}catch(e){ffErr('drawFx '+(f&&f.k),e)}finally{ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}}
+{const dbu=drawBullet;drawBullet=function(b){ctx.save();try{return dbu.apply(this,arguments)}catch(e){ffErr('drawBullet',e)}finally{ctx.restore();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}}
+/* brouillard dessiné même si le reste du rendu a échoué */
+function ffFogOnly(){try{if(!G||!G.cam)return;const c=G.cam,s=dpr*c.z;ctx.setTransform(s,0,0,s,-c.x*s,-c.y*s);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.imageSmoothingEnabled=true;ctx.drawImage(fogC,0,0,WW,WH)}catch(e){}}
+/* entités corrompues (type inconnu, position invalide) : retirées avant qu'elles ne bloquent tout le rendu */
+function ffSanitize(){
+  for(let i=G.units.length-1;i>=0;i--){const u=G.units[i];
+    const okPos=u.x===u.x&&u.y===u.y&&isFinite(u.x)&&isFinite(u.y);
+    if(!UT[u.type]||!okPos){
+      if(!okPos&&UT[u.type]&&u._lx!=null){u.x=u._lx;u.y=u._ly;ffErr('position invalide corrigée',new Error('x/y NaN'),u);continue}
+      ffErr('entité invalide retirée',new Error(!UT[u.type]?'type inconnu':'position invalide'),u);G.units.splice(i,1);u.dead=1;continue}
+    u._lx=u.x;u._ly=u.y;
+  }
+  for(let i=G.blds.length-1;i>=0;i--){const b=G.blds[i];if(!BT[b.type]||!(b.x===b.x&&b.y===b.y)){ffErr('bâtiment invalide retiré',new Error(!BT[b.type]?'type inconnu':'position invalide'),b);G.blds.splice(i,1);b.dead=1;try{markBld(b,0)}catch(e){}}}
+}
+{const up0=update;update=function(dt){if(!(DG&&DG.on&&DG.role==='guest'))try{ffSanitize()}catch(e){}return up0.apply(this,arguments)}}
 /* ---------- boucle ---------- */
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
@@ -13666,18 +13892,23 @@ function resize(){
 addEventListener('resize',resize);
 let last=performance.now();
 function loop(now){
+  requestAnimationFrame(loop);
+  try{loopBody(now)}catch(e){try{ffErr('boucle',e);ffFogOnly()}catch(_){}}
+}
+function loopBody(now){
   const rdt=Math.min(.25,(now-last)/1000),dt=Math.min(.05,rdt);last=now;
   if(G){
     const dRun=DG.on&&DG.st==='run';
-    if((!overlayOn||dRun)&&!G.pause&&!G.over){if(dRun&&DG.role==='host'){let r=rdt;while(r>1e-4){const st=Math.min(.05,r);update(st);r-=st;if(G.over)break}}else update(dt)}
+    if((!overlayOn||dRun)&&!G.pause&&!G.over){try{if(dRun&&DG.role==='host'){let r=rdt;while(r>1e-4){const st=Math.min(.05,r);update(st);r-=st;if(G.over)break}}else update(dt)}catch(e){ffErr('update',e)}}
     if(!overlayOn){
       const sp=620/G.cam.z*dt;let mx=0,my=0;
       if(keys.arrowleft||keys.q)mx-=1;if(keys.arrowright||keys.d)mx+=1;if(keys.arrowup||keys.w||keys.z)my-=1;if(keys.arrowdown)my+=1;
       if(mx||my){G.cam.x+=mx*sp;G.cam.y+=my*sp;clampCam()}
     }
-    uiTick(dt);
+    try{uiTick(dt)}catch(e){ffErr('uiTick',e)}
   }
-  render();perfTick(performance.now()-now);requestAnimationFrame(loop);
+  try{render()}catch(e){ffErr('rendu',e);ffFogOnly()}
+  const fms=performance.now()-now;perfTick(fms);ffFrame(fms);
 }
 $('cx').onclick=cancelModes;
 $('plus').onclick=()=>{if(busy())return;if(!$('sheet').hidden)closeSheet();else openSheet()};
