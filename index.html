@@ -2734,7 +2734,7 @@ function escFormTick(f,dt){
 /* défilement de la vue quand on approche un bâtiment du bord */
 function edgePan(dt){
   if(!G.place||!G.gs)return;
-  const g=G.gs,x=g.x,y=g.touch?g.y-48:g.y,m=60;
+  const g=G.gs,x=g.x,y=g.y-(g.touch?TLIFT:0),m=60;
   const top=56,bot=H-(($('bot')&&$('bot').offsetHeight)||0)-6;
   let vx=0,vy=0;
   if(x<m)vx=-(m-x)/m;else if(x>W-m)vx=(x-(W-m))/m;
@@ -2742,7 +2742,7 @@ function edgePan(dt){
   if(!vx&&!vy)return;
   const sp=820/G.cam.z;
   G.cam.x+=clamp(vx,-1,1)*sp*dt;G.cam.y+=clamp(vy,-1,1)*sp*dt;clampCam();
-  const w=toW(g.x,g.y);G.ghost={x:w.x,y:w.y-(g.touch?48/G.cam.z:0)};
+  const w=toW(g.x,g.y);G.ghost={x:w.x,y:w.y-(g.touch?TLIFT/G.cam.z:0)};
 }
 const canHealT=(h,e)=>h.type==='mech'?(e.k==='u'&&isVeh(e.type)&&e.type!=='jet'):(e.k==='u'&&isInf(e.type));
 
@@ -5033,22 +5033,25 @@ function tap(w){
 }
 /* ---------- entrées ---------- */
 const P=new Map(),keys={};let pinch=null,hv=false;
+const TLIFT=0;
+function ptX(e){const r=cv.getBoundingClientRect();return (e.clientX-r.left)*(W/(r.width||W||1))}
+function ptY(e){const r=cv.getBoundingClientRect();return (e.clientY-r.top)*(H/(r.height||H||1))}
 function zoomAt(f,cx,cy){
   const c=G.cam,nz=clamp(c.z*f,ZMIN,2.4),wx=cx/c.z+c.x,wy=cy/c.z+c.y;
   c.z=nz;c.x=wx-cx/nz;c.y=wy-cy/nz;clampCam();
 }
 function busy(){return !G||overlayOn||G.over}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('wheel',e=>{e.preventDefault();if(!busy())zoomAt(e.deltaY<0?1.12:1/1.12,e.offsetX,e.offsetY)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!busy())zoomAt(e.deltaY<0?1.12:1/1.12,ptX(e),ptY(e))},{passive:false});
 cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   const touch=e.pointerType!=='mouse';
-  const p={x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY,touch,btn:e.button,mv:false};P.set(e.pointerId,p);
+  const p={x:ptX(e),y:ptY(e),sx:ptX(e),sy:ptY(e),touch,btn:e.button,mv:false};P.set(e.pointerId,p);
   if(busy())return;
   if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:G.cam.z};boxSel=null;for(const q of P.values()){q.mv=true;q.lpOn=false;clearTimeout(q.lp)}return}
   if(G.wmode&&(touch||e.button===0)){p.paintPend=1;return}
   if(G.place&&!touch&&e.button===2){cancelModes();p.mv=true;return}
-  if(G.place){const w=toW(p.x,p.y);G.ghost={x:w.x,y:w.y-(touch?48/G.cam.z:0)};placeDown(p,w);return}
+  if(G.place){const w=toW(p.x,p.y);G.ghost={x:w.x,y:w.y-(touch?TLIFT/G.cam.z:0)};placeDown(p,w);return}
   if(rallyBlds().length&&(touch||e.button===0)){p.lr=setTimeout(()=>{if(P.get(e.pointerId)===p&&!pinch&&Math.hypot(p.x-p.sx,p.y-p.sy)<10){p.rallied=1;p.lpOn=false;boxSel=null;setRally(toW(p.x,p.y))}},1000)}
   if(!touch){
     if(e.button===2){if(anyMode())cancelModes();else orderAt(toW(p.x,p.y));p.mv=true;return}
@@ -5062,8 +5065,8 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
   const p=P.get(e.pointerId);
-  if(!p){if(G&&G.place&&e.pointerType==='mouse'){const w=toW(e.offsetX,e.offsetY);G.ghost={x:w.x,y:w.y};G.gs={x:e.offsetX,y:e.offsetY,touch:false}}return}
-  const dx=e.offsetX-p.x,dy=e.offsetY-p.y;p.x=e.offsetX;p.y=e.offsetY;
+  if(!p){if(G&&G.place&&e.pointerType==='mouse'){const w=toW(ptX(e),ptY(e));G.ghost={x:w.x,y:w.y};G.gs={x:ptX(e),y:ptY(e),touch:false}}return}
+  const dx=ptX(e)-p.x,dy=ptY(e)-p.y;p.x=ptX(e);p.y=ptY(e);
   if(busy())return;
   if(pinch&&P.size===2){
     const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
@@ -5075,7 +5078,7 @@ cv.addEventListener('pointermove',e=>{
   if(Math.hypot(p.x-p.sx,p.y-p.sy)>10)clearTimeout(p.lr);
   if(p.lpOn){if(boxSel){boxSel.x1=p.x;boxSel.y1=p.y}return}
   if(Math.hypot(p.x-p.sx,p.y-p.sy)>8){p.mv=true;clearTimeout(p.lp);clearTimeout(p.lr)}
-  if(G.place){if(placeMove(p))return;const w=toW(p.x,p.y);G.ghost={x:w.x,y:w.y-(p.touch?48/G.cam.z:0)};G.gs={x:p.x,y:p.y,touch:p.touch};return}
+  if(G.place){if(placeMove(p))return;const w=toW(p.x,p.y);G.ghost={x:w.x,y:w.y-(p.touch?TLIFT/G.cam.z:0)};G.gs={x:p.x,y:p.y,touch:p.touch};return}
   if(!p.mv)return;
   if(boxSel){boxSel.x1=p.x;boxSel.y1=p.y;boxSel.active=true;return}
   if(p.pan||p.touch){G.cam.x-=dx/G.cam.z;G.cam.y-=dy/G.cam.z;clampCam()}
@@ -10610,7 +10613,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=125;
+const DUEL_VER=126;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -12122,7 +12125,7 @@ function placeDown(p,w){
   p.plt=setTimeout(()=>{if(!P.has||[...P.values()].indexOf(p)<0)return;if(p.mv&&Math.hypot(p.x-p.sx,p.y-p.sy)>10)return;const g=G.ghost||w;p.pd={x0:g.x,y0:g.y,x1:g.x,y1:g.y};G.pdrag=p.pd;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}},380);
 }
 function placeMove(p){
-  if(p.pd){const w=toW(p.x,p.y);p.pd.x1=w.x;p.pd.y1=w.y-(p.touch?48/G.cam.z:0);G.pdrag=p.pd;return true}
+  if(p.pd){const w=toW(p.x,p.y);p.pd.x1=w.x;p.pd.y1=w.y-(p.touch?TLIFT/G.cam.z:0);G.pdrag=p.pd;return true}
   if(p.touch&&Math.hypot(p.x-p.sx,p.y-p.sy)>10)clearTimeout(p.plt);
   return false;
 }
@@ -14034,6 +14037,20 @@ const wellWhy=(t,tx,ty,team)=>{
   }
   return ok;
 }}
+/* ---------- v126 : toucher exact sur iPhone ----------
+   1) plus de décalage de 48 px au-dessus du doigt en mode pose (TLIFT=0)
+   2) positions lues avec clientX/clientY + rectangle du canvas (les coordonnées relatives à l élément sont peu fiables sous WebKit)
+   3) le canvas est redimensionné dès que sa taille réelle change (barre Safari, clavier, rotation) :
+      sinon l'image est étirée par rapport aux coordonnées du jeu et les touches tombent à côté */
+try{
+  const cv0=document.getElementById('c');
+  if(cv0&&window.ResizeObserver){
+    let t=0;const ro=new ResizeObserver(()=>{if(cv0.clientWidth!==W||cv0.clientHeight!==H){clearTimeout(t);t=setTimeout(()=>{try{resize()}catch(e){}},30)}});
+    ro.observe(cv0);
+  }
+  addEventListener('orientationchange',()=>{setTimeout(()=>{try{resize()}catch(e){}},250)});
+  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{setTimeout(()=>{try{if(cv0.clientWidth!==W||cv0.clientHeight!==H)resize()}catch(e){}},60)});
+}catch(e){}
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
