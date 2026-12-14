@@ -6212,8 +6212,8 @@ function oreLayer(){
 /* ---------- v37 : bâtiments en 3D (moteur de volumes, un modèle par bâtiment) ---------- */
 const KX=.3,KY=.95;
 const P3=(x,y,z)=>[x-z*KX,y-z*KY];
-const SHC={};
-function sh(c,f){const k=c+'|'+f;let v=SHC[k];if(v)return v;const A=hexRGB(c);return SHC[k]='rgb('+A.map(q=>Math.max(0,Math.min(255,Math.round(q*f)))).join(',')+')'}
+const SHC=new Map();
+function sh(c,f){f=Math.round(f*64)/64;const k=c+'|'+f;let v=SHC.get(k);if(v)return v;if(SHC.size>6000)SHC.clear();const A=hexRGB(c);v='rgb('+A.map(q=>Math.max(0,Math.min(255,Math.round(q*f)))).join(',')+')';SHC.set(k,v);return v}
 function poly(pts,fill){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 const SNOW='#e9eef3';
 function topC(c,o){return o&&o.t?o.t:(WIN()&&!(o&&o.nosnow)?SNOW:sh(c,1.1))}
@@ -10610,7 +10610,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=124;
+const DUEL_VER=125;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
