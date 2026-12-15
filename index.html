@@ -3318,6 +3318,7 @@ function teamSees(tm,x,y){
     const mark=(x,y,s)=>{const r=Math.ceil(s/AVC),cx=x/AVC|0,cy=y/AVC|0;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const a=cx+i,b=cy+j;if(a>=0&&b>=0&&a<AVW&&b<AVW&&(i*i+j*j)<=r*r)g[b*AVW+a]=1}};
     for(const u of G.units)if(same(u.team,tm))mark(u.x,u.y,UT[u.type].sight||0);
     for(const b of G.blds)if(same(b.team,tm)&&!b.bp)mark(b.x,b.y,BT[b.type].sight||0);
+    for(const z of G.sats)if(same(z.team,tm))mark(z.x,z.y,SAT_R);
   }
   const g=G.av[tm],cx=x/AVC|0,cy=y/AVC|0;
   return !!(g&&cx>=0&&cy>=0&&cx<AVW&&cy<AVW&&g[cy*AVW+cx]);
@@ -7852,6 +7853,7 @@ function taxiTick(u,dt,h){
   const sp=T.ts*Math.max(.15,Math.cos(Math.min(1.5,Math.abs(da))));
   const st=Math.min(d,sp*dt);u.x+=Math.cos(ang)*st;u.y+=Math.sin(ang)*st;
 }
+const AP_OUT=520;
 function landTick(u,dt,h){
   const J=UT[u.type],ox=h.tx*TS,oy=h.ty*TS,ry=oy+AP_RY,Pa={x:ox+h.w*TS+190,y:ry},td=ox+h.w*TS-40;
   if(!u.ld)u.ld={ph:'app'};const L=u.ld;let tx,ty,sp=J.sp;
@@ -7871,7 +7873,8 @@ function landTick(u,dt,h){
     }
   }
   u.a+=clamp(wrapA(Math.atan2(ty-u.y,tx-u.x)-u.a),-(L.ph==='fin'?2.2:1.9)*dt,(L.ph==='fin'?2.2:1.9)*dt);
-  u.x=clamp(u.x+Math.cos(u.a)*sp*dt,6,WW-6);u.y=clamp(u.y+Math.sin(u.a)*sp*dt,6,WH-6);
+  /* v129 : pendant l'approche, l'avion peut sortir un peu de la carte pour faire son virage (aéroport construit au bord) */
+  u.x=clamp(u.x+Math.cos(u.a)*sp*dt,-AP_OUT,WW+AP_OUT);u.y=clamp(u.y+Math.sin(u.a)*sp*dt,-AP_OUT,WH+AP_OUT);
 }
 function apHome(u){if(alive(u.home)&&u.home.type==='airport'&&u.home.prog>=1)return u.home;const a=G.blds.find(b=>b.team===u.team&&b.type==='airport'&&b.prog>=1&&apFree(b)>0);if(a){u.home=a;return a}return null}
 function planeWrap(orig,retQ){
@@ -10613,7 +10616,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=126;
+const DUEL_VER=130;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -10699,7 +10702,7 @@ function dSend(topic,data){
 }
 function dListen(topic,fn){return DG.nr.on(topic,m=>{if(m.sameTab)return;if(DG.other&&m.peer!==DG.other&&topic!=='ff.hello')return;fn(m)})}
 /* ---------- champs répliqués ---------- */
-const UF_B=['parked','mv','disg','er','dep','off','bc','el','fir','st','taxi','rope','hl','ak','sv','rail','tile','crate','jz','jst','ga','ro','dst','lf','mn','ammo','swk'];
+const UF_B=['parked','mv','disg','er','dep','off','bc','el','fir','st','taxi','rope','hl','ak','sv','rail','tile','crate','jz','jst','ga','ro','dst','lf','mn','ammo','swk','fk'];
 const UF_I=['rl','fl','rev','fuel','load'];
 const BF_B=['conn','mis','fir','conc','nb','nt','abm','hk','nk','kind','hd','pk','ta0'];
 function dOrder(e){
@@ -10778,6 +10781,9 @@ function dHostSnap(P){
   /* projectiles visibles */
   const bl=[];for(const b of G.bul){if(bl.length>=50)break;if(!teamSees(T,b.x,b.y)&&!(b.src&&b.src.team===T))continue;bl.push([b.kind,Math.round(b.x),Math.round(b.y),Math.round(b.lx),Math.round(b.ly),b.sp,b.src?b.src.team:0])}
   S.b=bl;
+  {G.sidN=G.sidN||0;const st=[];for(const z of G.sats){if(!z.sid)z.sid=++G.sidN;if(same(z.team,T))st.push([z.sid,Math.round(z.x),Math.round(z.y),Math.round(z.tx),Math.round(z.ty),z.team,z.b?z.b.id:0])}if(st.length||P.satn){S.sat=st;P.satn=st.length}}
+  if(P.fsel&&G.t-P.fselT<4)S.fs=P.fsel;else P.fsel=null;
+  {const nk=G.ms.filter(m=>m.kind==='nbomb'||m.bal).map(m=>[Math.round(m.x0),Math.round(m.y0),Math.round(m.x1),Math.round(m.y1),r1(m.t),r1(m.dur),m.team,m.bal?1:0]);if(nk.length||P.nkn){S.nk=nk;P.nkn=nk.length}}
   if(P.ov)S.ov=P.ov;
   if(G.np>2)S.el=[0,1,2].filter(t=>dPlayer(t)&&!dAlive(t));
   return S;
@@ -10824,6 +10830,8 @@ function dHostOrder(u,o,h){
   const ord={t};
   if(['atk','esc','garr','board','raze','capt','hack','repb','rep'].includes(t)||o[3]){if(!tg){if(o[3])return}else ord.tg=tg}
   if(['fly','dmove','damove','jmove','bomb','mine','post'].includes(t)){ord.x=x;ord.y=y}
+  if(t==='patrol'){ord.x=x;ord.y=y;ord.eng=null;if(o[6])ord.loop=1;u.mis=null}
+  if(t==='hpat'){ord.ax=u.x;ord.ay=u.y;ord.bx=x;ord.by=y;ord.leg=1;ord.eng=null}
   if(tile>=0)ord.tile=tile;
   if(o[5])ord.auto=1;
   u.order=ord;u.path=null;u.rp=0;
@@ -10849,6 +10857,10 @@ function dHostCmd(c,P){
     case 'rm':{const b=dMine(c.i,T);if(b&&b.k==='b'&&!b.city)removeBld(b,Math.min(.8,Math.max(0,c.p||.5)));break}
     case 'kl':{for(const i of c.ids||[]){const e=dMine(i,T);if(e&&!e.city)kill(e)}break}
     case 'lv':{dHostLevel(T);break}
+    case 'bm':{const b=dMine(c.i,T);if(b&&b.k==='b'&&b.type==='silo'&&b.mis&&b.prog>=1&&isFinite(c.x)&&isFinite(c.y)){const x=Math.max(0,Math.min(WW,c.x)),y=Math.max(0,Math.min(WH,c.y));b.mis=0;G.ms.push({x0:b.x,y0:b.y,x1:x,y1:y,t:0,dur:clamp(dist(b.x,b.y,x,y)/330,4,13),team:b.team,lt:0,bal:1})}break}
+    case 'sm':{const st=G.sats.find(z=>z.sid===c.i&&z.team===T);if(st&&isFinite(c.x)&&isFinite(c.y)){st.tx=Math.max(0,Math.min(WW,c.x));st.ty=Math.max(0,Math.min(WH,c.y))}break}
+    case 'fl':{const ids=[];for(const i of (Array.isArray(c.i)?c.i:[c.i]).slice(0,40)){const op=dMine(i,T);if(op&&op.k==='u'&&op.type==='fpvop'&&!op.dead){const d=launchFpv(op);if(d)ids.push(d.id)}}if(ids.length){P.fsel=ids;P.fselT=G.t}break}
+    case 'nk':{const b=dMine(c.i,T);if(b&&b.k==='b'&&b.type==='nlaunch'&&b.nb&&b.prog>=1&&isFinite(c.x)&&isFinite(c.y))nukeLaunch(b,Math.max(0,Math.min(WW,c.x)),Math.max(0,Math.min(WH,c.y)));break}
   }
 }
 function dHostLevel(T){
@@ -10915,8 +10927,8 @@ function dResend(){
 }
 function dOrderOut(u){
   const o=u.order;if(!o)return null;
-  const gx=o.t==='move'?u.gx:o.x,gy=o.t==='move'?u.gy:o.y;
-  return [o.t,Math.round(gx!=null?gx:0),Math.round(gy!=null?gy:0),o.tg&&o.tg.id!=null?o.tg.id:0,o.tile==null?-1:o.tile,o.auto?1:0];
+  const hp=o.t==='hpat',gx=o.t==='move'?u.gx:hp?o.bx:o.x,gy=o.t==='move'?u.gy:hp?o.by:o.y;
+  return [o.t,Math.round(gx!=null?gx:0),Math.round(gy!=null?gy:0),o.tg&&o.tg.id!=null?o.tg.id:0,o.tile==null?-1:o.tile,o.auto?1:0,o.loop?1:0];
 }
 const dDirty=new Set();
 function dMark(e){
@@ -10985,7 +10997,7 @@ function dGuestSet(e,r){
       const ex=k==='x'?e.x:e.y,tv=v;if(Math.abs(ex-tv)>260||e.dtn==null){if(k==='x')e.x=v;else e.y=v}
       continue;
     }
-    if(k==='o'){if(mine&&!frozen){DG.applying=1;try{e.order=v?{t:v[0],x:v[1],y:v[2],gx:v[1],gy:v[2],tg:v[3]?DG.GM.get(v[3])||null:null,tile:v[4]>=0?v[4]:undefined,auto:v[5]?1:0}:null;if(!v)e.path=null}finally{DG.applying=0}}continue}
+    if(k==='o'){if(mine&&!frozen){DG.applying=1;try{e.order=v?{t:v[0],x:v[1],y:v[2],gx:v[1],gy:v[2],tg:v[3]?DG.GM.get(v[3])||null:null,tile:v[4]>=0?v[4]:undefined,auto:v[5]?1:0}:null;if(v&&v[0]==='hpat'){Object.assign(e.order,{ax:e.x,ay:e.y,bx:v[1],by:v[2],leg:1,eng:null})}if(v&&v[6])e.order.loop=1;if(!v)e.path=null}finally{DG.applying=0}}continue}
     if(k==='hold'){if(mine&&!frozen){DG.applying=1;try{e.hold=!!v}finally{DG.applying=0}}continue}
     if(k==='q'){if(mine&&!frozen&&e.q&&Array.isArray(v))dQset(e,v);continue}
     if(k==='ry'){if(mine&&!frozen){DG.applying=1;try{e.rally=v?{x:v[0],y:v[1]}:null}finally{DG.applying=0}}continue}
@@ -11011,6 +11023,43 @@ function dGuestRemove(e){
   else{const i=G.blds.indexOf(e);if(i>=0){G.blds.splice(i,1);markBld(e,0)}}
   const si=G.sel.indexOf(e);if(si>=0){G.sel.splice(si,1);G.sig=''}
   DG.GM.delete(e.id);
+}
+/* bombes nucléaires en vol : l'invité les affiche (trajectoire, cercle, décompte) sans jamais les faire exploser lui-même */
+function dGuestNukes(list){
+  const old=G.ms.filter(m=>m.rnk),keep=[];
+  for(const a of list){
+    const key=a[0]+','+a[1]+','+a[2]+','+a[3];
+    let m=old.find(o=>o.rk===key);
+    if(!m){
+      m={x0:a[0],y0:a[1],x1:a[2],y1:a[3],t:a[4],dur:a[5],team:dsw(a[6]),lt:0,kind:'nbomb',R:NB_R,h:1100,hit:0,inc:0,rnk:1,rk:key};
+      if(a[7]){delete m.kind;delete m.R;delete m.h;m.bal=1;keep.push(m);if(m.team!==0&&G.blds.some(o=>same(o.team,0)&&dist(o.x,o.y,m.x1,m.y1)<500))msg('Alerte : missile balistique ennemi en approche !');continue}
+      const rem=Math.round(a[5]-a[4]);
+      if(m.team===0)msg('☢ Bombe nucléaire lancée : impact dans '+rem+' s');
+      else if(G.blds.some(o=>same(o.team,0)&&dist(o.x,o.y,m.x1,m.y1)<NB_R*1.4))msg('☢ ALERTE : bombe nucléaire ennemie en approche ! Elle ne peut pas être interceptée');
+      else msg('☢ Une bombe nucléaire a été lancée');
+    }else m.t=Math.abs(m.t-a[4])>.6?a[4]:m.t+(a[4]-m.t)*.3;
+    m.dur=a[5];keep.push(m);
+  }
+  for(const o of old)if(!keep.includes(o)&&!o.bal&&o.t>=o.dur-2.5&&typeof nukeFxLite==='function')nukeFxLite(o.x1,o.y1);
+  G.ms=G.ms.filter(m=>!m.rnk).concat(keep);
+}
+/* satellites : l'invité reçoit les siens (et ceux de ses alliés) pour les voir, les sélectionner et les déplacer */
+function dGuestSats(list){
+  const keep=[];
+  for(const a of list){
+    let z=G.sats.find(o=>o.sid===a[0]);
+    if(!z){z={sid:a[0],x:a[1],y:a[2],tx:a[3],ty:a[4],team:dsw(a[5])};}
+    else{if(Math.hypot(z.x-a[1],z.y-a[2])>60){z.x=a[1];z.y=a[2]}else{z.x+=(a[1]-z.x)*.5;z.y+=(a[2]-z.y)*.5}if(!z.mv||G.t>z.mv){z.tx=a[3];z.ty=a[4]}}
+    z.team=dsw(a[5]);z.b=DG.GM.get(a[6])||z.b||null;keep.push(z);
+  }
+  if(G.ssel&&!keep.includes(G.ssel)){G.ssel=null;G.smode=false;G.sig=''}
+  G.sats=keep;
+}
+/* drones FPV lancés par l'hôte pour l'invité : on les sélectionne dès qu'ils arrivent */
+function dGuestFsel(ids){
+  if(DG.fsDone===ids.join(','))return;
+  const us=ids.map(i=>DG.GM.get(i)).filter(Boolean);
+  if(us.length===ids.length){DG.fsDone=ids.join(',');select(us);G.sig='';msg(us.length+' drone(s) FPV lancé(s) : touchez une cible (câble de 1 500 m)')}
 }
 function dGuestApply(S){
   DG.lastRx=performance.now();
@@ -11040,6 +11089,9 @@ function dGuestApply(S){
   if(S.bm)for(const b of S.bm)boom(b[0],b[1],b[2],b[3]);
   if(S.fi)for(const f of S.fi)addFire({x:f[0],y:f[1],tx:f[2],ty:f[3]},f[4]);
   if(S.b){G.bul=S.b.map(b=>({x:b[1],y:b[2],lx:b[3],ly:b[4],sp:b[5],kind:b[0],tg:null,src:null,dmg:0,vx:0,vy:0,team:dsw(b[6])}))}
+  if(S.nk)dGuestNukes(S.nk);
+  if(S.sat)dGuestSats(S.sat);
+  if(S.fs)dGuestFsel(S.fs);
   if(S.el){G.elim=G.elim||{};for(const t of S.el)G.elim[dsw(t)]=1}
   if(S.ov&&!G.over){G.over=S.ov==='w'?1:2;showOverlay(G.over===1?'win':'lose')}
 }
@@ -11057,6 +11109,8 @@ function dGuestStep(dt){
     if(u.dgta!=null&&u.ta!=null){let d=u.dgta-u.ta;d=Math.atan2(Math.sin(d),Math.cos(d));u.ta+=d*Math.min(1,dt*10)}
     if(u.team===0&&u.path&&u.pi<u.path.length){const w=u.path[u.pi];if(w&&Math.hypot(w.x-u.x,w.y-u.y)<16)u.pi++}
   }
+  for(const m of G.ms)if(m.rnk)m.t=Math.min(m.dur,m.t+dt);
+  for(const z of G.sats){const dx=z.tx-z.x,dy=z.ty-z.y,d=Math.hypot(dx,dy);if(d>1){const st=Math.min(d,SAT_SP*dt);z.x+=dx/d*st;z.y+=dy/d*st}}
   /* projectiles : simple avance */
   for(const b of G.bul){const dx=b.lx-b.x,dy=b.ly-b.y,d=Math.hypot(dx,dy)||1,st=Math.min(d,b.sp*dt);b.vx=dx/d;b.vy=dy/d;b.x+=b.vx*st;b.y+=b.vy*st}
   for(let i=G.fx.length-1;i>=0;i--){const f=G.fx[i];f.t+=dt;if(f.t>=f.max){G.fx.splice(i,1);continue}if((f.k==='sm'||f.k==='db')&&f.t>0){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='db')f.vy+=300*dt}}
@@ -11344,9 +11398,9 @@ function mapApply(card){
 window.__map={MAPS,setMap,smallSetup,get MW(){return MW},get CX(){return CX},get PK(){return PK}};
 
 /* ===================== v79 : unités retirées du jeu ===================== */
-/* caisse canon AA, blindés antiaériens (Antiaérien, Gepard) et agent secret :
-   plus produits par personne (ni joueur ni IA) ; les définitions restent pour la compatibilité */
-const REMOVED=['aa','gepard','agent','kaa'];
+/* caisse canon AA et agent secret : plus produits par personne (ni joueur ni IA) ; les définitions restent pour la compatibilité.
+   v127 : les véhicules antiaériens (Antiaérien, Gepard) sont de retour */
+const REMOVED=['agent','kaa'];
 for(const t of REMOVED)if(UT[t])UT[t].lv=99;
 for(const k in BT){const m=BT[k].makes;if(m)for(const t of REMOVED){const i=m.indexOf(t);if(i>=0)m.splice(i,1)}}
 
@@ -14051,6 +14105,198 @@ try{
   addEventListener('orientationchange',()=>{setTimeout(()=>{try{resize()}catch(e){}},250)});
   if(window.visualViewport)visualViewport.addEventListener('resize',()=>{setTimeout(()=>{try{if(cv0.clientWidth!==W||cv0.clientHeight!==H)resize()}catch(e){}},60)});
 }catch(e){}
+/* ===================== v127 : invité (avions sur l'aéroport, bombe nucléaire), décompte nucléaire ===================== */
+/* ---------- avions posés chez l'invité : rattachés à l'aéroport de leur équipe (sinon ils passent sous le bâtiment) ---------- */
+{const ds=drawScene3;drawScene3=function(vb,us){
+  if(DG.on&&DG.role==='guest'){
+    for(const u of us){
+      if((u.type!=='jet'&&u.type!=='bomber')||!(u.parked||u.taxi))continue;
+      if(u.home&&alive(u.home)&&u.home.type==='airport')continue;
+      let best=null,bd=1e9;
+      for(const b of G.blds)if(b.type==='airport'&&b.team===u.team&&!b.dead){const d=dist(b.x,b.y,u.x,u.y);if(d<bd){bd=d;best=b}}
+      if(best&&bd<280)u.home=best;
+    }
+  }
+  return ds.apply(this,arguments);
+}}
+/* ---------- bombe nucléaire lancée par un invité : l'ordre part chez l'hôte ---------- */
+{const nl=nukeLaunch;nukeLaunch=function(b,x,y){
+  if(DG.on&&DG.role==='guest'&&b&&b.team===0){
+    if(!b.nb||b.prog<1||b.stub)return false;
+    dQueueSend({c:'nk',i:b.id,x:Math.round(x),y:Math.round(y)});
+    b.nb=0;b.nt=0;msg('☢ Lancement envoyé…');G.sig='';return true;
+  }
+  return nl.apply(this,arguments);
+}}
+/* explosion vue par l'invité : lumière, onde de choc, fumée (les dégâts et les explosions viennent de l'hôte) */
+function nukeFxLite(x,y){
+  const vv=visAt(x,y)>=1||G.blds.some(o=>o.team===0&&dist(o.x,o.y,x,y)<NB_R*2);
+  G.flash=vv?1.1:.3;G.shake=Math.max(G.shake||0,vv?1.6:.5);
+  G.fx.push({k:'fl',x,y,t:0,max:1.2,r:NB_R*1.1});
+  for(let k=0;k<4;k++)G.fx.push({k:'sw',x,y,t:-k*.25,max:1.6,r:NB_R*(1.4-k*.25)});
+  for(let k=0;k<30;k++){const a=rnd(0,6.283),r=rnd(0,90);G.fx.push({k:'sm',x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*.6,vx:rnd(-15,15),vy:rnd(-70,-25),t:-k*.04,max:5+Math.random()*3,r:30+Math.random()*30})}
+}
+/* ---------- décompte avant l'impact : sur la cible et dans un bandeau (hôte et invités) ---------- */
+{const dm=drawMissiles;drawMissiles=function(){
+  dm.apply(this,arguments);
+  for(const m of G.ms){
+    if(m.kind!=='nbomb')continue;
+    const r=Math.max(0,Math.ceil(m.dur-m.t)),px=28/(G.cam&&G.cam.z||1);
+    ctx.save();ctx.textAlign='center';ctx.font='700 '+px+'px IBM Plex Mono,monospace';ctx.lineWidth=px*.16;ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='#ffd65a';
+    ctx.strokeText(r+' s',m.x1,m.y1-46/(G.cam&&G.cam.z||1));ctx.fillText(r+' s',m.x1,m.y1-46/(G.cam&&G.cam.z||1));
+    ctx.restore();
+  }
+}}
+const nkEl=document.createElement('div');nkEl.id='nkc';
+const nkCss=document.createElement('style');
+nkCss.textContent='#nkc{position:absolute;z-index:3;transform:translateX(-50%);background:rgba(20,26,22,.96);border:1px solid #ff6a57;color:#ffd65a;font-size:13px;padding:6px 14px;border-radius:3px;pointer-events:none;display:none;white-space:nowrap;text-align:center}';
+(document.body||document.head).appendChild(nkCss);
+(document.getElementById('app')||document.body).appendChild(nkEl);
+function nkHud(){
+  let best=null;
+  if(G&&G.ms)for(const m of G.ms)if(m.kind==='nbomb'&&(!best||m.dur-m.t<best.dur-best.t))best=m;
+  if(!best||G.over||overlayOn){if(nkEl.style.display!=='none')nkEl.style.display='none';return}
+  const z=window.UIZ||1,cv=document.getElementById('c'),cr=cv?cv.getBoundingClientRect():{left:0,width:innerWidth,top:0};
+  const o=uiCover(),avail=Math.max(160,cr.width-o.r),n=Math.max(0,Math.ceil(best.dur-best.t));
+  const txt=(best.team===0?'☢ Votre bombe nucléaire : impact dans ':'☢ Impact nucléaire dans ')+n+' s';
+  if(nkEl.textContent!==txt)nkEl.textContent=txt;
+  nkEl.style.zoom=z;nkEl.style.display='block';
+  let top=cr.top+o.t+6;const ts=document.getElementById('toast');if(ts&&+getComputedStyle(ts).opacity>.1){const r=ts.getBoundingClientRect();if(r.height)top=r.bottom+4}
+  nkEl.style.top=(top/z)+'px';nkEl.style.left=((cr.left+avail/2)/z)+'px';
+}
+{const ut=uiTick;uiTick=function(dt){const r=ut.apply(this,arguments);try{nkHud()}catch(e){}return r}}
+/* ===================== v128 : invité — satellites et opérateurs FPV ===================== */
+/* déplacer un satellite : l'ordre part chez l'hôte */
+{const ms=moveSat;moveSat=function(w){
+  if(DG.on&&DG.role==='guest'){
+    G.smode=false;const s=G.ssel;if(!s||!G.sats.includes(s)||!s.sid)return;
+    const x=clamp(w.x,0,WW),y=clamp(w.y,0,WH);
+    dQueueSend({c:'sm',i:s.sid,x:Math.round(x),y:Math.round(y)});
+    s.tx=x;s.ty=y;s.mv=G.t+1.5;ping(w.x,w.y,'#8be0ff');msg('Satellite en déplacement');return;
+  }
+  return ms.apply(this,arguments);
+}}
+/* lancer les drones FPV d'un opérateur : l'hôte les crée, l'invité les sélectionne à leur arrivée */
+{const lf=launchFpv;let pend=[],tm=0;launchFpv=function(u){
+  if(DG.on&&DG.role==='guest'&&u&&u.team===0){
+    const n=u.fk==null?FPV_STOCK:u.fk;if(n<=0)return null;
+    u.fk=n-1;pend.push(u.id);clearTimeout(tm);
+    tm=setTimeout(()=>{if(pend.length){dQueueSend({c:'fl',i:pend.slice(0,40)});msg('Lancement des drones FPV…');pend=[]}},0);
+    return null;
+  }
+  return lf.apply(this,arguments);
+}}
+/* ===================== v129 : garde-fous contre les valeurs NaN (gel du 15/12 à t≈2917 s) =====================
+   Chaîne observée dans les logs Render : un hélicoptère de l'invité reçoit une patrouille sans point (bug corrigé en v127)
+   → position NaN → il est abattu → son épave qui s'écrase a des coordonnées NaN → craterBake lève une erreur à chaque image
+   → la mise à jour s'arrête avant le nettoyage des effets (fx 100 → 9 000), l'hôte n'envoie plus rien : partie figée. */
+const fin=v=>typeof v==='number'&&isFinite(v);
+/* explosions et cratères : ignorés si la position ou la taille n'est pas un nombre */
+{const ob=boom;boom=function(x,y,s,d){if(!fin(x)||!fin(y)||(s!=null&&!fin(s)))return;return ob.apply(this,arguments)}}
+{const oc=craterBake;craterBake=function(x,y,r){if(!fin(x)||!fin(y)||!fin(r)||r<=0)return;return oc.apply(this,arguments)}}
+/* épaves, tourelles projetées, avions qui s'écrasent : on retire les entrées invalides ; une erreur ne bloque plus le jeu */
+{const ou=udUpdate;udUpdate=function(dt){
+  if(G.ud&&G.ud.length)G.ud=G.ud.filter(o=>fin(o.x)&&fin(o.y)&&(o.a==null||fin(o.a))&&(o.z==null||fin(o.z)));
+  try{return ou.apply(this,arguments)}catch(e){ffErr('épaves',e);G.ud=[]}
+}}
+/* une unité qui meurt avec un angle invalide ne crée pas d'épave invalide */
+{const od=unitDeath;unitDeath=function(e){if(e){if(!fin(e.x)||!fin(e.y))return;if(!fin(e.a))e.a=0;if(e.ta!=null&&!fin(e.ta))e.ta=e.a}return od.apply(this,arguments)}}
+/* effets graphiques : une erreur n'interrompt plus la simulation (production, ordres, envoi aux invités) */
+{const og=gfxUpdate;gfxUpdate=function(dt){try{return og.apply(this,arguments)}catch(e){ffErr('effets',e);
+  try{G.fx=G.fx.filter(f=>fin(f.x)&&fin(f.y));if(G.pts)G.pts=G.pts.filter(p=>fin(p.x)&&fin(p.y))}catch(_){}}}}
+/* plafond de sécurité sur les effets */
+{const ou=update;update=function(dt){const r=ou.apply(this,arguments);try{if(G&&G.fx&&G.fx.length>2500)G.fx.splice(0,G.fx.length-2000)}catch(e){}return r}}
+/* unité à position NaN : on remet aussi l'angle, la vitesse et l'ordre (sinon elle redevient NaN à l'image suivante) */
+{const os=ffSanitize;ffSanitize=function(){
+  for(const u of G.units){
+    if(fin(u.x)&&fin(u.y)&&fin(u.a==null?0:u.a))continue;
+    if(!fin(u.a))u.a=0;if(u.ta!=null&&!fin(u.ta))u.ta=u.a;
+    for(const k of ['vx','vy','z','sp'])if(u[k]!=null&&!fin(u[k]))u[k]=0;
+    if(!fin(u.x)||!fin(u.y)){u.order=null;u.path=null;u.ld=null}
+    else if(u.order){const o=u.order;if(['x','y','bx','by','ax','ay'].some(k=>o[k]!=null&&!fin(o[k])))u.order=null}
+  }
+  return os.apply(this,arguments);
+}}
+/* ===================== v130 : vignettes de recharge (bombe nucléaire, missile balistique) ; tir du silo par l'invité ===================== */
+/* silo : l'hôte marque ses missiles (vus par les invités), l'invité envoie l'ordre de tir à l'hôte */
+{const la=launchAt;launchAt=function(w){
+  if(DG.on&&DG.role==='guest'){
+    const b=G.sel.find(x=>x.k==='b'&&x.team===0&&x.type==='silo'&&x.mis&&x.prog>=1);G.lmode=false;if(!b)return;
+    dQueueSend({c:'bm',i:b.id,x:Math.round(clamp(w.x,0,WW)),y:Math.round(clamp(w.y,0,WH))});
+    b.mis=0;ping(w.x,w.y,'#ff6a57');msg('Missile balistique lancé');G.sig='';return;
+  }
+  const n=G.ms.length;const r=la.apply(this,arguments);for(let i=n;i<G.ms.length;i++)if(!G.ms[i].kind)G.ms[i].bal=1;return r;
+}}
+/* ---------- vignettes : une par lanceur nucléaire et par silo qui prépare un missile ---------- */
+const LDK=document.createElement('div');LDK.id='ldk';
+{const st=document.createElement('style');st.textContent=`
+#ldk{position:absolute;z-index:3;display:none;flex-direction:column;gap:6px}
+#ldk .lv{position:relative;width:44px;height:44px;border-radius:50%;background:rgba(20,26,22,.94);border:1px solid #3b453f;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+#ldk .lv .rg{position:absolute;inset:3px;border-radius:50%}
+#ldk .lv .ic{position:relative;width:28px;height:28px;border-radius:50%;background:#141a16;display:grid;place-items:center;color:#d9dccf;font:700 16px/1 sans-serif}
+#ldk .lv.ok{border-color:#5fd068;box-shadow:0 0 10px rgba(95,208,104,.55)}
+#ldk .lv.ok .ic{color:#5fd068}
+#ldk .lv.act{outline:2px solid #ffd65a;outline-offset:2px}
+#ldk .lv .pc{position:absolute;bottom:-3px;right:-5px;font:600 9px var(--mono);color:#9aa39c;background:#141a16;border-radius:3px;padding:0 2px}
+#ldk .lv.ok .pc{display:none}
+#ldk svg{width:16px;height:16px;display:block}`;(document.body||document.head).appendChild(st)}
+(document.getElementById('app')||document.body).appendChild(LDK);
+const LDK_MIS='<svg viewBox="0 0 16 16"><path d="M8 1c2 2 3 4.5 3 7.5V12l1.8 2H3.2L5 12V8.5C5 5.5 6 3 8 1z" fill="currentColor"/><rect x="7.2" y="5" width="1.6" height="3" fill="#141a16"/></svg>';
+function ldkList(){
+  const out=[];if(!G||!G.blds)return out;
+  for(const b of G.blds){
+    if(b.team!==0||b.dead||b.prog<1)continue;
+    if(b.type==='nlaunch'){const pw=typeof nlPowered!=='function'||nlPowered(0);out.push({b,k:'n',p:b.nb?1:Math.min(1,(b.nt||0)/NL_RL),ok:!!b.nb&&!b.seq,off:!b.nb&&!pw})}
+    else if(b.type==='silo'){const q=b.q&&b.q[0];if(b.mis)out.push({b,k:'m',p:1,ok:true});else if(q&&q.type==='bmis')out.push({b,k:'m',p:Math.min(1,(q.p||0)/UT.bmis.t),ok:false,off:!!G.off})}
+  }
+  return out;
+}
+let ldkSig='',ldkT=0;
+function ldkTick(dt){
+  ldkT-=dt||0;if(ldkT>0)return;ldkT=.2;
+  const L=(G&&!G.over&&!overlayOn)?ldkList():[];
+  if(!L.length){if(LDK.style.display!=='none')LDK.style.display='none';ldkSig='';return}
+  const sig=L.map(o=>o.b.id+o.k).join(',');
+  if(sig!==ldkSig){
+    ldkSig=sig;LDK.innerHTML='';
+    for(const o of L){const e=document.createElement('button');e.className='lv';e.dataset.id=o.b.id;
+      e.innerHTML='<div class="rg"></div><div class="ic">'+(o.k==='n'?'☢':LDK_MIS)+'</div><div class="pc"></div>';
+      e.onclick=ev=>{ev.stopPropagation();ldkClick(o.b.id)};
+      e.addEventListener('pointerdown',ev=>ev.stopPropagation());
+      LDK.appendChild(e)}
+  }
+  const z=window.UIZ||1,cv=document.getElementById('c'),cr=cv?cv.getBoundingClientRect():{left:0,top:0};
+  const oc=uiCover();LDK.style.zoom=z;LDK.style.display='flex';
+  LDK.style.left=((cr.left+8)/z)+'px';LDK.style.top=((cr.top+oc.t+8)/z)+'px';
+  if(sig!==ldkW.last){ldkW.last=sig;try{toastPlace()}catch(e){}}
+  for(const o of L){
+    const e=LDK.querySelector('[data-id="'+o.b.id+'"]');if(!e)continue;
+    const col=o.ok?'#5fd068':o.off?'#6d756f':(o.k==='n'?'#e6b53c':'#ff8a5c');
+    const deg=Math.round(o.p*360);
+    e.querySelector('.rg').style.background=`conic-gradient(${col} ${deg}deg, rgba(255,255,255,.10) ${deg}deg)`;
+    e.classList.toggle('ok',o.ok);
+    e.classList.toggle('act',!!(G.sel.length===1&&G.sel[0]===o.b&&(G.nmode||G.lmode)));
+    const pc=e.querySelector('.pc'),t=o.off?'⚡':Math.floor(o.p*100)+'%';if(pc.textContent!==t)pc.textContent=t;
+    e.title=(o.k==='n'?'Bombe nucléaire':'Missile balistique')+(o.ok?' prête : touchez pour viser':' : '+t);
+  }
+}
+function ldkClick(id){
+  const b=G.blds.find(x=>x.id===id);if(!b)return;
+  const o=ldkList().find(x=>x.b===b);if(!o)return;
+  G.nmode=false;G.lmode=false;G.place=null;G.ghost=null;select([b]);G.tab='S';
+  if(o.ok){if(o.k==='n'){G.nmode=true;msg('☢ Touchez la cible de la bombe nucléaire (carte ou minicarte)')}else{G.lmode=true;msg('Touchez la cible : le missile part')}}
+  else msg((o.k==='n'?'☢ Bombe nucléaire':'Missile balistique')+(o.off?' : énergie insuffisante':' : '+Math.floor(o.p*100)+' %'));
+  G.sig='';ldkT=0;
+}
+{const ut=uiTick;uiTick=function(dt){const r=ut.apply(this,arguments);try{ldkTick(dt)}catch(e){}return r}}
+/* les alertes (et le décompte) se centrent dans la place laissée à droite des vignettes */
+function ldkW(){if(LDK.style.display==='none')return 0;const r=LDK.getBoundingClientRect();return r.width?r.right+6-(document.getElementById('c').getBoundingClientRect().left):0}
+{const tp=toastPlace;toastPlace=function(){tp.apply(this,arguments);const w=ldkW();if(!w)return;const t=document.getElementById('toast');if(!t)return;
+  const z=window.UIZ||1,cr=document.getElementById('c').getBoundingClientRect(),o=uiCover(),avail=Math.max(160,cr.width-o.r-w);
+  t.style.left=((cr.left+w+avail/2)/z)+'px';t.style.setProperty('max-width',Math.round(avail*.92/z)+'px','important')}}
+{const nh=nkHud;nkHud=function(){nh.apply(this,arguments);const w=ldkW();if(!w||nkEl.style.display==='none')return;
+  const z=window.UIZ||1,cr=document.getElementById('c').getBoundingClientRect(),o=uiCover(),avail=Math.max(160,cr.width-o.r-w);nkEl.style.left=((cr.left+w+avail/2)/z)+'px'}}
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
