@@ -14150,7 +14150,7 @@ function nukeFxLite(x,y){
 }}
 const nkEl=document.createElement('div');nkEl.id='nkc';
 const nkCss=document.createElement('style');
-nkCss.textContent='#nkc{position:absolute;z-index:3;transform:translateX(-50%);background:rgba(20,26,22,.96);border:1px solid #ff6a57;color:#ffd65a;font-size:13px;padding:6px 14px;border-radius:3px;pointer-events:none;display:none;white-space:nowrap;text-align:center}';
+nkCss.textContent='#nkc{position:absolute;z-index:3;transform:translateX(-50%);background:rgba(20,26,22,.96);border:1px solid #ff6a57;color:#ffd65a;font-size:13px;padding:6px 14px;border-radius:3px;pointer-events:none;display:none;white-space:normal;text-align:center}';
 (document.body||document.head).appendChild(nkCss);
 (document.getElementById('app')||document.body).appendChild(nkEl);
 function nkHud(){
@@ -14231,16 +14231,16 @@ const fin=v=>typeof v==='number'&&isFinite(v);
 /* ---------- vignettes : une par lanceur nucléaire et par silo qui prépare un missile ---------- */
 const LDK=document.createElement('div');LDK.id='ldk';
 {const st=document.createElement('style');st.textContent=`
-#ldk{position:absolute;z-index:3;display:none;flex-direction:column;gap:6px}
-#ldk .lv{position:relative;width:44px;height:44px;border-radius:50%;background:rgba(20,26,22,.94);border:1px solid #3b453f;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
-#ldk .lv .rg{position:absolute;inset:3px;border-radius:50%}
-#ldk .lv .ic{position:relative;width:28px;height:28px;border-radius:50%;background:#141a16;display:grid;place-items:center;color:#d9dccf;font:700 16px/1 sans-serif}
-#ldk .lv.ok{border-color:#5fd068;box-shadow:0 0 10px rgba(95,208,104,.55)}
+#ldk{position:absolute;z-index:3;display:none;flex-direction:column;gap:4px}
+#ldk .lv{position:relative;width:31px;height:31px;border-radius:50%;background:rgba(20,26,22,.94);border:1px solid #3b453f;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+#ldk .lv .rg{position:absolute;inset:2px;border-radius:50%}
+#ldk .lv .ic{position:relative;width:21px;height:21px;border-radius:50%;background:#141a16;display:grid;place-items:center;color:#d9dccf;font:700 12px/1 sans-serif}
+#ldk .lv.ok{border-color:#5fd068;box-shadow:0 0 7px rgba(95,208,104,.55)}
 #ldk .lv.ok .ic{color:#5fd068}
 #ldk .lv.act{outline:2px solid #ffd65a;outline-offset:2px}
-#ldk .lv .pc{position:absolute;bottom:-3px;right:-5px;font:600 9px var(--mono);color:#9aa39c;background:#141a16;border-radius:3px;padding:0 2px}
+#ldk .lv .pc{position:absolute;bottom:-3px;right:-6px;font:600 7px var(--mono);color:#9aa39c;background:#141a16;border-radius:3px;padding:0 2px}
 #ldk .lv.ok .pc{display:none}
-#ldk svg{width:16px;height:16px;display:block}`;(document.body||document.head).appendChild(st)}
+#ldk svg{width:11px;height:11px;display:block}`;(document.body||document.head).appendChild(st)}
 (document.getElementById('app')||document.body).appendChild(LDK);
 const LDK_MIS='<svg viewBox="0 0 16 16"><path d="M8 1c2 2 3 4.5 3 7.5V12l1.8 2H3.2L5 12V8.5C5 5.5 6 3 8 1z" fill="currentColor"/><rect x="7.2" y="5" width="1.6" height="3" fill="#141a16"/></svg>';
 function ldkList(){
@@ -14297,6 +14297,72 @@ function ldkW(){if(LDK.style.display==='none')return 0;const r=LDK.getBoundingCl
   t.style.left=((cr.left+w+avail/2)/z)+'px';t.style.setProperty('max-width',Math.round(avail*.92/z)+'px','important')}}
 {const nh=nkHud;nkHud=function(){nh.apply(this,arguments);const w=ldkW();if(!w||nkEl.style.display==='none')return;
   const z=window.UIZ||1,cr=document.getElementById('c').getBoundingClientRect(),o=uiCover(),avail=Math.max(160,cr.width-o.r-w);nkEl.style.left=((cr.left+w+avail/2)/z)+'px'}}
+/* ===================== v131 : vignettes sous les crédits, alertes en haut (iPhone) =====================
+   Sur iPhone (WebKit), `zoom` ne décale pas `top/left` comme Chrome : les éléments calculés en divisant par le zoom
+   tombaient plus bas que prévu (alertes au milieu de l'écran). On place donc chaque élément en mesurant où il tombe réellement. */
+function scrPlace(el,x,y){
+  el.style.left='0px';el.style.top='0px';const r0=el.getBoundingClientRect();
+  el.style.left='100px';el.style.top='100px';const r1=el.getBoundingClientRect();
+  const kx=(r1.left-r0.left)/100||1,ky=(r1.top-r0.top)/100||1;
+  el.style.left=((x-r0.left)/kx)+'px';el.style.top=((y-r0.top)/ky)+'px';
+}
+const visR=e=>{if(!e)return null;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'?r:null};
+/* zone libre en haut : sous la rangée Crédits / Armée / Niveau, à gauche de la jauge d'énergie, de la minicarte et de la barre latérale */
+function topZone(){
+  const cv=document.getElementById('c'),cr=cv.getBoundingClientRect(),top=document.getElementById('top');
+  const stats=top?[...top.querySelectorAll('.stat,#lvb')].map(visR).filter(Boolean):[];
+  const row=stats.length?Math.max(...stats.map(r=>r.bottom)):(visR(top)||{bottom:cr.top}).bottom;
+  const cred=stats.length?stats.reduce((a,r)=>r.left<a.left?r:a):null;
+  let R=cr.right-6;
+  for(const id of ['pw','mm','setb','plus']){const r=visR(document.getElementById(id));if(r&&r.bottom>row+2&&r.top<row+120)R=Math.min(R,r.left-6)}
+  const sb=document.getElementById('bsb');const rs=visR(sb);if(rs&&rs.left<cr.right-2)R=Math.min(R,rs.left-6);
+  return {row,cred,R,cr};
+}
+/* plus grand intervalle horizontal libre entre y0 et y0+h (jauge, minicarte, réglages, barre latérale, vignettes) */
+function freeBand(y0,h,withLdk){
+  const cr=document.getElementById('c').getBoundingClientRect(),obs=[];
+  for(const id of ['pw','mm','setb','plus','bsb'].concat(withLdk?['ldk']:[])){const r=visR(document.getElementById(id));if(r&&r.bottom>y0&&r.top<y0+h)obs.push([r.left-6,r.right+6])}
+  obs.sort((a,b)=>a[0]-b[0]);let x=cr.left+6,best={L:x,R:x};
+  for(const [a,b] of obs){if(a-x>best.R-best.L)best={L:x,R:a};x=Math.max(x,b)}
+  if(cr.right-6-x>best.R-best.L)best={L:x,R:cr.right-6};
+  return best;
+}
+/* vignettes : sous la case Crédits (décalées à droite d'un élément qui serait dessous, ex. minicarte quand l'interface est agrandie) */
+{const lt=ldkTick;ldkTick=function(dt){
+  lt.apply(this,arguments);
+  if(LDK.style.display==='none')return;
+  try{const z=topZone();let x=z.cred?z.cred.left:z.cr.left+8;const y=z.row+6,r=LDK.getBoundingClientRect(),h=r.height||40,w=r.width||32;
+    for(const id of ['pw','mm','setb']){const o=visR(document.getElementById(id));if(o&&o.bottom>y&&o.top<y+h&&o.right>x&&o.left<x+w)x=o.right+6}
+    scrPlace(LDK,x,y)}catch(e){}
+}}
+/* bande pour les alertes : en haut, juste sous la rangée des crédits ; descend sous la minicarte s'il n'y a pas la place */
+function alertBand(y){
+  const z=topZone();let top=y!=null?y:z.row+6,b=freeBand(top,40,true);
+  if(b.R-b.L<150){let lo=top;for(const id of ['pw','mm','setb','ldk']){const r=visR(document.getElementById(id));if(r&&r.bottom>lo)lo=r.bottom}top=lo+6;b=freeBand(top,40,true)}
+  return {L:b.L,R:b.R,top};
+}
+function placeCentered(el,band,top){
+  /* largeur fixée avant de placer : un texte qui passe à la ligne change sinon de largeur selon sa position */
+  el.style.width='max-content';
+  const r=el.getBoundingClientRect(),k=el.offsetWidth?r.width/el.offsetWidth:1,mw=Math.max(120,Math.floor((band.R-band.L)/(k||1)));
+  el.style.setProperty('max-width',mw+'px','important');
+  el.style.width=Math.min(Math.ceil(r.width/(k||1))+2,mw)+'px';
+  const w=el.getBoundingClientRect().width;
+  scrPlace(el,(band.L+band.R)/2-w/2,top);
+}
+toastPlace=function(){
+  const t=document.getElementById('toast');if(!t)return;
+  try{const b=alertBand();placeCentered(t,b,b.top)}catch(e){}
+};
+{const nh=nkHud;let nkT=0,nkS='';nkHud=function(){
+  nh.apply(this,arguments);
+  if(nkEl.style.display==='none'){nkS='';return}
+  const now=performance.now();
+  if(now-nkT<200){if(nkHud.pos){nkEl.style.left=nkHud.pos[0];nkEl.style.top=nkHud.pos[1];nkEl.style.setProperty('max-width',nkHud.pos[2],'important');nkEl.style.width=nkHud.pos[3]}return}
+  nkT=now;try{let b=alertBand();const ts=document.getElementById('toast');if(ts&&+getComputedStyle(ts).opacity>.05){const r=ts.getBoundingClientRect();if(r.height)b=alertBand(r.bottom+4)}
+    placeCentered(nkEl,b,b.top);nkHud.pos=[nkEl.style.left,nkEl.style.top,nkEl.style.getPropertyValue('max-width'),nkEl.style.width]}catch(e){}
+}}
+addEventListener('resize',()=>{try{toastPlace()}catch(e){}});
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
