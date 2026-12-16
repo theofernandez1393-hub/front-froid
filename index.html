@@ -5324,7 +5324,7 @@ function buildPanel(){
     if(first.type==='wall'||first.type==='gate'){const ws=s.filter(x=>(x.type==='wall'||x.type==='gate')&&x.team===0&&!x.conc&&x.prog>=1),all=G.blds.filter(x=>(x.type==='wall'||x.type==='gate')&&x.team===0&&!x.conc&&x.prog>=1);
       if(ws.length)row.appendChild(mkBtn('Renforcer',ws.length+' mur'+(ws.length>1?'s':'')+' · $'+money(ws.length*WALL_UP),G.cr[0]<WALL_UP?'dis':'',()=>{const n=reinforceWalls(ws,0);msg(n?n+' mur(s) renforcé(s) en béton':'Crédits insuffisants');G.sig=''},1));
       if(all.length>ws.length)row.appendChild(mkBtn('Tous les murs',all.length+' · $'+money(all.length*WALL_UP),G.cr[0]<WALL_UP?'dis':'',()=>{const n=reinforceWalls(all,0);msg(n?n+' mur(s) renforcé(s) en béton':'Crédits insuffisants');G.sig=''},1));
-      note(row,(first.type==='gate'?'Portail':'Mur')+(first.conc?' renforcé (béton) : '+money(first.mhp)+' PV':' : '+money(first.mhp)+' PV. Renforcé (béton) : ×2'));}
+      {const gs=s.filter(x=>x.type==='gate'&&x.team===0&&x.prog>=1);if(gs.length){const lk=gs.every(x=>x.lk);row.appendChild(mkBtn(lk?'Déverrouiller':'Verrouiller',lk?'Le portail s\'ouvrira au passage':'Personne ne passe',lk?'act':'',()=>gateLock(gs,!lk),1))}}note(row,(first.type==='gate'?'Portail':'Mur')+(first.conc?' renforcé (béton) : '+money(first.mhp)+' PV':' : '+money(first.mhp)+' PV. Renforcé (béton) : ×2'));}
     if(first.type==='nlaunch')nlUI(row,s);
     if(!mk.length)return demoNote(row,first,s,first.type==='turret'?'Défend automatiquement la zone.':first.type==='hq'?'Les moissonneuses y déposent le minerai.':first.type==='mine'?'Extrait le minerai voisin en continu.':first.type==='nuke'?'Produit 1 200 ⚡ (10× une centrale). Si elle est détruite par l\'ennemi, elle explose sur un très grand rayon. La démolir ne provoque pas d\'explosion.':first.type==='power'?'Alimente la base en électricité.':first.type==='well'||first.type==='gaswell'?(first.conn?'Relié à une raffinerie : produit.':'Non relié : tracez une conduite (bulldozer) jusqu\'à une raffinerie.'):first.type==='refinery'?'Raffine : pétrole '+OIL_PAY+', gaz '+GAS_PAY+' crédits toutes les '+OIL_CYCLE+' s par puits relié par conduite.':first.type==='repairbay'?'Répare les véhicules qui s\'y arrêtent.':first.type==='patriot'?'Missiles antiaériens à longue portée.':first.type==='apdlab'?(apdOn(first)?'':'⚠ Hors tension · ')+'Brouillage sur '+Math.round(APD_R/TS)+' cases : abat les drones kamikazes sans fil et les TB2 ennemis (fibre insensible). Vos véhicules sont protégés des drones.':first.type==='station'?'Reliez deux gares par des rails (bulldozer), puis touchez une gare avec des véhicules sélectionnés.':'');
     for(const t of mk){
@@ -10615,7 +10615,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=140;
+const DUEL_VER=141;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15286,6 +15286,141 @@ function hpRow(){try{hpTick()}catch(e){}}
 {const bp=buildPanel;buildPanel=function(){const r=bp.apply(this,arguments);try{hpRow()}catch(e){}return r}}
 setInterval(()=>{try{if(typeof G!=='undefined'&&G)hpTick()}catch(e){}},200);
 {const rp=sbRenderProd;sbRenderProd=function(){const r=rp.apply(this,arguments);try{hpTick()}catch(e){}return r}}
+/* ===================== v143 : portail — sol dessiné sous les unités, verrouillage, ouverture au passage ===================== */
+/* 1) Le dallage du portail (et la fente où descendent les battants) est dessiné avec le sol, avant les unités :
+      une unité qui passe le portail ouvert est donc vue par-dessus. Seuls les piliers et les battants restent dans la scène.
+   2) Verrouiller / Déverrouiller : un portail verrouillé reste fermé et personne ne passe (G.gt = 255), y compris vos unités.
+      Si une unité est sur le portail au moment du verrouillage, il se ferme dès qu'elle en sort.
+   3) Ouverture seulement pour une unité terrestre de l'équipe EN DÉPLACEMENT à moins d'environ une case du portail ;
+      tout le monde immobile = il se referme (sauf si une unité est arrêtée dans le passage). */
+const GLK=255,GATE_NEAR=TS*1.25,GATE_ON=TS*.55;
+const GFC=new Map();
+/* ---------- modèles : sol / partie haute ---------- */
+function gateFloorModel(a,L){
+  const cx=48,cy=48;
+  rbox(cx,cy,a,L+6,16,0,1.5,'#4a524b');
+  rbox(cx,cy,a,L-16,6.4,1.5,.22,'#e6b53c',{t:'#e6b53c'});
+  rbox(cx,cy,a,L-18,5,1.72,.12,'#1d2120');
+}
+gate3Model=function(a,tc,L){
+  const cx=48,cy=48,ca=Math.cos(a),sa=Math.sin(a),at=d=>[cx+ca*d,cy+sa*d],op=GOP;
+  const P1=at(-L/2+5),P2=at(L/2-5),[far,near]=P1[1]<=P2[1]?[P1,P2]:[P2,P1];
+  rbox(far[0],far[1],a,10,12,0,16,'#7a7f78');
+  const hh=10*(1-op);
+  if(hh>.25)for(const s of [-1,1]){const m=at(s*L/4);
+    rbox(m[0],m[1],a,L/2-12,4,1.5,hh,'#5a625b');
+    if(hh>2)rbox(m[0],m[1],a,L/2-12,4.4,1.5+hh*.5,Math.min(1.8,hh*.18),'#e6b53c',{t:'#e6b53c'});
+    rbox(m[0],m[1],a,L/2-14,2,1.5+hh,.01+Math.min(1.8,hh*.18),tc,{t:tc});}
+  rbox(near[0],near[1],a,10,12,0,16,'#7a7f78');
+  /* voyant sur chaque pilier : rouge = verrouillé, vert = libre */
+  for(const p of [far,near])rbox(p[0],p[1],a,4,4,16,1.6,GLKD?'#e8251a':'#3fd16b',{t:GLKD?'#ff5a4a':'#7cf29c'});
+};
+let GLKD=0;
+gate3Sprite=function(dx,dy,team,st,lk){
+  st=st|0;lk=lk?1:0;const k=dx+','+dy+'|'+team+'|'+G.season+'|'+st+'|'+lk;let s=G3C.get(k);if(s)return s;
+  const c=document.createElement('canvas');c.width=c.height=Math.ceil((96+G3M*2)*CS);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,G3M*CS,G3M*CS);NOLOD=true;GOP=st/GOP_N;GLKD=lk;
+  try{gate3Model(Math.atan2(dy,dx),TC(team),Math.hypot(dx,dy)*96)}catch(e){console.warn('gate3',e)}finally{ctx=old;NOLOD=ol;GOP=0;GLKD=0}
+  s={c};G3C.set(k,s);return s;
+};
+function gateFloorSprite(dx,dy){
+  const k=dx+','+dy+'|'+G.season;let s=GFC.get(k);if(s)return s;
+  const c=document.createElement('canvas');c.width=c.height=Math.ceil((96+G3M*2)*CS);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,G3M*CS,G3M*CS);NOLOD=true;
+  try{gateFloorModel(Math.atan2(dy,dx),Math.hypot(dx,dy)*96)}catch(e){console.warn('gatefloor',e)}finally{ctx=old;NOLOD=ol}
+  s={c};GFC.set(k,s);return s;
+}
+function drawGateFloor(b,alpha){
+  const S=gateFloorSprite(b.gd[0],b.gd[1]);
+  ctx.save();ctx.globalAlpha=alpha!=null?alpha:b.prog<1?.4+.5*b.prog:1;
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+}
+/* le sol des portails est dessiné avec le minerai, avant décors, épaves et unités */
+{const dor=drawOre;drawOre=function(x0,y0,x1,y1){
+  const r=dor.apply(this,arguments);
+  try{for(const b of G.blds){if(b.type!=='gate'||!b.gd||b.dead)continue;
+    if(b.x<x0-TS*3||b.x>x1+TS*3||b.y<y0-TS*3||b.y>y1+TS*3)continue;
+    if(b.team!==0&&!(G.vis&&G.vis[b.ty*MW+b.tx]))continue;
+    drawGateFloor(b)}}catch(e){}
+  return r;
+}}
+/* ---------- qui bouge ? échantillon des positions toutes les 0,15 s ---------- */
+const GMV=new WeakMap();let GMVT=0;
+function gateSample(){
+  const now=performance.now()/1000;if(now-GMVT<.15)return;GMVT=now;
+  for(const u of G.units){if(u.dead)continue;const p=GMV.get(u);
+    if(!p){GMV.set(u,{x:u.x,y:u.y,m:0});continue}
+    p.m=Math.hypot(u.x-p.x,u.y-p.y)>.6?now:p.m;p.x=u.x;p.y=u.y}
+}
+const gateMoving=u=>{const p=GMV.get(u);return !!p&&performance.now()/1000-p.m<.35};
+/* distance d'une unité au passage (segment des 3 cases) */
+function gateDist(b,u){
+  const ax=b.x-b.gd[0]*TS,ay=b.y-b.gd[1]*TS,bx=b.x+b.gd[0]*TS,by=b.y+b.gd[1]*TS;
+  const vx=bx-ax,vy=by-ay,t=Math.max(0,Math.min(1,((u.x-ax)*vx+(u.y-ay)*vy)/(vx*vx+vy*vy)));
+  return Math.hypot(u.x-ax-vx*t,u.y-ay-vy*t);
+}
+const gateGround=u=>!u.dead&&!flying(u)&&!u.parked;
+function gateOccupied(b){for(const u of G.units)if(gateGround(u)&&gateDist(b,u)<GATE_ON)return true;return false}
+gateWant=function(b){
+  if(b.prog<1||b.dead||!b.gd)return 0;
+  gateSample();
+  let want=0;
+  for(const u of G.units){
+    if(!gateGround(u))continue;
+    const d=gateDist(b,u);
+    if(d<GATE_ON&&u.team===b.team)return 1;            /* arrêtée dans le passage : on ne referme pas dessus */
+    if(b.lk)continue;
+    if(u.team===b.team&&d<GATE_NEAR&&gateMoving(u))want=1;
+  }
+  return want;
+};
+drawGate3=function(b,alpha){
+  let st=0;
+  if(alpha!=null)drawGateFloor(b,alpha);
+  if(alpha==null&&b.id!=null&&b.gd){
+    const now=performance.now()/1000,dt=Math.min(.2,Math.max(0,now-(b.opT==null?now:b.opT)));b.opT=now;
+    if(b.opC==null||now-b.opC>.15){b.opW=gateWant(b);b.opC=now}
+    b.op=b.op||0;const tg=b.opW?1:0,sp=dt/GOP_T;
+    b.op=tg>b.op?Math.min(1,b.op+sp):Math.max(0,b.op-sp);
+    const e=b.op<.5?2*b.op*b.op:1-2*(1-b.op)**2;st=Math.round(e*GOP_N);
+  }
+  const S=gate3Sprite(b.gd[0],b.gd[1],b.team,st,b.lk);
+  ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;else if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  if(b.prog<1&&alpha==null){const x=b.tx*TS,y=b.ty*TS;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
+};
+/* ---------- verrouillage ---------- */
+function gateTiles(b){const t=[[b.tx,b.ty]];if(b.gd)t.push(...gExt(b));return t.filter(([x,y])=>x>=0&&y>=0&&x<MW&&y<MH).map(([x,y])=>y*MW+x)}
+/* applique le passage : verrouillé et libre (personne dessus) → personne ne passe */
+function gateApply(b){
+  if(b.dead||b.type!=='gate')return;
+  const shut=b.lk&&!gateOccupied(b);
+  for(const k of gateTiles(b))if(G.blk[k]===3)G.gt[k]=shut?GLK:b.team;
+  b.lks=shut?1:0;
+}
+function gateLock(list,v){
+  const gs=list.filter(b=>b&&b.type==='gate'&&!b.dead);if(!gs.length)return;
+  if(typeof DG!=='undefined'&&DG.on&&DG.role==='guest'){
+    for(const b of gs)b.lk=v?1:0;
+    dQueueSend({c:'gl',ids:gs.map(b=>b.id),v:v?1:0});
+  }else for(const b of gs){b.lk=v?1:0;gateApply(b)}
+  msg(gs.length>1?gs.length+' portails '+(v?'verrouillés':'déverrouillés'):'Portail '+(v?'verrouillé : personne ne passe':'déverrouillé'));
+  G.sig='';
+}
+{const mb=markBld;markBld=function(b,v){const r=mb.apply(this,arguments);if(v&&b&&b.type==='gate'&&b.lk)gateApply(b);return r}}
+/* l'hôte (ou le solo) tient les portails verrouillés à jour : fermeture dès que le passage est libre */
+{const up=update;let acc=0;update=function(dt){
+  const r=up.apply(this,arguments);
+  acc+=dt||0;if(acc>.25){acc=0;try{if(!(typeof DG!=='undefined'&&DG.on&&DG.role==='guest'))for(const b of G.blds)if(b.type==='gate'&&(b.lk||b.lks))gateApply(b)}catch(e){}}
+  return r;
+}}
+if(typeof dHostCmd==='function'){const hc=dHostCmd;dHostCmd=function(c,P){
+  if(c&&c.c==='gl'){const T=P&&P.seat!=null?P.seat:1;
+    for(const i of (c.ids||[]).slice(0,200)){const b=dMine(i,T);if(b&&b.type==='gate'){b.lk=c.v?1:0;gateApply(b)}}return}
+  return hc.apply(this,arguments);
+}}
+if(typeof BF_B!=='undefined'&&!BF_B.includes('lk'))BF_B.push('lk');
+window.__v143={gateWant,gateLock,gateApply,gateSample,drawGateFloor};
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
