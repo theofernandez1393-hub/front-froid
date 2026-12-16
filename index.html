@@ -15865,14 +15865,21 @@ window.__v152={fmMatch,fmPlace,formMove:(f,x,y,a)=>formMove(f,x,y,a)};
    Exceptions : portail et défenses posées sur un mur (ils remplacent un mur, la brèche ne s'ouvre pas). */
 const PEND_P=.05;
 const pendOk=b=>b&&!b.city&&!b.roof&&b.type!=='gate'&&b.type!=='pipe'&&b.type!=='rail'&&!b.onw;
+/* tant que le chantier est en attente, son avancement passe par un accesseur : dès qu'il atteint 5 %
+   (même d'un coup, ex. bac à sable ou IA qui pose un bâtiment déjà fini), il est inscrit immédiatement */
+function pendDisarm(b){const d=Object.getOwnPropertyDescriptor(b,'prog');if(d&&d.get)Object.defineProperty(b,'prog',{value:d.get(),writable:true,enumerable:true,configurable:true})}
+function pendArm(b){
+  let v=b.prog||0;
+  Object.defineProperty(b,'prog',{configurable:true,enumerable:true,get(){return v},set(n){v=n;if(b.pend&&n>=PEND_P)pendFix(b)}});
+}
 {const mb=markBld;markBld=function(b,v){
-  if(v&&pendOk(b)&&(b.prog||0)<PEND_P){b.pend=1;return}
-  if(!v&&b&&b.pend){b.pend=0;return}
+  if(v&&pendOk(b)&&(b.prog||0)<PEND_P){b.pend=1;pendArm(b);return}
+  if(!v&&b&&b.pend){b.pend=0;pendDisarm(b);return}
   return mb.apply(this,arguments);
 }}
 /* le chantier passe 5 % (ou devient une défense sur mur) : on l'inscrit et on dégage ses cases */
 function pendFix(b){
-  b.pend=0;markBld(b,1);
+  b.pend=0;pendDisarm(b);markBld(b,1);
   for(const u of G.units){
     if(u.dead||u.type==='jet'||u.type==='bomber'||isAir(u.type)||flying(u))continue;
     const tx=u.x/TS|0,ty=u.y/TS|0;
