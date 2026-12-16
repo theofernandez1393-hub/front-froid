@@ -10613,7 +10613,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=165;
+const DUEL_VER=166;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17133,6 +17133,197 @@ function resize(){
   if(G)clampCam();
 }
 addEventListener('resize',resize);
+/* v168 : fin de partie — bandeau Victoire/Défaite animé, carte dévoilée et navigable, vignette Stats (statistiques du joueur) */
+const FS={G:null,t:{},guest:null,acc:0,acc10:0,iv:10,kind:null,chain:null,t0:0};
+const FS_SEG=['wall','pipe','rail'];
+const fsGuest=()=>typeof DG!=='undefined'&&DG.on&&DG.role==='guest';
+const fsEN=()=>!!(window.__L&&window.__L.lang==='en');
+function fsSync(){if(G&&FS.G!==G){FS.G=G;FS.t={};FS.guest=null;FS.acc=0;FS.acc10=0;FS.iv=10}}
+function fsT(t){fsSync();return FS.t[t]||(FS.t[t]={ub:0,ul:0,uk:0,bb:0,bl:0,bk:0,ce:0,cs:0,pu:0,am:0,sa:[0],sc:[],cr0:null,pu0:null})}
+const fsArmy=u=>!u.dead&&u.type!=='harv'&&u.type!=='doz'&&!u.civ&&u.team<5;
+function fsKiller(e){
+  const lh=e.lastHit;
+  if(lh&&lh.src&&lh.src.team!=null&&G.t-lh.t<15&&lh.src.team<5&&foe(lh.src.team,e.team))return lh.src.team;
+  /* sans trace du tireur : s'il n'y a qu'un seul camp ennemi encore en jeu, c'est lui */
+  const alive=[0,1,2,3,4].filter(t=>t!==e.team&&foe(t,e.team)&&!(G.elim&&G.elim[t])&&(G.blds.some(b=>b.team===t&&!b.city&&!b.roof)||G.units.some(u=>u.team===t)));
+  return alive.length===1?alive[0]:null;
+}
+{const ok=kill;kill=function(e){
+  try{if(e&&!e.dead&&!e.quiet&&G&&G.t>2&&!G.over&&!fsGuest()&&e.team<5){
+    if(e.k==='u'){fsT(e.team).ul++;const k=fsKiller(e);if(k!=null)fsT(k).uk++}
+    else if(!e.city&&!e.roof&&!e.bp&&!FS_SEG.includes(e.type)){fsT(e.team).bl++;const k=fsKiller(e);if(k!=null)fsT(k).bk++}
+  }}catch(_){}
+  return ok.apply(this,arguments);
+}}
+{const om=mkUnit;mkUnit=function(type,team){
+  const u=om.apply(this,arguments);
+  try{if(u&&G&&G.t>2&&!G.over&&!fsGuest()&&u.team<5)fsT(u.team).ub++}catch(_){}
+  return u;
+}}
+{const up=update;update=function(dt){
+  const r=up.apply(this,arguments);
+  try{if(G&&!G.over&&!fsGuest()){
+    fsSync();
+    for(let t=0;t<5;t++){
+      if(G.cr[t]==null)continue;const s=fsT(t);
+      if(s.cr0==null)s.cr0=G.cr[t];const d=G.cr[t]-s.cr0;if(d>0)s.ce+=d;else s.cs-=d;s.cr0=G.cr[t];
+      const p=G.pu?G.pu[t]||0:0;if(s.pu0==null)s.pu0=p;if(p>s.pu0)s.pu+=p-s.pu0;s.pu0=p;
+    }
+    FS.acc+=dt;if(FS.acc>=1){FS.acc=0;
+      const army=[0,0,0,0,0];for(const u of G.units)if(fsArmy(u))army[u.team]++;
+      for(let t=0;t<5;t++)if(FS.t[t])FS.t[t].am=Math.max(FS.t[t].am,army[t]);
+      for(const b of G.blds)if(!b._fsb&&b.prog>=1&&!b.city&&!b.roof&&!b.bp&&b.team<5){b._fsb=1;if(G.t>2&&!FS_SEG.includes(b.type))fsT(b.team).bb++}
+      FS.acc10+=1;if(FS.acc10>=FS.iv){FS.acc10=0;
+        for(let t=0;t<5;t++){if(!FS.t[t])continue;const s=FS.t[t];s.sa.push(army[t]);s.sc.push(Math.round(G.cr[t]||0));
+          if(s.sa.length>240){s.sa=s.sa.filter((_,i)=>i%2===0);s.sc=s.sc.filter((_,i)=>i%2===0)}}
+        if(FS.t[0]&&FS.t[0].sa.length>=240)FS.iv*=2;
+      }
+    }
+  }}catch(e){ffErr('stats',e)}
+  return r;
+}}
+function fsPack(t){const s=fsT(t);return {d:Math.round(G.t),ub:s.ub,ul:s.ul,uk:s.uk,bb:s.bb,bl:s.bl,bk:s.bk,ce:Math.round(s.ce),cs:Math.round(s.cs),pu:Math.round(s.pu),am:s.am,sa:s.sa,sc:s.sc}}
+/* en ligne : l'hôte envoie à chaque invité ses statistiques quand la partie est finie pour lui, et lui dévoile la carte */
+{const hs=dHostSnap;dHostSnap=function(P){const S=hs.apply(this,arguments);try{if(S&&P&&(G.over||P.ov))S.st=fsPack(P.seat)}catch(_){}return S}}
+{const ga=dGuestApply;dGuestApply=function(S){if(S&&S.st)FS.guest=S.st;return ga.apply(this,arguments)}}
+{const ts=teamSees;teamSees=function(tm){if(G&&!fsGuest()&&(G.endView||(DG.on&&G.elim&&G.elim[tm])))return true;return ts.apply(this,arguments)}}
+/* carte entièrement dévoilée */
+function fsReveal(){if(!G||!G.vis)return;G.vis.fill(2);try{fogX.clearRect(0,0,fogX.canvas.width,fogX.canvas.height)}catch(_){}}
+{const uv=updateVis;updateVis=function(){const r=uv.apply(this,arguments);if(G&&G.endView)fsReveal();return r}}
+/* navigation libre (déplacer, zoomer, minicarte), sans ordres ni sélection */
+{const ob=busy;busy=function(){if(G&&G.endView&&!overlayOn)return false;return ob.apply(this,arguments)}}
+{const f=tap;tap=function(){if(G&&G.endView)return;return f.apply(this,arguments)}}
+{const f=clickSelect;clickSelect=function(){if(G&&G.endView)return;return f.apply(this,arguments)}}
+{const f=orderAt;orderAt=function(){if(G&&G.endView)return;return f.apply(this,arguments)}}
+{const f=startPlace;startPlace=function(){if(G&&G.endView)return false;return f.apply(this,arguments)}}
+{const f=openSheet;openSheet=function(){if(G&&G.endView)return;return f.apply(this,arguments)}}
+/* ---------- interface ---------- */
+function fsCss(){
+  if(document.getElementById('ffEndCss'))return;
+  const st=document.createElement('style');st.id='ffEndCss';st.textContent=`
+#ffEnd{position:fixed;inset:0;z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#ffEnd .bg{position:absolute;inset:0;animation:ffeBg 3.6s ease forwards}
+#ffEnd.win .bg{background:radial-gradient(ellipse at center,rgba(255,196,60,.32),rgba(0,0,0,.55) 55%,rgba(0,0,0,.7))}
+#ffEnd.lose .bg{background:radial-gradient(ellipse at center,rgba(200,30,20,.38),rgba(0,0,0,.6) 55%,rgba(0,0,0,.78))}
+#ffEnd .bar{position:relative;width:min(78vw,560px);height:2px;transform:scaleX(0);animation:ffeBar .9s .25s cubic-bezier(.2,.9,.2,1) forwards}
+#ffEnd.win .bar{background:linear-gradient(90deg,transparent,#ffe08a,transparent)}
+#ffEnd.lose .bar{background:linear-gradient(90deg,transparent,#ff6a55,transparent)}
+#ffEnd .w{position:relative;margin:14px 0;font:900 clamp(46px,12vw,112px)/1 system-ui,-apple-system,sans-serif;letter-spacing:.09em;text-transform:uppercase;animation:ffeIn 1.1s cubic-bezier(.2,1.35,.35,1) both}
+#ffEnd.win .w{color:#ffd54a;text-shadow:0 0 18px rgba(255,200,70,.9),0 0 60px rgba(255,160,0,.55),0 3px 0 #7a4b00}
+#ffEnd.lose .w{color:#ff4d3d;text-shadow:0 0 18px rgba(255,60,40,.85),0 0 60px rgba(160,0,0,.6),0 3px 0 #4a0000;animation:ffeIn 1.1s cubic-bezier(.2,1.35,.35,1) both,ffeShake .5s 1s 2}
+#ffEnd .s{position:relative;margin-top:6px;color:#e9efe9;font:600 clamp(13px,3.4vw,17px)/1.35 system-ui,sans-serif;text-align:center;max-width:86vw;opacity:0;animation:ffeFade .6s .8s forwards;text-shadow:0 1px 3px #000}
+#ffEnd .p{position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;opacity:0}
+#ffEnd.win .p{background:#ffe27a;box-shadow:0 0 10px #ffc93c;animation:ffeSpark 1.7s var(--dl) ease-out forwards}
+#ffEnd.lose .p{background:#ff5a3a;width:4px;height:4px;box-shadow:0 0 8px #ff2a10;animation:ffeAsh 2.6s var(--dl) ease-in forwards}
+#ffEnd.out .w,#ffEnd.out .s,#ffEnd.out .bar{transition:transform .6s ease,opacity .6s ease;transform:scale(.4) translateY(-40vh);opacity:0}
+#ffEnd.out .bg{transition:opacity .6s;opacity:0}
+@keyframes ffeIn{0%{transform:scale(2.8);opacity:0;filter:blur(16px)}55%{opacity:1;filter:blur(0)}100%{transform:scale(1);opacity:1}}
+@keyframes ffeBar{to{transform:scaleX(1)}}
+@keyframes ffeFade{to{opacity:1}}
+@keyframes ffeBg{0%{opacity:0}15%{opacity:1}100%{opacity:1}}
+@keyframes ffeShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes ffeSpark{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3)}}
+@keyframes ffeAsh{0%{opacity:0;transform:translate(var(--dx),-55vh)}15%{opacity:1}100%{opacity:0;transform:translate(calc(var(--dx) + 30px),45vh)}}
+#ffEndBar{position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 10px);transform:translateX(-50%);z-index:56;display:flex;align-items:center;gap:8px;padding:5px 6px 5px 14px;border-radius:999px;background:rgba(10,14,12,.88);border:1px solid rgba(255,255,255,.14);box-shadow:0 6px 24px rgba(0,0,0,.45);font:600 13px/1 system-ui,sans-serif;color:#e9efe9;white-space:nowrap;animation:ffeBarIn .45s cubic-bezier(.2,1.3,.4,1) both;pointer-events:auto}
+#ffEndBar .k{font-weight:800;letter-spacing:.04em}
+#ffEndBar .k.win{color:#ffd54a}#ffEndBar .k.lose{color:#ff5a48}
+#ffEndBar .tm{opacity:.7;font-weight:500}
+#ffEndBar button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.1);font:700 12.5px/1 system-ui,sans-serif;color:#fff}
+#ffEndBar button.stb{background:#2f6fd6}
+#ffEndBar button:active{transform:scale(.95)}
+@keyframes ffeBarIn{0%{opacity:0;transform:translate(-50%,14px) scale(.8)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+#ffStats{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);animation:ffeFade .2s both;opacity:0;padding:12px;box-sizing:border-box}
+#ffStats .c{width:min(560px,100%);max-height:100%;overflow:auto;background:#121815;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 16px 14px;color:#e9efe9;font:14px/1.35 system-ui,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.6);box-sizing:border-box}
+#ffStats h2{margin:0 0 2px;font:800 19px/1.2 system-ui,sans-serif;display:flex;align-items:center;gap:8px}
+#ffStats h2 .x{all:unset;margin-left:auto;cursor:pointer;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:16px}
+#ffStats .sub{opacity:.65;font-size:12.5px;margin-bottom:12px}
+#ffStats .g{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#ffStats .t{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:8px 9px}
+#ffStats .t .l{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+#ffStats .t .v{font:800 19px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:2px}
+#ffStats .t.good .v{color:#7fdc8a}#ffStats .t.bad .v{color:#ff7a6a}#ffStats .t.gold .v{color:#ffd54a}#ffStats .t.pu .v{color:#b78cff}
+#ffStats .ch{margin-top:12px;background:rgba(255,255,255,.04);border-radius:10px;padding:8px 10px 6px}
+#ffStats .ch .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;display:flex;justify-content:space-between}
+#ffStats svg{display:block;width:100%;height:70px;margin-top:4px}
+@media (max-width:420px){#ffStats .g{grid-template-columns:repeat(2,1fr)}}
+body.ffend #app #plus,body.ffend #ldk,body.ffend #sheet{display:none!important}
+body.ffban #toast{visibility:hidden!important}
+`;(document.body||document.head).appendChild(st);
+}
+const fsTime=d=>Math.floor(d/60)+' min '+String(Math.floor(d%60)).padStart(2,'0')+' s';
+const fsNum=n=>money?money(Math.round(n)).replace(/^\$\s?/,''):String(Math.round(n));
+function fsData(){return fsGuest()?(FS.guest||null):(G?fsPack(0):null)}
+function fsEnd(kind){
+  fsCss();G.endView=1;overlayOn=false;$('ov').hidden=true;
+  try{select([]);closeSheet()}catch(_){}
+  try{if(SB&&SB.el){SB.el.style.visibility='hidden';sbOpen(false)}}catch(_){}
+  document.body.classList.add('ffend','ffban');
+  fsReveal();
+  try{sndPlay('end',2,null,null,2.2,kind==='win'?SFX.win:SFX.defeat,{prio:1})}catch(_){}
+  const en=fsEN(),win=kind==='win',d=Math.floor(G.t);
+  const sub=win?(en?'All enemy installations destroyed':'Toutes les installations ennemies sont détruites'):(en?'Your base has fallen':'Votre base est tombée');
+  for(const id of ['ffEnd','ffEndBar','ffStats']){const o=document.getElementById(id);if(o)o.remove()}
+  const el=document.createElement('div');el.id='ffEnd';el.className=win?'win':'lose';
+  let ps='';for(let i=0;i<(win?34:26);i++){const a=Math.random()*Math.PI*2,r=120+Math.random()*260;
+    ps+=win?`<i class="p" style="--dx:${Math.round(Math.cos(a)*r)}px;--dy:${Math.round(Math.sin(a)*r*.75)}px;--dl:${(.35+Math.random()*.9).toFixed(2)}s"></i>`
+      :`<i class="p" style="left:${Math.round(Math.random()*100)}%;--dx:${Math.round(Math.random()*40-20)}px;--dl:${(.3+Math.random()*1.6).toFixed(2)}s"></i>`}
+  el.innerHTML=`<div class="bg"></div>${ps}<div class="bar"></div><div class="w">${win?(en?'Victory':'Victoire'):(en?'Defeat':'Défaite')}</div><div class="bar"></div><div class="s">${sub} · ${fsTime(d)}<br>${en?'The whole map is revealed':'La carte est entièrement dévoilée'}</div>`;
+  document.body.appendChild(el);
+  clearTimeout(FS.t1);clearTimeout(FS.t2);
+  FS.t1=setTimeout(()=>{el.classList.add('out');FS.t2=setTimeout(()=>{el.remove();document.body.classList.remove('ffban');fsBar(kind)},650)},3400);
+}
+function fsBar(kind){
+  if(!G||!G.endView)return;const en=fsEN(),win=kind==='win';
+  let b=document.getElementById('ffEndBar');if(b)b.remove();
+  b=document.createElement('div');b.id='ffEndBar';
+  b.innerHTML=`<span class="k ${win?'win':'lose'}">${win?(en?'VICTORY':'VICTOIRE'):(en?'DEFEAT':'DÉFAITE')}</span><span class="tm">${fsTime(Math.floor(G.t))}</span><button class="stb">📊 Stats</button><button class="mnb">${en?'Menu':'Menu'}</button>`;
+  document.body.appendChild(b);
+  b.querySelector('.stb').onclick=e=>{e.stopPropagation();fsStats(kind)};
+  b.querySelector('.mnb').onclick=e=>{e.stopPropagation();fsLeave(kind)};
+  msg(en?'Map revealed: move around freely':'Carte dévoilée : naviguez librement');
+}
+function fsSpark(arr,col){
+  const a=(arr||[]).slice();if(a.length<2)return '<svg viewBox="0 0 100 30"><text x="50" y="18" fill="#889" font-size="7" text-anchor="middle">—</text></svg>';
+  const mx=Math.max(1,...a),n=a.length-1;
+  const pts=a.map((v,i)=>[(i/n*100).toFixed(2),(28-v/mx*26).toFixed(2)]);
+  const line=pts.map(p=>p.join(',')).join(' ');
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points="0,30 ${line} 100,30" fill="${col}" opacity=".18"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+function fsStats(kind){
+  fsCss();let o=document.getElementById('ffStats');if(o){o.remove();return}
+  const en=fsEN(),s=fsData();
+  o=document.createElement('div');o.id='ffStats';
+  if(!s){o.innerHTML=`<div class="c"><h2>📊 Stats<button class="x">✕</button></h2><div class="sub">${en?'Statistics are not available yet.':'Statistiques pas encore reçues de l\'hôte.'}</div></div>`}
+  else{
+    const T=(l,v,c)=>`<div class="t ${c||''}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+    const L=en?['Duration','Units produced','Units lost','Enemy units destroyed','Buildings built','Buildings lost','Enemy buildings destroyed','Credits earned','Credits spent','Plutonium harvested','Largest army','Ratio destroyed / lost']
+             :['Durée','Unités produites','Unités perdues','Unités ennemies détruites','Bâtiments construits','Bâtiments perdus','Bâtiments ennemis détruits','Crédits gagnés','Crédits dépensés','Plutonium récolté','Armée maximale','Rapport détruits / perdus'];
+    const kd=(s.uk+s.bk)/Math.max(1,s.ul+s.bl);
+    const span=s.d>0?fsTime(s.d):'';
+    o.innerHTML=`<div class="c"><h2>📊 ${en?'Your statistics':'Vos statistiques'}<button class="x">✕</button></h2>
+<div class="sub">${kind==='win'?(en?'Victory':'Victoire'):(en?'Defeat':'Défaite')} · ${span}</div>
+<div class="g">${T(L[0],fsTime(s.d).replace(' min ',':').replace(' s',''))}${T(L[1],s.ub)}${T(L[2],s.ul,'bad')}${T(L[3],s.uk,'good')}${T(L[4],s.bb)}${T(L[5],s.bl,'bad')}${T(L[6],s.bk,'good')}${T(L[7],'$'+fsNum(s.ce),'gold')}${T(L[8],'$'+fsNum(s.cs))}${T(L[9],fsNum(s.pu),'pu')}${T(L[10],s.am)}${T(L[11],kd.toFixed(2),kd>=1?'good':'bad')}</div>
+<div class="ch"><div class="l"><span>${en?'Army over time':'Armée au fil du temps'}</span><span>max ${s.am}</span></div>${fsSpark(s.sa,'#7fdc8a')}</div>
+<div class="ch"><div class="l"><span>${en?'Credits over time':'Crédits au fil du temps'}</span><span>$${fsNum(Math.max(0,...(s.sc||[0])))}</span></div>${fsSpark(s.sc,'#ffd54a')}</div></div>`;
+  }
+  o.onclick=e=>{if(e.target===o||e.target.closest('.x'))o.remove()};
+  o.addEventListener('pointerdown',e=>e.stopPropagation());
+  document.body.appendChild(o);
+}
+function fsClean(){
+  if(G)G.endView=0;document.body.classList.remove('ffend','ffban');clearTimeout(FS.t1);clearTimeout(FS.t2);
+  for(const id of ['ffEnd','ffEndBar','ffStats']){const o=document.getElementById(id);if(o)o.remove()}
+  try{if(SB&&SB.el)SB.el.style.visibility=''}catch(_){}
+}
+function fsLeave(kind){fsClean();FS.chain(kind)}
+FS.chain=showOverlay;
+showOverlay=function(kind){
+  if((kind==='win'||kind==='lose')&&G&&G.t>0){
+    try{FS.kind=kind;fsEnd(kind);return}catch(e){ffErr('fin de partie',e);fsClean()}
+  }
+  if(kind!=='win'&&kind!=='lose')fsClean();
+  return FS.chain.apply(this,arguments);
+};
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
