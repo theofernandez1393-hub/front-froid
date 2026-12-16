@@ -10609,7 +10609,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=150;
+const DUEL_VER=151;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15122,6 +15122,26 @@ function rallySet(w){
 {const tp=tap;tap=function(w){if(G.rlmode){rallySet(w);return}return tp.apply(this,arguments)}}
 /* v149 : bulldozers sélectionnés + toucher un chantier = ils vont construire (au lieu de sélectionner le chantier) */
 {const tp=tap;tap=function(w){try{if(!anyMode()&&!G.rlmode){const dz=G.sel.filter(u=>u.k==='u'&&u.type==='doz'&&u.team===0&&!u.dead);if(dz.length){const st=G.blds.find(b=>b.team===0&&isSite(b)&&!BZ_SKIP.includes(b.type)&&w.x>=b.tx*TS-6&&w.x<=(b.tx+b.w)*TS+6&&w.y>=b.ty*TS-6&&w.y<=(b.ty+b.h)*TS+6);if(st){orderAt({x:Math.min(Math.max(w.x,st.tx*TS+1),(st.tx+st.w)*TS-1),y:Math.min(Math.max(w.y,st.ty*TS+1),(st.ty+st.h)*TS-1)});return}}}}catch(e){ffErr('toucher chantier',e)}return tp.apply(this,arguments)}}
+/* v153 : bulldozers sélectionnés + pose d'un bâtiment = ils vont le construire (hôte, solo et invité) */
+let bzCap=null;
+if(typeof BF_B!=='undefined'&&!BF_B.includes('bz'))BF_B.push('bz');   /* l'invité sait quels bâtiments sont des chantiers (toucher, ordre « aider ») */
+{const pb=placeBld;placeBld=function(type,team,tx,ty){const r=pb.apply(this,arguments);if(bzCap&&team===0&&r&&r.k==='b')bzCap.push({type,tx,ty,b:r});return r}}
+{const dq=dQueueSend;dQueueSend=function(c){if(bzCap&&c&&c.c==='pl')bzCap.push({type:c.t,tx:c.x,ty:c.y,b:null});return dq.apply(this,arguments)}}
+function bzSendTo(dz,it){
+  let n=0;const go=()=>{
+    const s=(it.b&&isSite(it.b))?it.b:G.blds.find(b=>b.team===0&&b.type===it.type&&b.tx===it.tx&&b.ty===it.ty&&isSite(b));
+    if(s){const us=dz.filter(u=>!u.dead);for(const u of us)u.order={t:'bt',tg:s};if(us.length)msg(us.length+' bulldozer(s) envoyé(s) sur le chantier : '+BT[s.type].n);G.sig='';return}
+    if(++n<40)setTimeout(go,100);
+  };go();
+}
+function bzWrapPlace(fn){return function(){
+  const dz=G.sel.filter(u=>u.k==='u'&&u.type==='doz'&&u.team===0&&!u.dead);
+  if(!dz.length)return fn.apply(this,arguments);
+  const prev=bzCap;bzCap=[];let got;
+  try{return fn.apply(this,arguments)}finally{got=bzCap;bzCap=prev;
+    try{const it=got.find(x=>!BZ_SKIP.includes(x.type));if(it)bzSendTo(dz,it)}catch(e){ffErr('pose bulldozers',e)}}
+}}
+tryPlace=bzWrapPlace(tryPlace);multiPlace=bzWrapPlace(multiPlace);
 {const bp=buildPanel;buildPanel=function(){
   const r=bp.apply(this,arguments);
   try{const row=$('row');if(!row||!row.appendChild||!G)return r;
