@@ -10615,7 +10615,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=135;
+const DUEL_VER=136;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15135,6 +15135,44 @@ var HPK=1;
  }
  BT.barracks.hp=10000;
 }
+/* ===================== v138 : murs sans raccords parasites, tourelles et bunkers posables sur les murs ===================== */
+/* bâtiments qu'on peut poser par-dessus ses propres murs */
+const ONW_T=['turret','ciws','bunker'];
+/* murs de l'équipe sous l'emprise d'un bâtiment */
+function wallsUnder(type,team,tx,ty){
+  const d=BT[type],out=[];if(!d)return out;
+  for(const b of G.blds)if(b.type==='wall'&&b.team===team&&!b.dead&&b.tx>=tx&&b.tx<tx+d.w&&b.ty>=ty&&b.ty<ty+d.h)out.push(b);
+  return out;
+}
+/* ---------- raccords : un mur ne se relie qu'aux murs, aux portails et aux défenses posées sur le mur ---------- */
+function onwAt(x,y){for(const o of G.blds)if(o.onw&&!o.dead&&x>=o.tx&&x<o.tx+o.w&&y>=o.ty&&y<o.ty+o.h)return true;return false}
+wallMask=function(b){let m=0;WDIR.forEach(([i,j],k)=>{const x=b.tx+i,y=b.ty+j;if(x<0||y<0||x>=MW||y>=MH)return;const v=G.blk[y*MW+x];
+  if(v===2){if(!(i&&j)&&onwAt(x,y))m|=(1<<k)|(1<<(k+8));return}
+  if((v===4||v===3)&&(!(i&&j)||(G.blk[b.ty*MW+x]!==4&&G.blk[y*MW+b.tx]!==4)))m|=1<<k});return m};
+/* ---------- placement : les cases de vos murs comptent comme libres pour une tourelle ou un bunker ---------- */
+{const cp=canPlace;canPlace=function(t,tx,ty,team){
+  if(!ONW_T.includes(t))return cp.apply(this,arguments);
+  const ws=wallsUnder(t,team||0,tx,ty);if(!ws.length)return cp.apply(this,arguments);
+  for(const w of ws)G.blk[w.ty*MW+w.tx]=0;
+  try{return cp.apply(this,arguments)}finally{for(const w of ws)if(!G.blk[w.ty*MW+w.tx])G.blk[w.ty*MW+w.tx]=4}
+}}
+{const pb=placeBld;placeBld=function(type,team,tx,ty){
+  if(!ONW_T.includes(type)||(DG.on&&DG.role==='guest'))return pb.apply(this,arguments);
+  const ws=wallsUnder(type,team,tx,ty);
+  for(const w of ws){markBld(w,0);const i=G.blds.indexOf(w);if(i>=0)G.blds.splice(i,1);const s=G.sel.indexOf(w);if(s>=0)G.sel.splice(s,1)}
+  const b=pb.apply(this,arguments);
+  if(b&&ws.length)b.onw=1;
+  return b;
+}}
+/* en ligne, l'invité peut recevoir la tourelle avant la disparition du segment : ne pas effacer la case de la tourelle */
+{const mb=markBld;markBld=function(b,v){
+  const r=mb.apply(this,arguments);
+  if(!v&&b&&b.type==='wall'){const o=G.blds.find(o=>o!==b&&!o.dead&&o.type!=='wall'&&o.type!=='pipe'&&o.type!=='rail'&&!o.roof&&b.tx>=o.tx&&b.tx<o.tx+o.w&&b.ty>=o.ty&&b.ty<o.ty+o.h);if(o)mb(o,1)}
+  return r;
+}}
+/* l'invité du duel reçoit aussi l'information « posé sur un mur » */
+if(typeof BF_B!=='undefined'&&!BF_B.includes('onw'))BF_B.push('onw');
+window.__v138={placeBld:(...a)=>placeBld(...a),canPlace:(...a)=>canPlace(...a),wallMask:b=>wallMask(b),wdCommit:(a,b)=>wdCommit(a,b)};
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
