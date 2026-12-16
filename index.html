@@ -10609,7 +10609,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=152;
+const DUEL_VER=153;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15857,6 +15857,47 @@ fmoveStep=function(u,o,dt){
   }
 };
 window.__v152={fmMatch,fmPlace,formMove:(f,x,y,a)=>formMove(f,x,y,a)};
+/* ===================== v155 : un chantier sous 5 % ne bloque pas le passage ===================== */
+/* Tant qu'un bâtiment n'est pas construit à 5 %, ses cases restent praticables pour toutes les unités (amies et ennemies) :
+   il n'est pas inscrit dans G.blk (b.pend=1). À 5 %, il est inscrit et les unités terrestres encore dessus sont
+   poussées vers la case libre la plus proche (comme à la pose d'un bâtiment).
+   On ne peut pas poser un autre bâtiment, mur, conduite ou rail sur un chantier en attente.
+   Exceptions : portail et défenses posées sur un mur (ils remplacent un mur, la brèche ne s'ouvre pas). */
+const PEND_P=.05;
+const pendOk=b=>b&&!b.city&&!b.roof&&b.type!=='gate'&&b.type!=='pipe'&&b.type!=='rail'&&!b.onw;
+{const mb=markBld;markBld=function(b,v){
+  if(v&&pendOk(b)&&(b.prog||0)<PEND_P){b.pend=1;return}
+  if(!v&&b&&b.pend){b.pend=0;return}
+  return mb.apply(this,arguments);
+}}
+/* le chantier passe 5 % (ou devient une défense sur mur) : on l'inscrit et on dégage ses cases */
+function pendFix(b){
+  b.pend=0;markBld(b,1);
+  for(const u of G.units){
+    if(u.dead||u.type==='jet'||u.type==='bomber'||isAir(u.type)||flying(u))continue;
+    const tx=u.x/TS|0,ty=u.y/TS|0;
+    if(tx>=b.tx&&tx<b.tx+b.w&&ty>=b.ty&&ty<b.ty+b.h){const f=nearFree(tx,ty);if(f){u.x=(f[0]+.5)*TS;u.y=(f[1]+.5)*TS;u.path=null}}
+  }
+}
+function pendTick(){
+  if(!G||!G.blds)return;
+  for(const b of G.blds)if(b.pend&&!b.dead&&((b.prog||0)>=PEND_P||!pendOk(b)))pendFix(b);
+}
+setInterval(()=>{try{pendTick()}catch(e){}},150);
+{const up=update;update=function(){const r=up.apply(this,arguments);try{pendTick()}catch(e){}return r}}
+{const pb=placeBld;placeBld=function(){const b=pb.apply(this,arguments);try{if(b&&b.pend&&!pendOk(b))pendFix(b)}catch(e){}return b}}
+/* pose : les chantiers en attente comptent comme occupés */
+function withPend(fn,self,args){
+  try{pendTick()}catch(e){}
+  const ks=[];
+  for(const b of G.blds){if(!b.pend||b.dead)continue;const v=b.type==='wall'?4:2;
+    for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++){const k=(b.ty+j)*MW+b.tx+i;if(G.blk[k]===0){G.blk[k]=v;ks.push([k,v])}}}
+  if(!ks.length)return fn.apply(self,args);
+  try{return fn.apply(self,args)}finally{for(const [k,v] of ks)if(G.blk[k]===v||G.blk[k]===4)G.blk[k]=0}
+}
+{const cp=canPlace;canPlace=function(){return withPend(cp,this,arguments)}}
+{const cw=canWall;canWall=function(){return withPend(cw,this,arguments)}}
+window.__v155={pendTick};
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
