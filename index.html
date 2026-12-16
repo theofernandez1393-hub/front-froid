@@ -447,7 +447,7 @@ function newGame(diff,mode){
   const fields=fields0.map(f=>[sc(f[0]),sc(f[1]),f[2]*1.45,f[3]]).filter(f=>!inCity(f[0],f[1],f[2]+2));
   fields.push(...[[171,193,3.2],[179,169,3],[210,206,2.6,'ag'],[207,174,2.3,'co'],[193,56,2.8],[167,31,2.6,'ag'],[44,20,3],[22,48,2.6,'ag'],[50,44,2.3,'co'],[184,40,3.2],[207,44,2.6,'ag'],[176,178,3],[205,176,2.4,'co']].map(f=>[kc(f[0]),kc(f[1]),f[2]*1.35,f[3]]));
   for(const [dx,dy,r,k] of [[9,-8,3],[-9,9,3],[12,10,2.6,'ag'],[-11,-9,2.3,'co']]){const x=clamp(E4.x+1.5+dx,5,MW-5),y=clamp(E4.y+1.5+dy,5,MH-5);if(!inCity(x,y,r*1.3+2))fields.push([x,y,r*1.3,k])}
-  OIL.length=20;
+  OIL.length=0;
   {const nF=fields.length+Math.round(12*KM*KM);for(let n=0;n<4000&&fields.length<nF;n++){
     const x=8+R()*(MW-16),y=8+R()*(MH-16),r=4.2+R()*2.3,q=R(),kd=q<.5?undefined:q<.78?'ag':'co';
     if(inCity(x,y,r+3)||BASES.some(p=>dist(x,y,p.x+1.5,p.y+1.5)<17)||fields.some(f=>dist(x,y,f[0],f[1])<f[2]+r+9)||OIL.some(o=>dist(x,y,o[0],o[1])<r+3))continue;
@@ -10609,7 +10609,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=151;
+const DUEL_VER=152;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15554,93 +15554,113 @@ window.__v146={losBlocked:(s,e)=>losBlocked(s,e)};
 {const NV={"Usine d'armement":800,"Mine":600,"Puits":600,"Raffinerie":1000,"Usine GNL":600,"Gare ferroviaire":600,
   "Tourelle":900,"Tourelle Gatling":800,"Patriot":550,"Brouilleur anti-drone":700};
  for(const d of Object.values(BT))if(d&&!d.city&&NV[d.n]!==undefined)d.hp=NV[d.n];}
-/* ===================== v148 : ressources en miroir autour de chaque base de départ ===================== */
-/* Autour de chaque poste de commandement (jusqu'à presque mi-chemin de la base la plus proche), les gisements tirés au
-   sort sont remplacés par un même modèle, retourné selon le coin de la carte : mêmes cases, mêmes quantités, mêmes
-   distances pour tous. Le total est la moyenne de ce que la carte donnait aux joueurs. Le milieu reste tel quel.
-   Tirage propre (entiers, sans Math.random ni R) : même carte chez l'hôte et chez les invités. */
-function mirrorRes(){
+/* ===================== v154 : mêmes ressources à la même distance pour chaque joueur, réparties au hasard ===================== */
+/* Tous les gisements de la carte sont replacés par « lots » : un lot = un gisement par joueur, même minerai, même taille,
+   mêmes quantités, à la même distance de son PC (à une case près), mais dans une direction tirée au sort pour chacun.
+   Chaque gisement est du côté de son joueur et accessible sans grand détour. Parmi plusieurs places possibles on garde
+   la plus isolée, pour couvrir toute la carte. Tirage propre (ni Math.random ni R, pas de cos/sin) : même carte chez
+   l'hôte et chez les invités. */
+function evenRes(){
   const hqs=G.blds.filter(b=>b.type==='hq'&&b.team<5&&!b.dead).sort((a,b)=>a.team-b.team);
   if(hqs.length<2)return false;
-  const B=hqs.map(b=>{const x=b.tx+1,y=b.ty+1;return {t:b.team,x,y,sx:x<MW/2?1:-1,sy:y<MH/2?1:-1,pl:G.plat?G.plat[y*MW+x]:0}}),n=B.length;
-  let md=1e9;for(let i=0;i<n;i++)for(let j=0;j<i;j++)md=Math.min(md,dist(B[i].x,B[i].y,B[j].x,B[j].y));
-  const Z=Math.floor(Math.min(140,md/2-2));
-  const near=(x,y)=>B.some(p=>dist(x,y,p.x,p.y)<=Z);
+  const B=hqs.map(b=>({t:b.team,x:b.tx+1,y:b.ty+1})),n=B.length;
   let s=(MW*7919+G.ore.length*2654435761+G.oil.length*131+n*977)>>>0;
+  for(let i=0;i<G.ore.length;i+=37)s=(Math.imul(s,31)+G.ore[i].x*331+G.ore[i].y)>>>0;
   const rn=()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
-  /* ---- inventaire puis retrait dans les zones de départ ---- */
-  const tot={or:0,ag:0,co:0},wells={oil:0,gas:0};let puN=0;
-  for(const o of G.ore)if(o.a>0&&o.k!=='pu'&&near(o.x,o.y))tot[o.k||'or']+=o.a;
-  {const seen=[];for(const o of G.ore)if(o.k==='pu'&&o.a>0&&!seen.some(p=>dist(o.x,o.y,p[0],p[1])<8)){seen.push([o.x,o.y]);puN++}}
-  for(const o of G.oil)if(near(o.x,o.y))wells[o.kind]++;
-  /* un gisement à cheval sur le bord de la zone est retiré en entier (pas de morceaux coupés) */
-  const edge=(x,y,r)=>B.some(p=>dist(x,y,p.x,p.y)<=Z+r),cutF=(G.fields||[]).filter(f=>edge(f[0],f[1],f[2])),cutW=(G.oilF||[]).filter(f=>edge(f.x,f.y,3));
-  G.ore=G.ore.filter(o=>o.a>0&&o.k!=='pu'&&!near(o.x,o.y)&&!cutF.some(f=>dist(o.x+.5,o.y+.5,f[0],f[1])<=f[2]+.1));
-  G.oreAt.fill(-1);G.ore.forEach((o,i)=>{G.oreAt[o.y*MW+o.x]=i});G.orc=null;
-  G.oil=G.oil.filter(o=>!near(o.x,o.y)&&!cutW.some(f=>f.kind===o.kind&&Math.abs(o.x-f.x)<4&&Math.abs(o.y-f.y)<4));
-  G.oilAt.fill(-1);G.oil.forEach((o,i)=>{G.oilAt[o.y*MW+o.x]=i});
-  G.fields=(G.fields||[]).filter(f=>!cutF.includes(f));
-  G.oilF=(G.oilF||[]).filter(f=>!cutW.includes(f));
-  /* ---- un emplacement (u,v) du modèle n'est gardé que s'il est libre chez tout le monde ---- */
-  const bad=(p,u,v)=>{const x=p.x+p.sx*u,y=p.y+p.sy*v;if(x<3||y<3||x>=MW-3||y>=MH-3)return true;const k=y*MW+x;
-    return (G.blk[k]&&G.blk[k]!==1&&G.blk[k]!==5)||G.road[k]||G.oreAt[k]>=0||G.oilAt[k]>=0||G.pipe[k]||G.rail[k]||(G.plat&&G.plat[k]!==p.pl)||valleyD(x+.5,y+.5)<4.5||inCity(x,y,2)};
-  const put=[],ok=(u,v,r,gap)=>{
-    if(put.some(q=>dist(u,v,q.u,q.v)<q.r+r+gap))return false;
-    const m=Math.ceil(r+1);
-    for(const p of B)for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(i*i+j*j<=(r+1)*(r+1)&&bad(p,u+i,v+j))return false;
-    return true};
-  const clear=(u,v,r)=>{const m=Math.ceil(r+2);for(const p of B)for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++){if(i*i+j*j>(r+2)*(r+2))continue;
-    const x=p.x+p.sx*(u+i),y=p.y+p.sy*(v+j);if(x<0||y<0||x>=MW||y>=MH)continue;const k=y*MW+x;if((G.blk[k]===1||G.blk[k]===5)&&!(G.plat&&G.plat[k]===2))G.blk[k]=0}};
-  const spot=(r,d0,d1,gap,tries)=>{const L=Math.ceil(d1);for(let i=0;i<tries;i++){const u=Math.floor(rn()*(2*L+1))-L,v=Math.floor(rn()*(2*L+1))-L,d=Math.sqrt(u*u+v*v);
-    if(d<d0||d>d1||d+r>Z||!ok(u,v,r,gap))continue;return [u,v]}return null};
-  const ore=(kd,r,d0,d1,gap,a0,a1,hole)=>{
-    const c=spot(r,d0,d1,gap,6000);if(!c)return 0;const [u,v]=c;put.push({u,v,r,k:kd});clear(u,v,r);
-    const m=Math.ceil(r);let sum=0;
-    for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++){if(i*i+j*j>r*r||rn()<hole)continue;
-      const a=Math.round(a0+rn()*(a1-a0)),cr=[];for(let q=0;q<4;q++)cr.push([.15+rn()*.7,.15+rn()*.7,6+rn()*7]);sum+=a;
-      for(const p of B){const x=p.x+p.sx*(u+i),y=p.y+p.sy*(v+j);G.oreAt[y*MW+x]=G.ore.length;
-        G.ore.push({x,y,a,c:cr.map(q=>[p.sx>0?q[0]:1-q[0],p.sy>0?q[1]:1-q[1],q[2]]),k:kd})}}
-    if(kd!=='pu')for(const p of B)G.fields.push([p.x+p.sx*u+.5,p.y+p.sy*v+.5,r,kd==='or'?undefined:kd]);
-    return sum};
-  const A={or:[1000,1500],ag:[850,1350],co:[700,1200]},got={or:0,ag:0,co:0};
-  const fld=(k,r,d0,d1,gap)=>{const g=ore(k,r,d0,d1,gap,A[k][0],A[k][1],.12);got[k]+=g;return g};
-  const well=(kind,d0,d1)=>{const c=spot(3,d0,d1,4,6000)||spot(3,d0,Z,2,6000);if(!c)return 0;const [u,v]=c;put.push({u,v,r:3,k:kind});clear(u,v,3);
-    for(const p of B){for(const [i,j] of OILPAT){const x=p.x+p.sx*(u+i),y=p.y+p.sy*(v+j);G.oilAt[y*MW+x]=G.oil.length;G.oil.push({x,y,w:null,kind})}
-      G.oilF.push({x:p.x+p.sx*u,y:p.y+p.sy*v,kind})}
-    return 1};
-  /* ---- le départ : toujours de l'or tout près, puis chaque ressource à portée ---- */
-  fld('or',2.4,7,10,0)||fld('or',2.4,7,14,0);
-  fld('or',4.2,14,22,3);fld('ag',3.6,16,28,3);fld('co',3,18,32,3);
-  const W={oil:well('oil',20,32),gas:well('gas',20,32)};
-  let pu=0,pl=Math.max(1,Math.round(puN/n));
-  /* duel : le premier à 18–26 cases du PC (règle de la v145), en miroir */
-  if(DG&&DG.on&&(ore('pu',1.9,18,26,1.5,550,850,.15)||ore('pu',1.9,14,26,.5,550,850,.15))){pu++;pl--}
-  /* ---- le reste de la zone : on complète jusqu'à la moyenne d'origine ---- */
-  for(const k of ['oil','gas'])while(W[k]<Math.round(wells[k]/7/n)&&W[k]<6){if(!well(k,30,Z))break;W[k]++}
-  for(let i=0,f=0;i<60&&f<10;i++){
-    const miss=['or','ag','co'].map(k=>[k,tot[k]/n-got[k]]).sort((a,b)=>b[1]-a[1])[0];
-    if(miss[1]<9000)break;
-    const r=Math.max(2.4,Math.min(6,Math.sqrt(miss[1]/(3.14*.88*(A[miss[0]][0]+A[miss[0]][1])/2))));
-    if(!fld(miss[0],Math.round(Math.min(r,3.6+rn()*2)*10)/10,24,Z,f<4?5:2))f++;
+  const ri=(a,b)=>a+Math.floor(rn()*(b-a+1));
+  /* ---- inventaire de la carte tirée au sort, puis on enlève tout ---- */
+  const tot={or:0,ag:0,co:0},wells={oil:0,gas:0},seen=[];
+  for(const o of G.ore){if(!(o.a>0))continue;
+    if(o.k==='pu'){if(!seen.some(p=>dist(o.x,o.y,p[0],p[1])<8))seen.push([o.x,o.y])}else tot[o.k||'or']+=o.a}
+  for(const o of G.oil)wells[o.kind]++;
+  G.ore=[];G.oreAt.fill(-1);G.orc=null;G.oil=[];G.oilAt.fill(-1);G.fields=[];G.oilF=[];
+  /* ---- trajet réel depuis chaque PC (5 par case, 7 en diagonale) : écarte les places derrière une falaise ---- */
+  const solid=k=>{const v=G.blk[k];return v&&v!==3};
+  for(const p of B){
+    const D=p.D=new Int32Array(N).fill(1e9),Q=[];const add=(d,k)=>{if(d<D[k]){D[k]=d;(Q[d]||(Q[d]=[])).push(k)}};
+    for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const x=p.x+i,y=p.y+j;if(x>0&&y>0&&x<MW-1&&y<MH-1&&!solid(y*MW+x))add(Math.max(Math.abs(i),Math.abs(j))*5,y*MW+x)}
+    for(let d=0;d<Q.length;d++){const q=Q[d];if(!q)continue;for(let h=0;h<q.length;h++){const k=q[h];if(D[k]!==d)continue;const x=k%MW,y=k/MW|0;
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const X=x+i,Y=y+j;if(X<1||Y<1||X>=MW-1||Y>=MH-1)continue;const z=Y*MW+X;
+        if(solid(z)||(i&&j&&(solid(y*MW+X)||solid(Y*MW+x))))continue;add(d+(i&&j?7:5),z)}}Q[d]=null}
   }
-  /* ---- plutonium : même nombre et même distance pour tous ---- */
-  for(let i=pl;i>0;i--)if(ore('pu',1.9,Math.min(32,MW*.16),Z,4,550,850,.15))pu++;
-  if(!pu&&ore('pu',1.9,14,Z,1,550,850,.15))pu++;
-  /* ---- moissonneuses et bulldozer de départ : mêmes places en miroir ---- */
-  const free=(u,v)=>B.every(p=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=p.x+p.sx*(u+i),y=p.y+p.sy*(v+j);if(x<1||y<1||x>=MW-1||y>=MH-1||G.blk[y*MW+x])return false}return true});
-  const seat=[];for(let d=4;d<=9&&seat.length<3;d++)for(let v=d;v>=-d&&seat.length<3;v--)for(let u=d;u>=-d&&seat.length<3;u--)
-    if(Math.max(Math.abs(u),Math.abs(v))===d&&free(u,v)&&!seat.some(q=>Math.abs(q[0]-u)<2&&Math.abs(q[1]-v)<2))seat.push([u,v]);
-  if(seat.length===3)for(const p of B){
+  /* ---- place libre ? ---- */
+  const bad=(x,y)=>{if(x<3||y<3||x>=MW-3||y>=MH-3)return true;const k=y*MW+x;
+    return (G.blk[k]&&G.blk[k]!==1&&G.blk[k]!==5)||G.road[k]||G.pipe[k]||G.rail[k]||(G.plat&&G.plat[k]===2)||valleyD(x+.5,y+.5)<4.5||inCity(x,y,2)};
+  const put=[];
+  const room=(x,y,r,ex)=>{let m=1e9;for(const q of put)m=Math.min(m,dist(x,y,q.x,q.y)-q.r-r);for(const q of ex)m=Math.min(m,dist(x,y,q.x,q.y)-q.r-r);return m};
+  const free=(x,y,r)=>{const m=Math.ceil(r+1);for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++)if(i*i+j*j<=(r+1)*(r+1)&&bad(x+i,y+j))return false;return true};
+  const reach=(p,x,y,d)=>p.D[y*MW+x]<=5*(d*1.4+6);
+  /* une place pour le joueur p à la distance d (au hasard, puis la plus isolée des « pick » trouvées) */
+  const seek=(p,d,r,gap,pick,ex)=>{let best=null,bs=-1,f=0;
+    for(let i=0;i<260&&f<pick;i++){
+      const a=Math.round((rn()*2-1)*d*.7072),b=Math.round(Math.sqrt(d*d-a*a))*(rn()<.5?-1:1),sw=rn()<.5,x=p.x+(sw?b:a),y=p.y+(sw?a:b);
+      if(x<4||y<4||x>=MW-4||y>=MH-4)continue;
+      if(B.some(q=>q!==p&&dist(x,y,q.x,q.y)<d+3))continue;
+      if(!reach(p,x,y,d))continue;
+      const m=room(x,y,r,ex);if(m<gap||!free(x,y,r))continue;
+      f++;if(m>bs){bs=m;best={x,y,r}}}
+    return best};
+  const lot=(d,r,gap,pick)=>{const L=[];for(const p of B){const c=seek(p,d,r,gap,pick,L);if(!c)return null;L.push(c)}return L};
+  const clear=(c,r)=>{const m=Math.ceil(r+2);for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++){if(i*i+j*j>(r+2)*(r+2))continue;const x=c.x+i,y=c.y+j;
+    if(x<0||y<0||x>=MW||y>=MH)continue;const k=y*MW+x;if((G.blk[k]===1||G.blk[k]===5)&&!(G.plat&&G.plat[k]===2))G.blk[k]=0}};
+  /* pose un lot : mêmes cases et quantités, tournées / retournées au hasard pour que les taches ne se ressemblent pas */
+  const A={or:[1000,1500],ag:[850,1350],co:[700,1200],pu:[550,850]},got={or:0,ag:0,co:0,pu:0},lots=[];
+  const pour=(kd,L,r,d)=>{const T=[],m=Math.ceil(r);let sum=0;
+    for(let j=-m;j<=m;j++)for(let i=-m;i<=m;i++){const e=Math.sqrt(i*i+j*j);if(e>r||rn()<(kd==='pu'?.1:e>r-1.2?.3:.07))continue;const a=ri(A[kd][0],A[kd][1]);sum+=a;T.push([i,j,a])}
+    for(const c of L){const fx=rn()<.5?-1:1,fy=rn()<.5?-1:1,sw=rn()<.5;clear(c,r);
+      for(const [i,j,a] of T){const x=c.x+fx*(sw?j:i),y=c.y+fy*(sw?i:j),cr=[];for(let q=0;q<4;q++)cr.push([.15+rn()*.7,.15+rn()*.7,6+rn()*7]);
+        G.oreAt[y*MW+x]=G.ore.length;G.ore.push({x,y,a,c:cr,k:kd})}
+      put.push({x:c.x,y:c.y,r,k:kd});if(kd!=='pu')G.fields.push([c.x+.5,c.y+.5,r,kd==='or'?undefined:kd])}
+    got[kd]+=sum;lots.push({k:kd,d,r,sum,L});return sum};
+  const drill=(kind,L,d)=>{for(const c of L){clear(c,3);for(const [i,j] of OILPAT){const x=c.x+i,y=c.y+j;G.oilAt[y*MW+x]=G.oil.length;G.oil.push({x,y,w:null,kind})}
+    G.oilF.push({x:c.x,y:c.y,kind});put.push({x:c.x,y:c.y,r:3,k:kind})}lots.push({k:kind,d,r:3,sum:7,L})};
+  const place=(kd,r,d0,d1,gap,pick)=>{
+    for(let i=0;i<24;i++){const d=ri(d0,d1),L=lot(d,r,i<16?gap:Math.max(1,gap-3),pick);if(!L)continue;
+      if(kd==='oil'||kd==='gas')drill(kd,L,d);else pour(kd,L,r,d);return true}
+    return false};
+  /* ---- à portée de la base : l'indispensable ---- */
+  place('or',2.4,7,10,1,1)||place('or',2.4,7,14,0,1);
+  place('or',4.2,14,22,3,2);
+  let pu=0;const duel=DG&&DG.on,puN=Math.max(1,Math.round(seen.length/n));
+  if(duel&&(place('pu',1.9,18,26,2,1)||place('pu',1.9,14,30,1,1)))pu++;
+  place('ag',3.6,16,28,3,2);place('co',3,18,32,3,2);
+  const W={oil:+place('oil',3,20,32,3,2),gas:+place('gas',3,20,32,3,2)};
+  /* ---- le reste : distances tirées au sort jusqu'au bout du terrain de chacun, mélangées ---- */
+  let dm=1e9;for(const p of B){let m=0;for(let y=5;y<MH-5;y+=3)for(let x=5;x<MW-5;x+=3){const d=dist(x,y,p.x,p.y);if(d>m&&!B.some(q=>q!==p&&dist(x,y,q.x,q.y)<d+3)&&reach(p,x,y,d)&&!bad(x,y))m=d}dm=Math.min(dm,m)}
+  dm=Math.floor(dm)-2;
+  const far=(k,r)=>{const g=[9,7,5,3,2];
+    for(const q of g){for(let i=0;i<10;i++){const d=Math.floor(28+(dm-28)*Math.sqrt(rn())),L=lot(d,r,q,5);if(!L)continue;if(k==='oil'||k==='gas')drill(k,L,d);else pour(k,L,r,d);return true}}return false};
+  /* ---- à égale distance de deux joueurs (2 ou 3 joueurs) : quelques gisements à se disputer ---- */
+  let mid=0;
+  if(n<=3){const pr=[];for(let i=0;i<n;i++)for(let j=0;j<i;j++)pr.push([B[j],B[i]]);
+    for(let q=0;q<2;q++){const kd=['or','ag','or','co'][q],r=3.4,L=[];
+      for(const [a,b] of pr){let best=null,bs=-1;for(let i=0;i<5000;i++){const x=ri(6,MW-7),y=ri(6,MH-7),d=dist(x,y,a.x,a.y);
+          if(Math.abs(d-dist(x,y,b.x,b.y))>1||B.some(c=>c!==a&&c!==b&&dist(x,y,c.x,c.y)<d)||!reach(a,x,y,d)||!reach(b,x,y,d))continue;
+          const m=room(x,y,r,L);if(m<6||m<=bs||!free(x,y,r))continue;bs=m;best={x,y,r}}
+        if(!best)break;L.push(best)}
+      if(L.length<pr.length)break;pour(kd,L,r,0);mid++}}
+  for(;pu<puN;pu++)if(!far('pu',1.9))break;
+  for(const k of ['oil','gas'])while(W[k]<Math.round(wells[k]/7/n)&&W[k]<6){if(!far(k,3))break;W[k]++}
+  for(let i=0,f=0;i<70&&f<6;i++){
+    const c=['or','ag','co'].map(k=>[k,tot[k]/n-got[k]]).filter(q=>q[1]>9000);if(!c.length)break;
+    let z=rn()*c.reduce((a,q)=>a+q[1],0),q=c[0];for(const e of c){z-=e[1];if(z<=0){q=e;break}}
+    const mx=Math.sqrt(q[1]/(3.14*.85*(A[q[0]][0]+A[q[0]][1])/2)),r=Math.round(Math.max(2.4,Math.min(mx,3+rn()*3.2))*10)/10;
+    if(!far(q[0],r)&&!far(q[0],2.4))f++}
+  /* ---- moissonneuses et bulldozer : entre le PC et l'or tout proche, à la même distance du PC ---- */
+  const g0=lots.find(q=>q.k==='or');
+  if(g0)B.forEach((p,bi)=>{const g=g0.L[bi],C=[];
+    for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){const e=Math.max(Math.abs(i),Math.abs(j));if(e<3||e>5)continue;const x=p.x+i,y=p.y+j;if(x<2||y<2||x>=MW-2||y>=MH-2||G.blk[y*MW+x])continue;
+      C.push([e===4?0:1,dist(x,y,g.x,g.y),x,y])}
+    C.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]);const S=[];for(const c of C)if(S.length<3&&!S.some(q=>Math.max(Math.abs(q[2]-c[2]),Math.abs(q[3]-c[3]))<2))S.push(c);
     const us=G.units.filter(u=>u.team===p.t&&!u.dead),hv=us.filter(u=>u.type==='harv').slice(0,2),dz=us.find(u=>u.type==='doz');
-    [...hv,dz].forEach((u,i)=>{if(!u)return;const q=i<hv.length?seat[i]:seat[2];u.x=(p.x+p.sx*q[0]+.5)*TS;u.y=(p.y+p.sy*q[1]+.5)*TS;u.path=null;u.tile=null});
-  }
-  G.mir={Z,n,put,tot,got,wells:W,pu,puN};
+    [...hv,dz].forEach((u,i)=>{const c=S[i];if(!u||!c)return;u.x=(c[2]+.5)*TS;u.y=(c[3]+.5)*TS;u.path=null;u.tile=null})});
+  G.mir={n,B:B.map(p=>[p.x,p.y]),lots,tot,got,wells:W,pu,puN,mid,dm};
   genTerrain();updateVis();
   return true;
 }
 {const ng=newGame;newGame=function(){const r=ng.apply(this,arguments);
-  if(!(DG&&DG.on))try{mirrorRes()}catch(e){ffErr('ressources miroir',e)}return r}}
-{const ds=duelSetup;duelSetup=function(){const r=ds.apply(this,arguments);try{mirrorRes()}catch(e){ffErr('ressources miroir duel',e)}return r}}
+  if(!(DG&&DG.on))try{evenRes()}catch(e){ffErr('répartition des ressources',e)}return r}}
+{const ds=duelSetup;duelSetup=function(){const r=ds.apply(this,arguments);try{evenRes()}catch(e){ffErr('répartition des ressources (duel)',e)}return r}}
 
 /* ===================== v152 : formations — déplacement refait, plus de traits ni de points au sol ===================== */
 /* Chaque unité reçoit tout de suite sa place finale (attribuée sans croisement, jamais dans un bâtiment) et y va par son
