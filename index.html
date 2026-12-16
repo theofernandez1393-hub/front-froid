@@ -5321,10 +5321,10 @@ function buildPanel(){
         row.appendChild(mkBtn('Débarquer','','',()=>unloadStation(first),1));
       }else note(row,'Sélectionnez des unités puis touchez la gare : 30 fantassins ou 2 véhicules par wagon');
     }
-    if(first.type==='wall'||first.type==='gate'){const ws=s.filter(x=>x.type==='wall'&&x.team===0&&!x.conc&&x.prog>=1),all=G.blds.filter(x=>x.type==='wall'&&x.team===0&&!x.conc&&x.prog>=1);
+    if(first.type==='wall'||first.type==='gate'){const ws=s.filter(x=>(x.type==='wall'||x.type==='gate')&&x.team===0&&!x.conc&&x.prog>=1),all=G.blds.filter(x=>(x.type==='wall'||x.type==='gate')&&x.team===0&&!x.conc&&x.prog>=1);
       if(ws.length)row.appendChild(mkBtn('Renforcer',ws.length+' mur'+(ws.length>1?'s':'')+' · $'+money(ws.length*WALL_UP),G.cr[0]<WALL_UP?'dis':'',()=>{const n=reinforceWalls(ws,0);msg(n?n+' mur(s) renforcé(s) en béton':'Crédits insuffisants');G.sig=''},1));
       if(all.length>ws.length)row.appendChild(mkBtn('Tous les murs',all.length+' · $'+money(all.length*WALL_UP),G.cr[0]<WALL_UP?'dis':'',()=>{const n=reinforceWalls(all,0);msg(n?n+' mur(s) renforcé(s) en béton':'Crédits insuffisants');G.sig=''},1));
-      if(first.type==='wall')note(row,first.conc?'Mur en béton : '+WALL_BE+' PV':'Mur en sacs de sable : '+WALL_SB+' PV. Renforcé en béton : '+WALL_BE+' PV');}
+      note(row,(first.type==='gate'?'Portail':'Mur')+(first.conc?' renforcé (béton) : '+money(first.mhp)+' PV':' : '+money(first.mhp)+' PV. Renforcé (béton) : ×2'));}
     if(first.type==='nlaunch')nlUI(row,s);
     if(!mk.length)return demoNote(row,first,s,first.type==='turret'?'Défend automatiquement la zone.':first.type==='hq'?'Les moissonneuses y déposent le minerai.':first.type==='mine'?'Extrait le minerai voisin en continu.':first.type==='nuke'?'Produit 1 200 ⚡ (10× une centrale). Si elle est détruite par l\'ennemi, elle explose sur un très grand rayon. La démolir ne provoque pas d\'explosion.':first.type==='power'?'Alimente la base en électricité.':first.type==='well'||first.type==='gaswell'?(first.conn?'Relié à une raffinerie : produit.':'Non relié : tracez une conduite (bulldozer) jusqu\'à une raffinerie.'):first.type==='refinery'?'Raffine : pétrole '+OIL_PAY+', gaz '+GAS_PAY+' crédits toutes les '+OIL_CYCLE+' s par puits relié par conduite.':first.type==='repairbay'?'Répare les véhicules qui s\'y arrêtent.':first.type==='patriot'?'Missiles antiaériens à longue portée.':first.type==='apdlab'?(apdOn(first)?'':'⚠ Hors tension · ')+'Brouillage sur '+Math.round(APD_R/TS)+' cases : abat les drones kamikazes sans fil et les TB2 ennemis (fibre insensible). Vos véhicules sont protégés des drones.':first.type==='station'?'Reliez deux gares par des rails (bulldozer), puis touchez une gare avec des véhicules sélectionnés.':'');
     for(const t of mk){
@@ -5459,7 +5459,7 @@ function showOverlay(kind){
    <div><b>Formations</b> : sélectionnez au moins 2 unités puis « Formation » (ligne, rectangle, carré, triangle, V). Elles se déplacent groupées jusqu'à « Briser ». <b>Construire</b> : bouton + en bas à droite.</div>
    <div><b>Niveau</b> : touchez la case Niveau en haut. <b>Ralliement</b> : sélectionnez le(s) bâtiment(s), puis appui long 1 s sur le terrain. <b>Minicarte</b> : double-tap pour l'agrandir ou la réduire. <b>Escorter</b> (deux bonhommes) : touchez l'unité à protéger ; l'escorte la suit, attaque les menaces proches et riposte si elle est visée, même de loin. <b>Bunker</b> : posé par un bulldozer, 10 fantassins à l'abri ; sous 30 % de vie, les occupants deviennent vulnérables. <b>Bulldozer</b> : « Retirer » supprime conduites et rails ; un simple appui hors tracé le désélectionne. <b>Silos</b> : sélectionnez-les tous (double-tap), chaque missile acheté va dans un silo libre, chaque « Lancer » tire un missile.</div>
    <div><b>Sélection</b> : double-touchez une unité ou un bâtiment pour sélectionner tous ceux du même type à l'écran ; la production est alors répartie entre les bâtiments. <b>Niveau 5</b> : <b>tourelle Gatling</b> ($1 600, 20 ⚡, fragile) : cadence très élevée contre avions, hélicoptères, drones et infanterie, mais très imprécise sur les drones kamikazes ; elle peut aussi faire exploser en vol les roquettes ennemies (précision moyenne) ; elle ne tire pas plus de 5 s d'affilée puis refroidit 2,4 s (jauge au-dessus). Usine d'armement lourd (lance-roquettes : salve de 12 roquettes tirées une à une, recharge 1 min 30). <b>Niveau 6</b> : renfort +50 % des murs, portails et tourelles, production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin. <b>Niveau 7</b> : lanceur balistique mobile (camion 8×8 : il dresse son missile à la verticale, tire un missile balistique à très longue portée interceptable par les Patriot, recharge 2 min). Les drones ne sont interceptés que par le laser antidrone, les drones intercepteurs et la tourelle Gatling (très imprécise sur les drones kamikazes) ; aucune autre unité ne peut les prendre pour cible ; les brouilleurs mobiles neutralisent les drones radio (pas les FPV à fibre). Les Patriot n'attaquent que l'aviation et interceptent les missiles balistiques (2 tirs par missile, 4 en réserve, recharge 2 min) ; ni drones, ni roquettes, ni obus.</div>
-   <div><b>Murs</b> : un mur se construit en sacs de sable (400 PV). Sélectionnez-le puis <b>Renforcer</b> ($80 par mur) pour le transformer en mur de béton (1 400 PV) ; le bouton <b>Tous les murs</b> renforce toute l'enceinte d'un coup.</div>
+   <div><b>Murs</b> : un mur se construit en sacs de sable (6 650 PV). Sélectionnez-le puis <b>Renforcer</b> ($80 par mur) pour le transformer en mur de béton (13 300 PV) ; le portail a les mêmes PV et se renforce de la même façon ; le bouton <b>Tous les murs</b> renforce toute l'enceinte d'un coup.</div>
    <div><b>Graphismes</b> : choisissez au menu <b>Hiver</b> (neige, arbres givrés), <b>Été</b> ou <b>Désert</b> (une autre carte, inspirée de Dubaï : cinq villes reliées par des autoroutes, tour géante, hôtel Voile, mosquées, tours de verre et quartiers de villas avec piscine ; tous ces bâtiments s'occupent comme en ville), et la qualité <b>Élevée</b> (fumées denses, flocons, étalonnage, traces de pas) ou <b>Économie</b>. Si le jeu ralentit en qualité Élevée, il passe tout seul en Économie. Les cratères et le sang restent sur le terrain, les traces de chenilles s'effacent après quelques secondes ; les soldats tombés restent au sol 3 minutes.</div>
    <div><b>Doctrines ennemies</b> : à chaque partie, chaque armée ennemie suit une doctrine tirée au sort : <b>assaut blindé</b> (vagues rapprochées de chars et d'infanterie), <b>course à l'arme nucléaire</b> (recherche accélérée, deux lanceurs nucléaires, silos et lanceurs mobiles), <b>forteresse</b> (murs, tourelles, Patriot, artillerie), <b>sabotage</b> (hackers, commandos, opérateurs FPV, essaims camouflés en camions civils) ou <b>maîtrise du ciel</b> (bombardiers furtifs, chasseurs, hélicoptères, TB2). Toutes utilisent missiles, bombardiers, drones et bombe nucléaire quand elles en ont les moyens.</div><div><b>Équipes</b> : en mode <b>Personnalisée</b>, choisissez le nombre de joueurs (2 à 5), l'équipe de chacun (même lettre = alliés), son point de départ (sud-ouest sur le plateau, nord-est, sud-est, nord-ouest ou un bord tiré au sort) et l'argent de départ ; chaque armée démarre avec son centre de commandement, 2 moissonneuses, 5 chars et 10 fusiliers. En mode <b>Classique</b>, la rouge, l'orange et la violette sont alliées contre vous, et le joueur mystère (vert d'eau, base tirée au sort) se bat contre tout le monde. En <b>Répartition aléatoire</b>, le hasard forme des équipes (2 contre 3, ou 2 + 2 + 1) ou décide que c'est chacun pour soi ; vos alliés partagent leur vision. La carte est 40 % plus grande. <b>Joueur mystère</b> : il vise l'adversaire le plus faible ou déjà occupé ailleurs, harcèle les moissonneuses avec drones, hélicoptères et TB2, lance des frappes sur les QG mal défendus (règle de défaite) et replie ses unités blessées au garage ou à l'hôpital.</div>
    <div><b>Ennemis</b> : trois armées alliées contre vous. Elles disposent des mêmes unités et bâtiments que vous (commandos héliportés, hackers, opérateurs FPV, caisses de toit livrées en Chinook, mines, hôpitaux, service secret…), sauf la gare et les satellites. La rouge et l'orange s'étendent, réparent, fortifient et vous attaquent ; la violette, bardée de défenses, d'armes lourdes et de silos, n'attaque qu'à partir de son niveau 6 par les blindés, les avions et les missiles balistiques.</div>
@@ -6840,7 +6840,7 @@ function deploySwarm(u){
   G.sig='';return ds.length;
 }
 /* ---------- v41 : murs (sacs de sable → béton), projectiles, roches, minerai, puits, conduites ---------- */
-const WALL_SB=400,WALL_BE=1400,WALL_UP=80;
+let WALL_SB=400,WALL_BE=1400;const WALL_UP=80;
 /* ---- rochers du terrain : blocs à facettes, fissures, cailloux ---- */
 function rockTile(g,cx,cy){
   const W=WIN(),r=Math.random;
@@ -6936,7 +6936,7 @@ function drawWall3(b){
   if(b.prog<1){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
 }
 function reinforceWalls(list,team){
-  let n=0;for(const w of list){if(w.type!=='wall'||w.conc||w.prog<1||w.team!==team)continue;if(G.cr[team]<WALL_UP)break;G.cr[team]-=WALL_UP;w.conc=1;const f=w.hp/w.mhp,mul=G.fort&&G.fort[team]?1.5:1;w.mhp=WALL_BE*mul;w.hp=Math.max(w.hp,w.mhp*f);n++}
+  let n=0;for(const w of list){if((w.type!=='wall'&&w.type!=='gate')||w.conc||w.prog<1||w.team!==team)continue;if(G.cr[team]<WALL_UP)break;G.cr[team]-=WALL_UP;w.conc=1;const f=w.hp/w.mhp,mul=G.fort&&G.fort[team]?1.5:1;w.mhp=WALL_BE*mul;w.hp=Math.max(w.hp,w.mhp*f);n++}
   return n;
 }
 /* ---- conduites en relief : brides, supports, vannes ---- */
@@ -10615,7 +10615,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=136;
+const DUEL_VER=137;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -10856,6 +10856,7 @@ function dHostCmd(c,P){
       placeBld(c.t,T,tx,ty);break}
     case 'rm':{const b=dMine(c.i,T);if(b&&b.k==='b'&&!b.city)removeBld(b,Math.min(.8,Math.max(0,c.p||.5)));break}
     case 'kl':{for(const i of c.ids||[]){const e=dMine(i,T);if(e&&!e.city)kill(e)}break}
+    case 'rw':{const l=(c.ids||[]).slice(0,600).map(i=>dMine(i,T)).filter(Boolean);reinforceWalls(l,T);break}
     case 'ds':{for(const i of (c.ids||[]).slice(0,300)){const e=dMine(i,T);if(e&&!e.city)quietDestroy(e)}break}
     case 'lv':{dHostLevel(T);break}
     case 'bm':{const b=dMine(c.i,T);if(b&&b.k==='b'&&b.type==='silo'&&b.mis&&b.prog>=1&&isFinite(c.x)&&isFinite(c.y)){const x=Math.max(0,Math.min(WW,c.x)),y=Math.max(0,Math.min(WH,c.y));b.mis=0;G.ms.push({x0:b.x,y0:b.y,x1:x,y1:y,t:0,dur:clamp(dist(b.x,b.y,x,y)/330,4,13),team:b.team,lt:0,bal:1})}break}
@@ -15135,6 +15136,16 @@ var HPK=1;
  }
  BT.barracks.hp=10000;
 }
+/* PC 40 000 ; mur et portail mêmes PV ; renforcés (béton) = ×2, portail compris */
+BT.hq.hp=40000;
+BT.gate.hp=BT.wall.hp;
+WALL_SB=BT.wall.hp;WALL_BE=2*BT.wall.hp;
+/* invité en ligne : le renforcement est demandé à l'hôte (avant : fait seulement chez l'invité) */
+{const o=reinforceWalls;reinforceWalls=function(list,team){
+  if(typeof DG!=='undefined'&&DG.on&&DG.role==='guest'&&team===0){
+    const l=list.filter(w=>(w.type==='wall'||w.type==='gate')&&!w.conc&&w.prog>=1&&w.team===0&&w.id>=0);
+    const n=Math.min(l.length,Math.floor(G.cr[0]/WALL_UP));if(n)dQueueSend({c:'rw',ids:l.slice(0,n).map(w=>w.id)});return n}
+  return o.apply(this,arguments)}}
 /* ===================== v138 : murs sans raccords parasites, tourelles et bunkers posables sur les murs ===================== */
 /* bâtiments qu'on peut poser par-dessus ses propres murs */
 const ONW_T=['turret','ciws','bunker'];
