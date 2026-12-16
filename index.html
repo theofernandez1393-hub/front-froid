@@ -816,7 +816,7 @@ function updHarv(u,dt){
     stepMove(u,dt);
   }else if(u.st==='mine'){
     const t=G.ore[u.tile];
-    if(!t||t.a<=0){u.st=u.load>0?'ret':'seek';u.tile=null;return}
+    if(!t||t.a<=0){const hk=t&&t.k;u.tile=null;if(hk&&u.load<UT.harv.cap-.1){let hb=null,hd=(TS*14)**2;for(let i=0;i<G.ore.length;i++){const q=G.ore[i];if(q.a<=0||q.k!==hk)continue;const d=(q.x*TS-u.x)**2+(q.y*TS-u.y)**2;if(d<hd){hd=d;hb=i}}if(hb!=null){u.tile=hb;u.st='seek';u.path=null;return}}u.st=u.load>0?'ret':'seek';return}
     const amt=Math.min(16*dt,t.a,UT.harv.cap-u.load);t.a-=amt;u.load+=amt;if(t.k==='pu')u.pu=(u.pu||0)+amt;else u.val=(u.val||0)+amt*(VAL[t.k]||1);
     if(u.load>=UT.harv.cap-.1){u.st='ret';u.path=null}
   }else{
