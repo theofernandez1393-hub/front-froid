@@ -10615,7 +10615,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=144;
+const DUEL_VER=145;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15530,6 +15530,10 @@ if(typeof garrStep==='function'){const gs=garrStep;garrStep=function(){const o=L
   return fi.apply(this,arguments);
 }}
 window.__v146={losBlocked:(s,e)=>losBlocked(s,e)};
+/* ===================== v147 : PV remplis par Theo dans le document « Front Froid — PV des bâtiments » ===================== */
+{const NV={"Usine d'armement":800,"Mine":600,"Puits":600,"Raffinerie":1000,"Usine GNL":600,"Gare ferroviaire":600,
+  "Tourelle":900,"Tourelle Gatling":800,"Patriot":550,"Brouilleur anti-drone":700};
+ for(const d of Object.values(BT))if(d&&!d.city&&NV[d.n]!==undefined)d.hp=NV[d.n];}
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
