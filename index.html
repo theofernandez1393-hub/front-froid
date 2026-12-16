@@ -15184,6 +15184,69 @@ wallMask=function(b){let m=0;WDIR.forEach(([i,j],k)=>{const x=b.tx+i,y=b.ty+j;if
 /* l'invité du duel reçoit aussi l'information « posé sur un mur » */
 if(typeof BF_B!=='undefined'&&!BF_B.includes('onw'))BF_B.push('onw');
 window.__v138={placeBld:(...a)=>placeBld(...a),canPlace:(...a)=>canPlace(...a),wallMask:b=>wallMask(b),wdCommit:(a,b)=>wdCommit(a,b)};
+/* ===================== v139 : animation d'ouverture du portail de 3 cases ===================== */
+/* Les deux battants s'enfoncent dans le sol quand une unité terrestre de l'équipe du portail approche,
+   et se referment derrière elle. Purement visuel : calculé chez chaque joueur à partir des unités qu'il voit. */
+const GOP_N=10,GOP_T=.55,GOP_R=TS*3;
+let GOP=0;
+gate3Model=function(a,tc,L){
+  const cx=48,cy=48,ca=Math.cos(a),sa=Math.sin(a),at=d=>[cx+ca*d,cy+sa*d],op=GOP;
+  rbox(cx,cy,a,L+6,16,0,1.5,'#4a524b');
+  rbox(cx,cy,a,L-18,4,1.5,.4,'#e6b53c',{t:'#e6b53c'});
+  const P1=at(-L/2+5),P2=at(L/2-5),[far,near]=P1[1]<=P2[1]?[P1,P2]:[P2,P1];
+  rbox(far[0],far[1],a,10,12,0,16,'#7a7f78');
+  /* battants : ils s'enfoncent dans le sol (fente sombre visible quand le portail est ouvert) */
+  rbox(cx,cy,a,L-18,5,1.5,.25,'#1d2120');
+  const hh=10*(1-op);
+  if(hh>.25)for(const s of [-1,1]){const m=at(s*L/4);
+    rbox(m[0],m[1],a,L/2-12,4,0,hh,'#5a625b');
+    if(hh>2)rbox(m[0],m[1],a,L/2-12,4.4,hh*.5,Math.min(1.8,hh*.18),'#e6b53c',{t:'#e6b53c'});
+    rbox(m[0],m[1],a,L/2-14,2,hh,.01+Math.min(1.8,hh*.18),tc,{t:tc});}
+  rbox(near[0],near[1],a,10,12,0,16,'#7a7f78');
+};
+gate3Sprite=function(dx,dy,team,st){
+  st=st|0;const k=dx+','+dy+'|'+team+'|'+G.season+'|'+st;let s=G3C.get(k);if(s)return s;
+  const c=document.createElement('canvas');c.width=c.height=Math.ceil((96+G3M*2)*CS);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,G3M*CS,G3M*CS);NOLOD=true;GOP=st/GOP_N;
+  try{gate3Model(Math.atan2(dy,dx),TC(team),Math.hypot(dx,dy)*96)}catch(e){console.warn('gate3',e)}finally{ctx=old;NOLOD=ol;GOP=0}
+  s={c};G3C.set(k,s);return s;
+};
+/* une unité terrestre de l'équipe à moins de ~2 cases du portail : on ouvre */
+function gateWant(b){
+  if(b.prog<1||b.dead)return 0;
+  for(const u of G.units){
+    if(u.dead||u.team!==b.team||flying(u)||u.parked)continue;
+    const dx=u.x-b.x,dy=u.y-b.y;if(dx*dx+dy*dy<GOP_R*GOP_R)return 1;
+  }
+  return 0;
+}
+drawGate3=function(b,alpha){
+  let st=0;
+  if(alpha==null&&b.id!=null){
+    const now=G.t,dt=Math.min(.2,Math.max(0,now-(b.opT==null?now:b.opT)));b.opT=now;
+    if(b.opC==null||now-(b.opC||0)>.15){b.opW=gateWant(b);b.opC=now}
+    b.op=b.op||0;const tg=b.opW?1:0,sp=dt/GOP_T;
+    b.op=tg>b.op?Math.min(1,b.op+sp):Math.max(0,b.op-sp);
+    const e=b.op<.5?2*b.op*b.op:1-2*(1-b.op)**2;st=Math.round(e*GOP_N);
+  }
+  const S=gate3Sprite(b.gd[0],b.gd[1],b.team,st);
+  ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;else if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  if(b.prog<1&&alpha==null){const x=b.tx*TS,y=b.ty*TS;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
+};
+window.__v139={gateWant,gate3Sprite:(...a)=>gate3Sprite(...a)};
+/* ---------- tourelle / bunker posés sur un mur : surélevés à la hauteur du mur, sur un socle de sacs ---------- */
+const ONW_H=8.4;
+{const db=drawBld;drawBld=function(b){
+  if(!b||!b.onw||b.dead||b.city)return db.apply(this,arguments);
+  const w=b.w*TS,h=b.h*TS,cx=b.tx*TS+w/2,cy=b.ty*TS+h/2,bags=['#b9a77c','#a99a72','#c2b088'];
+  ctx.save();if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
+  ctx.fillStyle='rgba(12,18,32,.28)';ctx.fillRect(b.tx*TS+4,b.ty*TS+4,w,h);
+  for(let l=0;l<3;l++)rbox(cx,cy,0,w-2,h-2,l*2.8,2.8,bags[l],{t:WIN()?'#e6ebf0':sh(bags[l],1.12)});
+  ctx.restore();
+  ctx.save();ctx.translate(-ONW_H*KX,-ONW_H*KY);
+  try{return db.apply(this,arguments)}finally{ctx.restore()}
+}}
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
