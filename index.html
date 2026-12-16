@@ -1826,7 +1826,7 @@ function updMines(){
     for(const e of G.units.slice()){
       if(!foe(e.team,m.team)||e.type==='drone')continue;
       const d=dist(e.x,e.y,m.x,m.y);
-      if(d<60){e.hp-=170*(1-d/90);if(e.hp<=0)kill(e)}
+      if(d<MINE_R){e.hp-=MINE_DMG*(1-d/(MINE_R*1.5));if(e.hp<=0)kill(e)}
     }
   }
 }
@@ -2033,10 +2033,12 @@ function parkJet(u,h){
 }
 function fireMissile(u,tg){
   const J=UT.jet;
-  G.bul.push({x:u.x+Math.cos(u.a)*8,y:u.y+Math.sin(u.a)*8,tg,src:u,dmg:J.dmg*(tg.k==='b'?1.1:1),sp:440,kind:'missile',lx:tg.x,ly:tg.y,vx:0,vy:0});
+  G.bul.push({x:u.x+Math.cos(u.a)*8,y:u.y+Math.sin(u.a)*8,tg,src:u,dmg:J.dmg*(tg.k==='b'?JET_MULB:1),sp:JET_MSP,kind:'missile',lx:tg.x,ly:tg.y,vx:0,vy:0});
   G.fx.push({k:'fl',x:u.x,y:u.y,t:0,max:.12,r:20});
 }
 const FLT=120,RLD=180,PR=320;
+/* v166 : réglages de l'avion de chasse et du B2, partagés avec l'encyclopédie */
+const JET_CD=.42,JET_RNG=340,JET_MIN=50,JET_ANG=.35,JET_MSP=440,JET_MULB=1.1,B2_N=2,B2_DU=420,B2_DB=1500,B2_R=125;
 function updJet(u,dt){
   const J=UT.jet;
   if(u.parked){
@@ -2114,8 +2116,8 @@ function updJet(u,dt){
   u.x=clamp(u.x+Math.cos(u.a)*sp*dt,6,WW-6);u.y=clamp(u.y+Math.sin(u.a)*sp*dt,6,WH-6);
   if(tg&&u.cd<=0&&u.ammo>0){
     const d=dist(u.x,u.y,tg.x,tg.y);
-    if(d<340&&d>50&&Math.abs(wrapA(Math.atan2(tg.y-u.y,tg.x-u.x)-u.a))<.35){
-      fireMissile(u,tg);u.ammo--;u.cd=.42;
+    if(d<JET_RNG&&d>JET_MIN&&Math.abs(wrapA(Math.atan2(tg.y-u.y,tg.x-u.x)-u.a))<JET_ANG){
+      fireMissile(u,tg);u.ammo--;u.cd=JET_CD;
     }
   }
 }
@@ -2433,7 +2435,7 @@ function updMissiles(dt){
       if(flying(e))continue;
       const d=e.k==='b'?distTo({x:m.x1,y:m.y1},e):Math.max(0,dist(m.x1,m.y1,e.x,e.y)-e.r);
       if(d>R)continue;
-      const dmg=(e.k==='b'?(m.dB||1100*HPK):(m.dU||600))*(1-d/R*.65);e.hp-=dmg;if(e.k==='b'&&e.cargo)bunkerHurt(e,dmg*.5);if(e.hp<=0)kill(e);
+      const dmg=(e.k==='b'?(m.dB||BM_DB*HPK):(m.dU||BM_DU))*(1-d/R*.65);e.hp-=dmg;if(e.k==='b'&&e.cargo)bunkerHurt(e,dmg*.5);if(e.hp<=0)kill(e);
     }
     if(big){
       const tx0=Math.floor((m.x1-R*.7)/TS),tx1=Math.floor((m.x1+R*.7)/TS),ty0=Math.floor((m.y1-R*.7)/TS),ty1=Math.floor((m.y1+R*.7)/TS);
@@ -2465,7 +2467,7 @@ function updArty(u,dt){
   const D=UT[u.type],ic=u.type==='icbm';
   u.rl=Math.max(0,(u.rl||0)-dt);if(u.er==null)u.er=0;
   if(!ic)mlrsAim(u,dt);
-  if(u.sv>0&&(ic||u.ready)){u.svt-=dt;if(u.svt<=0){u.svt=.32;u.sv--;mlrsFire(u)}}
+  if(u.sv>0&&(ic||u.ready)){u.svt-=dt;if(u.svt<=0){u.svt=RK_CD;u.sv--;mlrsFire(u)}}
   const lower=()=>{u.er=Math.max(0,u.er-dt/4)};
   let o=u.order;
   if(o&&(o.t==='move'||o.t==='amove'||o.t==='fmove')){
@@ -2494,7 +2496,7 @@ function updArty(u,dt){
   if(ic){u.a+=clamp(wrapA(Math.atan2(ty-u.y,tx-u.x)-u.a),-1.4*dt,1.4*dt);u.ta=u.a}
   if(u.rl>0){if(ic&&u.er>0)lower();return}
   if(ic){
-    if(u.er<1){u.er=Math.min(1,u.er+dt/5);return}
+    if(u.er<1){u.er=Math.min(1,u.er+dt/ICBM_UP);return}
     launchRk(u,tx,ty,'icbm');u.rl=D.rl;
     if(u.team===0)msg('Missile balistique lancé');else if(G.blds.some(b=>b.team===0&&dist(b.x,b.y,tx,ty)<400))msg('Alerte : missile balistique ennemi en approche !');
   }else{u.sv=12;u.svt=0;u.sx=tx;u.sy=ty;u.rl=D.rl}
@@ -3308,6 +3310,8 @@ const isDrn=t=>t==='drone'||t==='fpv'||t==='idrone';
 const isKam=t=>t==='drone'||t==='fpv';
 const STEALTH_R=180,LASER_PW=60,BOMB_RL=150,KOD_CD=20;
 const NOINT=['mlrs','shell','bomb','nbomb'];
+/* v166 : réglages d'armes partagés avec l'encyclopédie (valeurs inchangées) */
+const IFV_DMG=120,IFV_CD=9,IFV_RNG=210,MINE_DMG=170,MINE_R=60,KOD_W=2600,KOD_T=900,KOD_BK=1800,KOD_B=450,KOD_U=90,LASER_DMG=60,LASER_CD=.25,RK_CD=.32,RK_SP=62,ICBM_UP=5,CAE_UP=2.5,IDR_TB=1.3,IDR_AIR=.8,VAN_DU=2600,VAN_DB=6500,BM_DU=600,BM_DB=1100;
 /* ---------- vision d'une équipe (grille grossière, recalculée chaque seconde) ---------- */
 const AVC=128,AVW=Math.ceil(MW*TS/AVC);
 function teamSees(tm,x,y){
@@ -3367,7 +3371,7 @@ function updCaesar(u,dt){
   }
   u.path=null;
   const da=wrapA(Math.atan2(ty-u.y,tx-u.x)-u.ga);u.ga+=clamp(da,-1.2*dt,1.2*dt);
-  if(u.dep<1){u.dep=Math.min(1,u.dep+dt/2.5);return}
+  if(u.dep<1){u.dep=Math.min(1,u.dep+dt/CAE_UP);return}
   if(u.rl>0||Math.abs(da)>.15)return;
   const sp=d/D.rng*55;
   launchRk(u,tx+rnd(-sp,sp),ty+rnd(-sp,sp),'shell');u.rl=D.cd;u.fl=G.t;
@@ -3377,7 +3381,7 @@ function updCaesar(u,dt){
 function updLaser(u,dt){
   if(u.order&&u.order.t==='atk')u.order=null;
   simpleMove(u,dt);
-  u.lc=(u.lc||0)-dt;if(u.lc>0)return;u.lc=.25;
+  u.lc=(u.lc||0)-dt;if(u.lc>0)return;u.lc=LASER_CD;
   const pw=G.pw[u.team];u.off=!!(pw&&pw.c>pw.p);if(u.off)return;
   const R=UT.laser.rng;
   let best=null,bd=1e9;
@@ -3389,7 +3393,7 @@ function updLaser(u,dt){
     const s=d-(dr?200:0);if(s<bd){bd=s;best=e}
   }
   if(best){
-    best.hp-=isDrn(best.type)?60:28;best.lastHit={src:u,t:G.t};u.lz={x:best.x,y:best.y,t:G.t};u.a=Math.atan2(best.y-u.y,best.x-u.x);
+    best.hp-=isDrn(best.type)?LASER_DMG:28;best.lastHit={src:u,t:G.t};u.lz={x:best.x,y:best.y,t:G.t};u.a=Math.atan2(best.y-u.y,best.x-u.x);
     if(best.hp<=0)kill(best);
   }
 }
@@ -3423,7 +3427,7 @@ function updIDrone(u,dt){
   const dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy)||.01,st=D.sp*(tg||o?1:.35)*dt;
   u.a=Math.atan2(dy,dx);
   if(tg&&d<12){
-    tg.hp-=D.dmg*(isDrn(tg.type)?1:tg.type==='tb2'?1.3:.8);tg.lastHit={src:u,t:G.t};
+    tg.hp-=D.dmg*(isDrn(tg.type)?1:tg.type==='tb2'?IDR_TB:IDR_AIR);tg.lastHit={src:u,t:G.t};
     boom(u.x,u.y,.3);if(tg.hp<=0)kill(tg);u.quiet=1;kill(u);return;
   }
   if(!tg&&o&&d<=st+4){u.x=tx;u.y=ty;u.order=null;u.hx=tx;u.hy=ty;return}
@@ -3481,18 +3485,18 @@ function updCharges(dt){
       if(!foe(b.team,c.team)||b.dead)continue;
       let hit=false;for(let k=0;k<=10&&!hit;k++)if(distTo({x:c.x0+(c.x1-c.x0)*k/10,y:c.y0+(c.y1-c.y0)*k/10},b)<26)hit=true;
       if(!hit)continue;
-      b.hp-=b.type==='wall'||b.type==='gate'?2600:b.type==='turret'?900:b.type==='bunker'?1800:450;if(b.cargo)bunkerHurt(b,300);
+      b.hp-=b.type==='wall'||b.type==='gate'?KOD_W:b.type==='turret'?KOD_T:b.type==='bunker'?KOD_BK:KOD_B;if(b.cargo)bunkerHurt(b,300);
       if(b.hp<=0)kill(b);
     }
-    for(const e of G.units.slice())if(foe(e.team,c.team)&&!flying(e)&&!isDrn(e.type)&&segDist(c,e.x,e.y)<40){e.hp-=90;if(e.hp<=0)kill(e)}
+    for(const e of G.units.slice())if(foe(e.team,c.team)&&!flying(e)&&!isDrn(e.type)&&segDist(c,e.x,e.y)<40){e.hp-=KOD_U;if(e.hp<=0)kill(e)}
   }
 }
 /* ---------- VCI : missile antichar en plus du canon ---------- */
 function ifvTick(u,dt){
   u.atm=(u.atm||0)-dt;if(u.atm>0)return;
   const o=u.order,tg=o&&o.t==='atk'?o.tg:o&&o.t==='amove'?o.eng:null;
-  if(!alive(tg)||tg.k!=='u'||!isVeh(tg.type)||dist(u.x,u.y,tg.x,tg.y)>210)return;
-  fire(u,tg,{dmg:120,mulV:1,mulB:.5,mulI:.3},'jav');u.atm=9;
+  if(!alive(tg)||tg.k!=='u'||!isVeh(tg.type)||dist(u.x,u.y,tg.x,tg.y)>IFV_RNG)return;
+  fire(u,tg,{dmg:IFV_DMG,mulV:1,mulB:.5,mulI:.3},'jav');u.atm=IFV_CD;
 }
 /* ---------- robot terrestre : pose ses 2 mines ---------- */
 function ugvMine(u){
@@ -5465,7 +5469,7 @@ function showOverlay(kind){
    <div><b>Patrouille</b> (avions, hélicos) : aller-retour vers le point choisi en attaquant tout ce qui croise la route. <b>Drones</b> en mode Attaque : ils foncent vers le point et plongent sur les ennemis croisés.</div>
    <div><b>Services secrets</b> : 4 maximum, donc 4 satellites au plus. Au niveau 7, le service secret propose la connexion satellite globale ($100 000) : toute la carte devient visible (sauf hors tension) et les anciens satellites sont désorbités.</div>
    <div><b>Énergie</b> (jauge ⚡ sous les crédits) : chaque bâtiment consomme du courant, d'autant plus qu'il est important. Construisez des centrales électriques (ou nucléaires). En cas de déficit, la minicarte et les satellites sont coupés. <b>Niveau 5</b> : hélicoptère de combat et Chinook (10 fantassins + 1 véhicule suspendu à ses câbles ; il se pose pour embarquer et débarquer) à l'aéroport. <b>Niveau 6</b> : véhicule essaim de drones (usine d'armement). Avant de le produire, choisissez sa dotation avec le bouton « Essaim : kamikazes / intercepteurs » (les intercepteurs ne visent que drones et appareils ennemis). <b>Niveau 7</b> : camouflage de l'essaim en camion civil (fourgon, plateau, benne, porte-conteneur ou plateau à ridelles, au hasard) au service secret ; à l'attaque, le toit s'ouvre et les drones s'envolent. Touchez un transport avec des unités sélectionnées pour les faire embarquer.</div>
-   <div><b>Unités modernes</b> : <b>usine</b> : robot terrestre (niv. 3, 2 mines), VCI blindé (niv. 3, 6 fantassins ou drones, ou 1 groupe de commandos, missile antichar ; remplace le transport), char du génie (niv. 3, déminage, charge linéaire contre murs et portails). <b>Usine d'armement</b> : drone intercepteur (niv. 3, chasse les drones), drone FPV à fibre (niv. 5, insensible aux brouilleurs, câble de 1,5 km). <b>Aéroport</b> : drone TB2 (niv. 4, grande vision, missiles légers, patrouille), bombardier furtif (niv. 7, indétectable tant qu'il ne largue pas ses bombes, puis visible 4 s ; 4 bombes, réarmement 2 min 30). <b>Usine lourde</b> : canon CAESAR (niv. 5, portée 1 km, tire sur ce que vous voyez, se déploie avant de tirer), laser antidrone (niv. 7, ne détruit que les drones : ni avions, hélicoptères ou TB2, ni roquettes ou obus, consomme 60 ⚡). Le brouilleur anti-drone (bâtiment) abat les drones kamikazes sans fil et les TB2 ennemis dans un rayon de ${Math.round(APD_R/TS)} cases (les drones à fibre y sont insensibles) et réduit les dégâts des drones sur vos véhicules à 35 %. <b>Niveau 6</b> : amélioration « Charge C4 » (usine d'armement ou caserne, $${money(C4_COST)}) : drones FPV sans fil et fibre +100 % de dégâts. <b>Centrale nucléaire</b> : 1 200 ⚡ (10× une centrale) ; détruite par l'ennemi, elle explose et ravage tout dans un grand rayon (pas si vous la démolissez). <b>Bunkers</b> : 3 920 PV. <b>Caserne (niv. 5)</b> : commandos (groupe de 5 soldats, furtifs tant qu'ils ne tirent pas, comptent pour 5 places ; 1 groupe par VCI, 2 par Chinook ; touchez un bâtiment ennemi occupé pour un assaut à l'intérieur, ou déposez-les en corde depuis un Chinook) et opérateur FPV (lance ses propres drones à fibre, 2 en réserve, 1 nouveau toutes les 30 s, câble relié à l'opérateur). <b>Service secret</b> : hacker (touchez un bâtiment ennemi et restez à côté : il passe sous votre contrôle ; durée selon son coût). <b>Bombardier</b> : touchez le sol pour le déplacer, une cible ennemie pour la bombarder. <b>Défaite</b> : un camp, vous ou une IA, qui n'a plus de centre de commandement ni de moissonneuse est éliminé. <b>Production</b> : appui long 3 s sur une unité = le maximum possible selon vos crédits et les files des bâtiments sélectionnés.</div>
+   <div><b>Unités modernes</b> : <b>usine</b> : robot terrestre (niv. 3, 2 mines), VCI blindé (niv. 3, 6 fantassins ou drones, ou 1 groupe de commandos, missile antichar ; remplace le transport), char du génie (niv. 3, déminage, charge linéaire contre murs et portails). <b>Usine d'armement</b> : drone intercepteur (niv. 3, chasse les drones), drone FPV à fibre (niv. 5, insensible aux brouilleurs, câble de 1,5 km). <b>Aéroport</b> : drone TB2 (niv. 4, grande vision, missiles légers, patrouille), bombardier furtif (niv. 7, indétectable tant qu'il ne largue pas ses bombes, puis visible 4 s ; 2 bombes, réarmement 2 min 30). <b>Usine lourde</b> : canon CAESAR (niv. 5, portée 1 km, tire sur ce que vous voyez, se déploie avant de tirer), laser antidrone (niv. 7, ne détruit que les drones : ni avions, hélicoptères ou TB2, ni roquettes ou obus, consomme 60 ⚡). Le brouilleur anti-drone (bâtiment) abat les drones kamikazes sans fil et les TB2 ennemis dans un rayon de ${Math.round(APD_R/TS)} cases (les drones à fibre y sont insensibles) et réduit les dégâts des drones sur vos véhicules à 35 %. <b>Niveau 6</b> : amélioration « Charge C4 » (usine d'armement ou caserne, $${money(C4_COST)}) : drones FPV sans fil et fibre +100 % de dégâts. <b>Centrale nucléaire</b> : 1 200 ⚡ (10× une centrale) ; détruite par l'ennemi, elle explose et ravage tout dans un grand rayon (pas si vous la démolissez). <b>Bunkers</b> : 3 920 PV. <b>Caserne (niv. 5)</b> : commandos (groupe de 5 soldats, furtifs tant qu'ils ne tirent pas, comptent pour 5 places ; 1 groupe par VCI, 2 par Chinook ; touchez un bâtiment ennemi occupé pour un assaut à l'intérieur, ou déposez-les en corde depuis un Chinook) et opérateur FPV (lance ses propres drones à fibre, 2 en réserve, 1 nouveau toutes les 30 s, câble relié à l'opérateur). <b>Service secret</b> : hacker (touchez un bâtiment ennemi et restez à côté : il passe sous votre contrôle ; durée selon son coût). <b>Bombardier</b> : touchez le sol pour le déplacer, une cible ennemie pour la bombarder. <b>Défaite</b> : un camp, vous ou une IA, qui n'a plus de centre de commandement ni de moissonneuse est éliminé. <b>Production</b> : appui long 3 s sur une unité = le maximum possible selon vos crédits et les files des bâtiments sélectionnés.</div>
    <div><b>Construction</b> : chaque bâtiment posé devient un chantier. Un bulldozer ne construit que sur ordre (sélectionnez-le puis touchez le chantier), ou de lui-même s'il est à 5 cases ou moins d'un chantier. Plusieurs bulldozers construisent plus vite. Le bulldozer se produit au PC dès le niveau 1 ; la partie commence avec le PC, 2 moissonneuses et 1 bulldozer, sans armée. <b>Portail</b> : se pose sur un segment de mur terminé et en suit l'orientation.</div><div><b>Plutonium</b> (gisements verts, rares) : seules les moissonneuses le récoltent (pas les mines). Une bombe nucléaire en demande 2 chargements (1 000) ; la recharge du lanceur attend tant qu'il en manque.</div><div><b>Ressources</b> : l'argent et le cobalt rapportent plus que l'or. Le pétrole et le gaz se trouvent en quelques grands gisements de 5 à 7 puits ; ils ne produisent que si le puits est relié à une raffinerie par une conduite (bulldozer). <b>Réparation</b> : les avions et bombardiers garés à l'aéroport sont réparés ; le bouton Réparation y envoie aussi hélicoptères et drones TB2. <b>Essaims</b> : touchez une usine d'armement (ou bouton Recharger) pour remplir l'essaim, au prix de 120 $ par drone manquant.</div>
    <div><b>Carte</b> : <b>Grande</b> (314 × 314 cases, cinq armées) ou <b>Petite</b> (222 × 222 cases, deux fois moins de surface) : un contre un face à l'armée rouge, avec une ville au centre. Le duel en ligne utilise la carte choisie par l'hôte.</div>
    <div><b>Souris</b> : clic gauche = sélectionner (glisser = cadre), clic droit = déplacer, attaquer, récolter.</div>
@@ -9757,7 +9761,7 @@ function gnlBlast(b){
 /* v65 : B2 — deux bombes lourdes par trajet */
 bombDrop=function(u,x,y){
   u.dropped=1;u.rev=G.t+BOMB_REV;
-  for(let i=0;i<2;i++)G.ms.push({x0:u.x,y0:u.y,x1:x+rnd(-30,30),y1:y+rnd(-30,30),t:0,dur:.75+i*.18,team:u.team,lt:0,kind:'bomb',R:125,dU:420,dB:1500,h:30,hit:0,inc:0,hv:1});
+  for(let i=0;i<B2_N;i++)G.ms.push({x0:u.x,y0:u.y,x1:x+rnd(-30,30),y1:y+rnd(-30,30),t:0,dur:.75+i*.18,team:u.team,lt:0,kind:'bomb',R:B2_R,dU:B2_DU,dB:B2_DB,h:30,hit:0,inc:0,hv:1});
   if(u.team===0)msg('2 bombes lourdes larguées : retour à la base');
   else if(G.blds.some(b=>b.team===0&&dist(b.x,b.y,x,y)<500))msg('Alerte : bombardement ennemi !');
 };
@@ -11441,7 +11445,7 @@ function mlrsFire(u){
   const idx=RK.N-1-u.sv,g=rkGeo(u,u.mel||1),tb=rkTube(Math.max(0,idx)),k=USC(u);
   const o=g.C(RK.L+.5,tb.t,tb.r);
   const ox=u.x+o[0]*k,oy=u.y+o[1]*k,oz=o[2]*k;
-  const tx=u.sx+rnd(-62,62),ty=u.sy+rnd(-62,62),H=HEAVY.mlrs,dd=dist(ox,oy,tx,ty);
+  const tx=u.sx+rnd(-RK_SP,RK_SP),ty=u.sy+rnd(-RK_SP,RK_SP),H=HEAVY.mlrs,dd=dist(ox,oy,tx,ty);
   G.ms.push({x0:ox,y0:oy,z0:oz,x1:tx,y1:ty,t:0,dur:clamp(dd/H.sp,1.3,3.8),team:u.team,lt:0,kind:'mlrs',R:H.R,dU:H.dU,dB:H.dB,h:H.h,hit:0,inc:0});
   u.lrk=G.t;u.lri=idx;
   G.fx.push({k:'fl',x:ox,y:oy-oz,t:0,max:.14,r:14});
@@ -11607,7 +11611,7 @@ const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of buil
 
    <div><b>Power</b> (⚡ gauge under the credits): every building draws power, more the more important it is. Build power plants (or nuclear plants). In a deficit, the minimap and satellites are cut. <b>Level 5</b>: combat helicopter and Chinook (10 infantry + 1 vehicle slung on its cables; it lands to load and unload) at the airport. <b>Level 6</b>: drone swarm vehicle (armaments factory). Before producing it, choose its payload with the “Swarm: kamikazes / interceptors” button (interceptors only target enemy drones and aircraft). <b>Level 7</b>: disguising the swarm as a civilian truck (van, flatbed, dump truck, container carrier or stake truck, at random) at the secret service; on attack, the roof opens and the drones fly out. Tap a transport with units selected to make them board.</div>
 
-   <div><b>Modern units</b>: <b>factory</b>: ground robot (lvl 3, 2 mines), armored IFV (lvl 3, 6 infantry or drones, or 1 commando group, anti-tank missile; replaces the transport), engineer tank (lvl 3, demining, linear charge against walls and gates). <b>Armaments factory</b>: interceptor drone (lvl 3, hunts drones), fiber FPV drone (lvl 5, immune to jammers, 1.5 km cable). <b>Airport</b>: TB2 drone (lvl 4, wide vision, light missiles, patrol), stealth bomber (lvl 7, undetectable until it drops its bombs, then visible for 4 s; 4 bombs, 2 min 30 rearm). <b>Heavy factory</b>: CAESAR gun (lvl 5, range 1 km, fires at what you see, deploys before firing), anti-drone laser (lvl 7, only destroys drones: no planes, helicopters or TB2s, no rockets or shells, uses 60 ⚡). The anti-drone jammer (building) shoots down wireless kamikaze drones and enemy TB2s within a radius of ${Math.round(APD_R/TS)} tiles (fiber drones are immune) and reduces drone damage to your vehicles to 35%. <b>Level 6</b>: “C4 charge” upgrade (armaments factory or barracks, $${money(C4_COST)}): wireless and fiber FPV drones +100% damage. <b>Nuclear plant</b>: 1,200 ⚡ (10× a power plant); if destroyed by the enemy, it explodes and devastates everything in a large radius (not if you demolish it). <b>Bunkers</b>: 3,920 HP. <b>Barracks (lvl 5)</b>: commandos (group of 5 soldiers, stealthy as long as they don't fire, count as 5 seats; 1 group per IFV, 2 per Chinook; tap an occupied enemy building to assault it from the inside, or drop them by rope from a Chinook) and FPV operator (launches its own fiber drones, 2 in reserve, 1 new one every 30 s, cable tied to the operator). <b>Secret service</b>: hacker (tap an enemy building and stay next to it: it comes under your control; duration depends on its cost). <b>Bomber</b>: tap the ground to move it, an enemy target to bomb it. <b>Defeat</b>: a side, you or an AI, with no command center and no harvester left is eliminated. <b>Production</b>: long-press 3 s on a unit = the maximum possible given your credits and the queues of the selected buildings.</div>
+   <div><b>Modern units</b>: <b>factory</b>: ground robot (lvl 3, 2 mines), armored IFV (lvl 3, 6 infantry or drones, or 1 commando group, anti-tank missile; replaces the transport), engineer tank (lvl 3, demining, linear charge against walls and gates). <b>Armaments factory</b>: interceptor drone (lvl 3, hunts drones), fiber FPV drone (lvl 5, immune to jammers, 1.5 km cable). <b>Airport</b>: TB2 drone (lvl 4, wide vision, light missiles, patrol), stealth bomber (lvl 7, undetectable until it drops its bombs, then visible for 4 s; 2 bombs, 2 min 30 rearm). <b>Heavy factory</b>: CAESAR gun (lvl 5, range 1 km, fires at what you see, deploys before firing), anti-drone laser (lvl 7, only destroys drones: no planes, helicopters or TB2s, no rockets or shells, uses 60 ⚡). The anti-drone jammer (building) shoots down wireless kamikaze drones and enemy TB2s within a radius of ${Math.round(APD_R/TS)} tiles (fiber drones are immune) and reduces drone damage to your vehicles to 35%. <b>Level 6</b>: “C4 charge” upgrade (armaments factory or barracks, $${money(C4_COST)}): wireless and fiber FPV drones +100% damage. <b>Nuclear plant</b>: 1,200 ⚡ (10× a power plant); if destroyed by the enemy, it explodes and devastates everything in a large radius (not if you demolish it). <b>Bunkers</b>: 3,920 HP. <b>Barracks (lvl 5)</b>: commandos (group of 5 soldiers, stealthy as long as they don't fire, count as 5 seats; 1 group per IFV, 2 per Chinook; tap an occupied enemy building to assault it from the inside, or drop them by rope from a Chinook) and FPV operator (launches its own fiber drones, 2 in reserve, 1 new one every 30 s, cable tied to the operator). <b>Secret service</b>: hacker (tap an enemy building and stay next to it: it comes under your control; duration depends on its cost). <b>Bomber</b>: tap the ground to move it, an enemy target to bomb it. <b>Defeat</b>: a side, you or an AI, with no command center and no harvester left is eliminated. <b>Production</b>: long-press 3 s on a unit = the maximum possible given your credits and the queues of the selected buildings.</div>
 
    <div><b>Resources</b>: money and cobalt pay more than gold. Oil and gas are found in a few big fields of 5 to 7 wells; they only produce if the well is connected to a refinery by a pipeline (bulldozer). <b>Repair</b>: planes and bombers parked at the airport are repaired; the Repair button also sends helicopters and TB2 drones there. <b>Swarms</b>: tap an armaments factory (or the Refill button) to fill the swarm, at $120 per missing drone.</div>
 
@@ -12254,7 +12258,7 @@ function uThumb(t){
   const q=thumbK(),k=t+'|'+(G?G.season:'')+'|'+q;if(UTH[k])return UTH[k];
   const S=Math.max(2.6,Math.min(9.4,86*q*1.3/30)),N=Math.ceil(76*S);
   const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),d=UT[t]||{};
-  const u={id:-7,k:'u',type:t,team:0,x:0,y:0,a:.55,ta:.55,r:d.r||10,hp:d.hp||100,mhp:d.hp||100,cargo:[],order:null,path:null,mv:0,parked:true,alt:0,fl:0,ammo:2,cd:0};
+  const u={id:1007,k:'u',type:t,team:0,x:0,y:0,a:.55,ta:.55,r:d.r||10,hp:d.hp||100,mhp:d.hp||100,cargo:[],order:null,path:null,mv:0,parked:true,alt:0,fl:0,ammo:2,cd:0};
   const old=ctx,ol=NOLOD;
   try{ctx=g;NOLOD=true;g.setTransform(S,0,0,S,N/2,N*.555);drawUnit(u)}catch(e){}finally{ctx=old;NOLOD=ol;g.setTransform(1,0,0,1,0,0)}
   return UTH[k]=thumbCrop(c,Math.max(2,Math.round(S/2)));
@@ -13839,7 +13843,7 @@ function vanBoom(u){
     if(e.k==='u'&&flying(e))continue;
     const d=e.k==='b'?distTo({x,y},e):Math.max(0,dist(x,y,e.x,e.y)-e.r);
     if(d>R)continue;
-    const dmg=(e.k==='b'?6500*HPK:2600)*(1-d/R*.65);e.hp-=dmg;if(e.k==='b'&&e.cargo)bunkerHurt(e,dmg*.5);if(e.hp<=0)kill(e);
+    const dmg=(e.k==='b'?VAN_DB*HPK:VAN_DU)*(1-d/R*.65);e.hp-=dmg;if(e.k==='b'&&e.cargo)bunkerHurt(e,dmg*.5);if(e.hp<=0)kill(e);
   }
   const tx0=Math.floor((x-R*.7)/TS),tx1=Math.floor((x+R*.7)/TS),ty0=Math.floor((y-R*.7)/TS),ty1=Math.floor((y+R*.7)/TS);
   for(let j=ty0;j<=ty1;j++)for(let i=tx0;i<=tx1;i++)if(i>0&&j>0&&i<MW-1&&j<MH-1&&(G.blk[j*MW+i]===5||(G.blk[j*MW+i]===1&&!(G.plat&&G.plat[j*MW+i])))&&dist((i+.5)*TS,(j+.5)*TS,x,y)<R*.7)G.blk[j*MW+i]=0;
@@ -16039,6 +16043,902 @@ function defCapWhy(t,team){const c=DEF_CAP[t];if(!c)return '';
 
 /* ===================== v164b : drones kamikazes — bâtiments ×0,3 (au lieu de ×0,8) ; infanterie et véhicules inchangés ===================== */
 const DRONE_INF=1,DRONE_INF_AREA=1,DRONE_BLD=.3;
+/* ===================== v166 : encyclopédie interactive de toutes les unités ===================== */
+/* Tous les chiffres viennent de UT, BT et des constantes du jeu. Les textes sont dans ENC_U (un objet par unité, [FR,EN]).
+   Les animations et les duels ont leur propre état et leur propre canvas : ils ne modifient jamais G. */
+const ENC={on:false,view:'list',unit:'tank',ak:'tank',nA:1,nD:1,tk:'u',tt:'tank',c4:0,cmp:['tank','htank','ifv'],raf:0,run:null,flt:'all',srt:'lv'};
+{
+const EN=()=>window.__L&&window.__L.lang==='en',T=(f,e)=>EN()?e:f,TP=a=>a?T(a[0],a[1]):'';
+const nf=(v,d=0)=>{const s=(Math.round(v*10**d)/10**d).toLocaleString(EN()?'en-US':'fr-FR',{maximumFractionDigits:d});return s.replace(/ /g,' ')};
+const cs=px=>nf(px/TS,1),sec=s=>s>=59.95?Math.floor(Math.round(s)/60)+' min'+(Math.round(s)%60?' '+String(Math.round(s)%60).padStart(2,'0'):''):nf(s,s<10?1:0)+' s';
+const usd=v=>EN()?'$'+nf(v):nf(v)+' $';
+const D_=(k,t)=>(k==='b'?BT:UT)[t],NM=(k,t)=>D_(k,t).n;
+/* ---------- règles de tir : les vraies fonctions du jeu, sur des entités fictives ---------- */
+function foeTeam(){for(let t=1;t<5;t++)if(foe(0,t))return t;return 1}
+const fake=(k,t,team)=>{const d=D_(k,t);return {k,type:t,team,x:0,y:0,tx:0,ty:0,w:d.w||1,h:d.h||1,hp:d.hp,mhp:d.hp,r:d.r||10,prog:1,parked:false,cargo:[],a:0,ta:0,order:null,path:null,mv:0,ak:1}};
+const flies=(k,t)=>k==='u'&&flying(fake('u',t,1));
+/* comportement au combat de chaque type (les autres unités ne combattent pas) */
+const BEH=t=>t==='jet'?'jet':t==='bomber'?'bomb':t==='heli'||t==='tb2'?'air':t==='drone'||t==='fpv'?'kam':t==='idrone'?'icpt':t==='mlrs'?'mlrs':t==='caesar'?'caesar':t==='icbm'?'icbm':
+  t==='laser'?'laser':t==='jammer'?'jam':t==='kodiak'?'kod':t==='swarm'?'swarm':t==='fpvop'?'op':UT[t]&&UT[t].dmg>0&&UT[t].rng?'gun':null;
+const BBEH=t=>t==='ciws'?'ciws':t==='apdlab'?'apd':BT[t]&&BT[t].dmg>0&&BT[t].rng?'tur':null;
+const hides=t=>t==='seal'||t==='bomber';
+const RM={};
+/* le type at peut-il toucher le type dt (sans tenir compte de la furtivité) ? */
+function canT(ak,at,dk,dt){
+  const key=ak+at+dk+dt;if(RM.t!==G){for(const k in RM)delete RM[k];RM.t=G}if(RM[key]!==undefined)return RM[key];
+  const F=foeTeam(),b=ak==='b'?BBEH(at):BEH(at),dr=dk==='u'&&isDrn(dt),fl=flies(dk,dt);let r;
+  if(!b)r=false;
+  else if(b==='icpt')r=dr||fl;
+  else if(b==='kam'||b==='swarm'||b==='op')r=!dr&&!fl;
+  else if(b==='jam')r=dk==='u'&&(dt==='drone'||dt==='idrone');
+  else if(b==='apd')r=dk==='u'&&(dt==='drone'||dt==='tb2');
+  else if(b==='bomb')r=!fl;
+  else{const e=fake(dk,dt,F);e.rev=1e15;r=canHit(fake(ak,at,0),e)}
+  return RM[key]=!!r;
+}
+/* attaque possible en duel : une unité furtive qui ne peut pas riposter ne se montre jamais */
+const canDuel=(at,dk,dt)=>canT('u',at,dk,dt)&&!(dk==='u'&&hides(dt)&&(dt==='bomber'||!canT('u',dt,'u',at)));
+function mulOf(s,k,t){return k==='b'?(s.mulB??1):(isInf(t)||t==='drone'?(s.mulI??1):(flies('u',t)?(s.mulJ??1):(s.mulV??1)))}
+/* dégâts d'un coup de at sur dt (null : arme de zone ou effet spécial) */
+function hitDmg(ak,at,dk,dt,c4){
+  const D=D_(ak,at),b=ak==='b'?BBEH(at):BEH(at);
+  if(b==='jet')return D.dmg*(dk==='b'?JET_MULB:1);
+  if(b==='kam')return D.dmg*(dk==='b'?DRONE_BLD:isInf(dt)?DRONE_INF:1)*(c4?2:1);
+  if(b==='icpt')return D.dmg*(isDrn(dt)?1:dt==='tb2'?IDR_TB:IDR_AIR);
+  if(b==='laser')return LASER_DMG;
+  if(b==='gun'||b==='air'||b==='tur'||b==='ciws')return D.dmg*mulOf(D,dk,dt);
+  return null;
+}
+const isCons=t=>['kam','icpt'].includes(BEH(t));
+/* toutes les cibles qui existent vraiment dans la partie */
+function targets(){
+  const u=new Set(),b=['hq','bunker','wall'];
+  for(const k in BT)for(const t of BT[k].makes||[])if(UT[t]&&!UT[t].item&&UT[t].sp&&(UT[t].lv||1)<=8)u.add(t);
+  for(const l in LVB)for(const t of LVB[l])if(BT[t]&&!b.includes(t))b.push(t);
+  const L=[...u].map(t=>['u',t]).concat(b.filter(t=>BT[t]).map(t=>['b',t]));
+  const g=([k,t])=>k==='u'&&(isDrn(t)||flies('u',t))?'air':k==='b'?(BBEH(t)||t==='bunker'||t==='wall'?'def':'bld'):isInf(t)?'inf':'veh';
+  const o={inf:[],veh:[],air:[],def:[],bld:[]};for(const x of L)o[g(x)].push(x);
+  for(const k in o)o[k].sort((p,q)=>(D_(...p).cost||0)-(D_(...q).cost||0));
+  return o;
+}
+/* ---------- simulation du duel : mêmes formules que le jeu (updUnit, updAir, updJet, updBomber, updDrone, updArty, updCaesar, updBld…) ---------- */
+const turnA=(u,key,ang,rate,dt)=>{const d=wrapA(ang-u[key]);u[key]+=clamp(d,-rate*dt,rate*dt);return Math.abs(d)};
+const jetAim=(u,tg)=>{const d=dist(u.x,u.y,tg.x,tg.y);return d<JET_RNG&&d>JET_MIN&&Math.abs(wrapA(Math.atan2(tg.y-u.y,tg.x-u.x)-u.a))<JET_ANG};
+function jetGo(u,tx,ty,sp,dt){u.a+=clamp(wrapA(Math.atan2(ty-u.y,tx-u.x)-u.a),-2.5*dt,2.5*dt);u.x+=Math.cos(u.a)*sp*dt;u.y+=Math.sin(u.a)*sp*dt}
+function mkSim(at,nA,dk,dtp,nD,o){
+  o=o||{};const c4=o.c4?2:1,F=foeTeam(),DA=UT[at],DD=D_(dk,dtp),ba=BEH(at),bd=dk==='b'?BBEH(dtp):BEH(dtp);
+  let sd=(o.seed||1)*7919+13;const rn=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^sd>>>15,1|sd);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296},rr=(a,b)=>a+rn()*(b-a);
+  const arm=canT(dk,dtp,'u',at),rngOf=(k,t)=>{const b=k==='b'?BBEH(t):BEH(t);return b==='jet'?JET_RNG:b==='jam'?JAM_R:b==='apd'?APD_R:b==='kam'||b==='icpt'||b==='bomb'?0:b==='swarm'?SW_FIRE:b==='kod'?170:D_(k,t).rng||0};
+  const rA=rngOf('u',at),rD=arm?rngOf(dk,dtp):0,hw=dk==='b'?DD.w*TS/2:0;
+  const ground=['gun','op'].includes(ba),far=ba==='icbm'?1300:['mlrs','caesar'].includes(ba)?Math.max(rA*.8,Math.min(rA*.97,rD+60)):ba==='swarm'?SW_FIRE*.95:Math.max(rA,rD)+(ba==='jet'?150:ground?90:ba==='kam'||ba==='icpt'||ba==='bomb'?260:90);
+  const X0=-(far+hw);
+  const S={t:0,A:[],D:[],B:[],M:[],C:[],X:[],Z:[],arm,X0,rA,rD,shots:0,hits:0,t0:null,tk:null,lost:0,lastPass:1,killPass:1,done:false,win:false,used:0,at,dk,dtp};
+  const add=(L,k,t,tm,x,y,side,ex)=>{const u={...fake(k,t,tm),id:1000+Math.floor(Math.abs(y))+S.A.length*7+S.D.length*13,x,y,hx:x,hy:y,side,cd:0,sc:.1,a:side?Math.PI:0,ta:side?Math.PI:0,rl:0,dep:0,er:0,bc:0,atm:0,...ex};u.ga=u.a;if(k==='b'){u.tx=x/TS-u.w/2;u.ty=y/TS-u.h/2}L.push(u);return u};
+  const spA=ba==='jet'||ba==='bomb'?44:isInf(at)?18:(DA.r||10)*2+8;
+  for(let i=0;i<nA;i++){const row=Math.floor(i/5),c=i%5,m=Math.min(5,nA-row*5);add(S.A,'u',at,0,X0-(ba==='jet'?(i%2)*18:row*spA*1.3),(ba==='jet'?i-(nA-1)/2:c-(m-1)/2)*spA,0,{ammo:at==='jet'?DA.missiles:0,fl:0,pass:1,st:at==='fpvop'?FPV_STOCK:0,ld:at==='swarm'?DA.cap:0,jst:'out'})}
+  const gap=dk==='b'?DD.h*TS+(dtp==='wall'?0:22):isInf(dtp)?22:Math.max(34,(DD.r||10)*2+10);
+  for(let i=0;i<nD;i++)add(S.D,dk,dtp,F,0,(i-(nD-1)/2)*gap,1,{heat:0,spin:0,oh:0,sc:.1+i*.05,st:0,ld:dtp==='swarm'?DD.cap:0,abm:ABM_N,ammo:4});
+  const live=L=>L.filter(e=>e.hp>0),opp=u=>u.side?S.A:S.D,hid=e=>hides(e.type)&&e.k==='u'&&!(e.rev>S.t);
+  const can=(u,e)=>e.hp>0&&!hid(e)&&canT(u.k,u.type,e.k,e.type);
+  const dT=(u,e)=>e.k==='b'?Math.hypot(Math.max(e.tx*TS-u.x,0,u.x-(e.tx+e.w)*TS),Math.max(e.ty*TS-u.y,0,u.y-(e.ty+e.h)*TS)):Math.max(0,dist(u.x,u.y,e.x,e.y)-e.r);
+  const near=(u,R,any)=>{let b=null,q=1e9;for(const e of opp(u)){if(e.hp<=0||!any&&!can(u,e))continue;const d=e.k==='b'?dT(u,e):dist(u.x,u.y,e.x,e.y);if(d<=R&&d<q){q=d;b=e}}return b};
+  const first=u=>{if(!u.side){S.shots++;if(S.t0==null)S.t0=S.t}else if(S.td0==null)S.td0=S.t};
+  const die=e=>{e.hp=0;S.X.push({x:e.x,y:e.y,t:S.t,r:e.k==='b'?64:isInf(e.type)?14:isDrn(e.type)?12:36});
+    if(e.side){if(!live(S.D).length&&!S.win){S.win=true;S.tk=S.t-(S.t0??S.t);S.used=S.shots;S.lostW=S.lost}}else if(!e.sub){S.lost++;if(S.tl==null)S.tl=S.t-(S.td0??S.t)}};
+  const hurt=(e,d,src,bul)=>{if(e.hp<=0)return;e.hp-=d;if(!src||!src.side)S.hits++;if(e.hp<=0)die(e);else if(bul&&src&&e.k==='u'&&!e.tg&&e.side&&UT[e.type].dmg>0&&!isDrn(e.type)&&e.type!=='jet'&&can(e,src)){e.tg=src;e.auto=1}};
+  const shot=(u,tg,dmg,sp,k)=>{first(u);u.lf=S.t;if(u.type==='seal')u.rev=S.t+SEAL_REV;S.B.push({x:u.x+Math.cos(u.k==='b'||!isTank(u.type)?u.a:u.ta)*11,y:u.y+Math.sin(u.k==='b'||!isTank(u.type)?u.a:u.ta)*11,tg,dmg,sp,k,src:u})};
+  const miss=(u,x,y,kind,H,dur)=>{first(u);S.M.push({x0:u.x,y0:u.y,x1:x,y1:y,t:0,dur,R:H.R,dU:H.dU,dB:H.dB,h:H.h||60,kind,src:u})};
+  const step2=(u,x,y,sp,dt)=>{const inf=isInf(u.type),d=dist(u.x,u.y,x,y);if(d<3)return true;const da=wrapA(Math.atan2(y-u.y,x-u.x)-u.a),tr=(inf?14:3.4)*dt;u.a+=clamp(da,-tr,tr);const mv=Math.min(d,sp*(!inf&&Math.abs(da)>1.1?.15:1)*dt);u.x+=Math.cos(u.a)*mv;u.y+=Math.sin(u.a)*mv;if(isTank(u.type))u.ta=u.a;u.mv=1;return false};
+  const aStep=(u,x,y,dt)=>{const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<6)return true;u.a+=clamp(wrapA(Math.atan2(dy,dx)-u.a),-3*dt,3*dt);const st=Math.min(d,UT[u.type].sp*Math.min(1,.3+d/90)*dt);u.x+=dx/d*st;u.y+=dy/d*st;return false};
+  const spawn=(u,t,tg,n,q0,tot)=>{const L=u.side?S.D:S.A;for(let i=0;i<n;i++){const d={...fake('u',t,u.team),id:2000+L.length,x:u.x+rr(-8,8),y:u.y+rr(-8,8),side:u.side,cd:0,sc:0,sub:1,tg,a:u.a,op:t==='fpv'?u:null};if(tot){const j=q0+i,an=j/tot*6.283+u.a;d.lt0=S.t+.25+j*.09;d.x=u.x+Math.cos(an)*4;d.y=u.y+Math.sin(an)*4;d.spx=Math.cos(an);d.spy=Math.sin(an)}L.push(d);S.subs=(S.subs||0)+1}};
+  const ACT={
+    gun(u,dt){const D=UT[u.type];u.mv=0;
+      if(u.type==='seal'&&u.cd>0)u.cd+=dt*(1-Math.max(0,Math.ceil(u.hp/(u.mhp/SEAL_N)-1e-6))/SEAL_N);
+      if(u.type==='ifv'){u.atm-=dt;const e=u.tg;if(u.atm<=0&&e&&e.hp>0&&e.k==='u'&&isVeh(e.type)&&dist(u.x,u.y,e.x,e.y)<=IFV_RNG){shot(u,e,IFV_DMG,SPD.jav,'jav');u.atm=IFV_CD}}
+      if(u.tg&&(u.tg.hp<=0||hid(u.tg)))u.tg=null;
+      if(!u.tg){if(!u.side){u.tg=near(u,1e9);if(!u.tg){const e=near(u,1e9,1);if(e)step2(u,e.x,e.y,D.sp,dt);return}}
+        else{if(u.back){if(step2(u,u.hx,u.hy,D.sp,dt))u.back=0;return}if(u.sc<=0){u.sc=.3;u.tg=near(u,D.rng+25);u.auto=1}if(!u.tg)return}}
+      const e=u.tg;
+      if(u.side){if(flies('u',e.type)&&dT(u,e)>D.rng*1.5){u.tg=null;return}if(dist(u.x,u.y,u.hx,u.hy)>230){u.tg=null;u.back=1;return}}
+      if(dT(u,e)>D.rng){step2(u,e.x,e.y,D.sp,dt);return}
+      const key=isTank(u.type)?'ta':'a',q=turnA(u,key,Math.atan2(e.y-u.y,e.x-u.x),isTank(u.type)?(u.type==='htank'?2.4:4):14,dt);
+      if(u.cd<=0&&q<.22){shot(u,e,D.dmg*mulOf(D,e.k,e.type),SPD[u.type]||680,u.type);u.cd=D.cd}},
+    op(u,dt){if(u.side)return ACT.gun(u,dt);u.st2=(u.st2||0)+dt;if(u.st<FPV_STOCK&&u.st2>=FPV_REG){u.st2=0;u.st++}
+      const e=near(u,1e9);if(e&&u.st>0&&dist(u.x,u.y,e.x,e.y)<UT.fpv.teth){const n=Math.ceil(e.hp/(hitDmg('u','fpv',e.k,e.type)*c4)-1e-9),on=S.A.filter(d=>d.sub&&d.hp>0&&d.tg===e).length;if(on<n){u.st--;if(u.st===FPV_STOCK-1)u.st2=0;spawn(u,'fpv',e,1)}}},
+    air(u,dt){const D=UT[u.type];
+      if(u.tg&&!can(u,u.tg))u.tg=null;
+      if(!u.tg){if(!u.side)u.tg=near(u,1e9);else{if(u.back){if(aStep(u,u.hx,u.hy,dt))u.back=0;return}
+        if(u.type==='tb2'){u.a+=.55*dt;u.x+=Math.cos(u.a)*D.sp*.5*dt;u.y+=Math.sin(u.a)*D.sp*.5*dt}
+        if(u.sc<=0){u.sc=.3;u.tg=near(u,D.rng+40);if(u.tg){u.hx=u.x;u.hy=u.y}}}if(!u.tg)return}
+      const e=u.tg;if(u.side&&dist(u.x,u.y,u.hx,u.hy)>320){u.tg=null;u.back=1;return}
+      if(dT(u,e)>D.rng*.85)aStep(u,e.x,e.y,dt);
+      if(dT(u,e)<=D.rng){const q=Math.abs(wrapA(Math.atan2(e.y-u.y,e.x-u.x)-u.a));turnA(u,'a',Math.atan2(e.y-u.y,e.x-u.x),3.5,dt);if(u.cd<=0&&q<.3){shot(u,e,D.dmg*mulOf(D,e.k,e.type),680,'heli');u.cd=D.cd;u.sd=!u.sd}}},
+    jet(u,dt){const D=UT.jet;if(u.side){/* cible en vol : elle tourne au-dessus de son point, comme en survol */const an=Math.atan2(u.y-u.hy,u.x-u.hx)+.75;jetGo(u,u.hx+Math.cos(an)*110,u.hy+Math.sin(an)*110,D.sp,dt);return}
+      u.fl+=dt;if(!u.tg||u.tg.hp<=0)u.tg=near(u,1e9);
+      if(u.ammo<=0||!u.tg||u.fl>=FLT){u.ret=1;jetGo(u,X0-900,u.hy,D.sp,dt);return}
+      const e=u.tg;jetGo(u,e.x,e.y,D.sp,dt);
+      const bk=Math.abs(wrapA(Math.atan2(e.y-u.y,e.x-u.x)-u.a))>Math.PI/2;if(bk&&!u.bk&&u.sh)u.pass++;u.bk=bk;
+      if(u.cd<=0&&jetAim(u,e)){first(u);S.B.push({x:u.x+Math.cos(u.a)*8,y:u.y+Math.sin(u.a)*8,tg:e,dmg:hitDmg('u','jet',e.k,e.type),sp:JET_MSP,k:'missile',src:u,ps:u.pass});u.ammo--;u.cd=JET_CD;u.sh=1}},
+    bomb(u,dt){const D=UT.bomber;if(u.side){return}
+      let tx,ty;const e=u.tg&&u.tg.hp>0?u.tg:u.tg=near(u,1e9);
+      if(u.drop||!e){u.ret=1;tx=X0-900;ty=u.hy}else{tx=e.x;ty=e.y;const d=dist(u.x,u.y,tx,ty),da=Math.abs(wrapA(Math.atan2(ty-u.y,tx-u.x)-u.a));
+        if(d<70||(d<170&&da>1.3)){u.drop=1;u.rev=S.t+BOMB_REV;for(let i=0;i<B2_N;i++)miss(u,tx+rr(-30,30),ty+rr(-30,30),'bomb',{R:B2_R,dU:B2_DU,dB:B2_DB,h:30},.75+i*.18)}}
+      u.a+=clamp(wrapA(Math.atan2(ty-u.y,tx-u.x)-u.a),-1.6*dt,1.6*dt);u.x+=Math.cos(u.a)*D.sp*dt;u.y+=Math.sin(u.a)*D.sp*dt},
+    kam(u,dt){const D=UT[u.type];if(u.lt0!=null){const ag=S.t-u.lt0;if(ag<.35)return;if(ag<1.3){const k=(1.3-ag)*70*dt;u.x+=u.spx*k;u.y+=u.spy*k}}if(u.op&&u.op.hp<=0){die(u);return}
+      if(u.tg&&(u.tg.hp<=0||hid(u.tg)))u.tg=null;
+      if(!u.tg){if(u.side&&!u.sub){u.dsc=(u.dsc||0)-dt;if(u.dsc<=0){u.dsc=.15;u.tg=near(u,DRN_DEF_R)}}else{let b=null,q=1e9;for(const e of opp(u)){if(!can(u,e))continue;const busy=S.A.concat(S.D).filter(d=>d!==u&&d.side===u.side&&d.tg===e&&d.hp>0&&BEH(d.type)==='kam').length,s=dT(u,e)+busy*90;if(s<q){q=s;b=e}}u.tg=b}if(!u.tg)return}
+      const e=u.tg,tx=e.k==='b'?clamp(u.x,e.tx*TS,(e.tx+e.w)*TS):e.x,ty=e.k==='b'?clamp(u.y,e.ty*TS,(e.ty+e.h)*TS):e.y,dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy),st=D.sp*dt;u.a=Math.atan2(dy,dx);
+      if(d<=st+8){first(u);S.X.push({x:u.x,y:u.y,t:S.t,r:26});for(const q of opp(u)){if(q.hp<=0||q.k==='u'&&(flies('u',q.type)))continue;const dd=dT(u,q);const inf=q.k==='u'&&isInf(q.type);if(dd<=D.area*(inf?DRONE_INF_AREA:1))hurt(q,D.dmg*(q.k==='b'?DRONE_BLD:inf?DRONE_INF:1)*(u.side?1:c4),u)}u.boom=1;die(u);return}
+      u.x+=dx/d*st;u.y+=dy/d*st},
+    icpt(u,dt){const D=UT.idrone;if(u.tg&&u.tg.hp<=0)u.tg=null;
+      if(!u.tg&&u.sc<=0){u.sc=.2;let b=null,q=1e9;for(const e of opp(u)){if(!can(u,e))continue;const dr=isDrn(e.type),sl=['tb2','heli','chinook'].includes(e.type),d=dist(u.x,u.y,e.x,e.y);if(u.side&&(!dr&&!sl||d>(dr?560:380)))continue;const s=d+(u.side||S.A.length>S.D.length?0:0)+S.A.concat(S.D).filter(x=>x!==u&&x.side===u.side&&x.hp>0&&x.tg===e).length*(dr?400:120);if(s<q){q=s;b=e}}u.tg=b}
+      const e=u.tg;if(!e){u.ph=(u.ph||0)+1.6*dt;const tx=u.hx+Math.cos(u.ph)*22,ty=u.hy+Math.sin(u.ph)*22,d=dist(u.x,u.y,tx,ty)||.01,st=Math.min(d,D.sp*.35*dt);u.a=Math.atan2(ty-u.y,tx-u.x);u.x+=(tx-u.x)/d*st;u.y+=(ty-u.y)/d*st;return}
+      const dx=e.x-u.x,dy=e.y-u.y,d=Math.hypot(dx,dy)||.01;u.a=Math.atan2(dy,dx);
+      if(d<12){first(u);S.X.push({x:u.x,y:u.y,t:S.t,r:14});hurt(e,hitDmg('u','idrone','u',e.type),u);u.boom=1;die(u);return}
+      const st=Math.min(d,D.sp*dt);u.x+=dx/d*st;u.y+=dy/d*st},
+    mlrs(u,dt){const D=UT.mlrs;u.rl=Math.max(0,u.rl-dt);const fi=u.sv>0,want=fi?Math.atan2(u.sy-u.y,u.sx-u.x):u.a+Math.PI;
+      if(u.mel==null){u.mel=0;u.ta=u.a+Math.PI}if(!fi&&u.mel<=0)u.ta=u.a+Math.PI;else turnA(u,'ta',want,RK.trav,dt);
+      const q=Math.abs(wrapA(want-u.ta));u.mel=clamp(u.mel+((fi&&q<.6)?dt/1.3:fi?0:-dt/1.8),0,1);u.rk=fi?u.sv:u.rl<=0?RK.N:0;
+      if(fi&&q<.07&&u.mel>=.98){u.svt-=dt;if(u.svt<=0){u.svt=RK_CD;u.sv--;const x=u.sx+rr(-RK_SP,RK_SP),y=u.sy+rr(-RK_SP,RK_SP);miss(u,x,y,'mlrs',HEAVY.mlrs,clamp(dist(u.x,u.y,x,y)/HEAVY.mlrs.sp,1.3,3.8))}}
+      if(fi||u.rl>0)return;const e=near(u,u.side?D.rng:1e9);if(!e)return;
+      if(dist(u.x,u.y,e.x,e.y)>D.rng){step2(u,e.x,e.y,D.sp,dt);return}u.sv=RK.N;u.svt=0;u.sx=e.x;u.sy=e.y;u.rl=D.rl},
+    caesar(u,dt){const D=UT.caesar;u.rl=Math.max(0,u.rl-dt);const e=near(u,u.side?Math.min(D.rng,D.sight):1e9);if(!e)return;const d=dist(u.x,u.y,e.x,e.y);
+      if(d>D.rng){u.dep=Math.max(0,u.dep-dt/2);if(!u.dep)step2(u,e.x,e.y,D.sp,dt);u.ga=u.a;return}
+      const q=turnA(u,'ga',Math.atan2(e.y-u.y,e.x-u.x),1.2,dt);if(u.dep<1){u.dep=Math.min(1,u.dep+dt/CAE_UP);return}if(u.rl>0||q>.15)return;
+      const sp=d/D.rng*55,x=e.x+rr(-sp,sp),y=e.y+rr(-sp,sp);u.rl=D.cd;miss(u,x,y,'shell',HEAVY.shell,clamp(d/HEAVY.shell.sp,1.1,3.2))},
+    icbm(u,dt){const D=UT.icbm;u.rl=Math.max(0,u.rl-dt);if(u.side)return;const e=near(u,1e9);if(!e||u.rl>0){u.er=Math.max(0,u.er-dt/4);return}const d=dist(u.x,u.y,e.x,e.y);
+      turnA(u,'a',Math.atan2(e.y-u.y,e.x-u.x),1.4,dt);if(u.er<1){u.er=Math.min(1,u.er+dt/ICBM_UP);return}u.rl=D.rl;const cx=Math.cos(u.a)*26,cy=Math.sin(u.a)*26;miss({...u,x:u.x-cx,y:u.y-cy,src:u},e.x,e.y,'icbm',{R:MIS_R,dU:BM_DU,dB:BM_DB*HPK,h:140},clamp((d+26)/330,4,13))},
+    laser(u,dt){const D=UT.laser;u.lc=(u.lc||0)-dt;const e=near(u,1e9);if(!e)return;const d=dist(u.x,u.y,e.x,e.y);if(d>D.rng){if(!u.side)step2(u,e.x,e.y,D.sp,dt);return}if(u.lc>0)return;u.lc=LASER_CD;first(u);u.ta=Math.atan2(e.y-u.y,e.x-u.x);S.Z.push({x:u.x,y:u.y,x1:e.x,y1:e.y,t:S.t});hurt(e,LASER_DMG,u)},
+    jam(u,dt){u.jt=(u.jt||0)-dt;const e=near(u,1e9);if(!u.side&&e&&dist(u.x,u.y,e.x,e.y)>=JAM_R)step2(u,e.x,e.y,UT.jammer.sp,dt);if(u.jt>0)return;u.jt=.25;for(const d of opp(u))if(d.hp>0&&canT('u','jammer','u',d.type)&&dist(d.x,d.y,u.x,u.y)<JAM_R){first(u);S.hits++;die(d)}},
+    kod(u,dt){if(u.side)return;u.bc=Math.max(0,u.bc-dt);const e=near(u,1e9);if(!e)return;const d=e.k==='b'?dT(u,e):dist(u.x,u.y,e.x,e.y);if(d>170){step2(u,e.x,e.y,UT.kodiak.sp,dt);return}
+      const q=turnA(u,'a',Math.atan2(e.y-u.y,e.x-u.x),2,dt);if(q<.2&&u.bc<=0){const an=Math.atan2(e.y-u.y,e.x-u.x),L=Math.min(280,d+100);first(u);S.C.push({x0:u.x+Math.cos(an)*16,y0:u.y+Math.sin(an)*16,x1:u.x+Math.cos(an)*(L+16),y1:u.y+Math.sin(an)*(L+16),t:0,src:u});u.bc=KOD_CD}},
+    swarm(u,dt){if(u.side||!u.ld)return;const e=near(u,1e9);if(!e)return;if(dT(u,e)>=SW_FIRE){step2(u,e.x,e.y,UT.swarm.sp,dt);return}
+      let left=u.ld;for(const q of live(S.D)){if(left<=0)break;const n=Math.max(1,Math.min(left,Math.ceil(q.hp/(UT.drone.dmg*c4*(q.k==='b'?.8:1)))-S.A.filter(d=>d.sub&&d.hp>0&&d.tg===q).length));spawn(u,'drone',q,n,u.ld-left,u.ld);left-=n}if(left>0)spawn(u,'drone',e,left,u.ld-left,u.ld);u.ld=0},
+    tur(b,dt){const D=BT[b.type];if(!b.tg||b.tg.hp<=0||b.sc<=0){b.sc=.3;b.tg=near(b,D.rng)}const e=b.tg;if(!e||dT(b,e)>D.rng||!can(b,e)){b.tg=null;return}
+      const q=turnA(b,'a',Math.atan2(e.y-b.y,e.x-b.x),b.type==='patriot'?7:6,dt);if(b.cd<=0&&q<.25){shot(b,e,D.dmg*mulOf(D,'u',e.type),SPD[b.type]||680,b.type);b.cd=D.cd}},
+    ciws(b,dt){const D=BT.ciws,cool=()=>{b.heat=Math.max(0,b.heat-dt*1.6);b.spin=Math.max(0,b.spin-dt*1.2)};
+      if(b.oh>S.t){b.heat=Math.max(0,b.heat-dt*CIWS_MAX/CIWS_COOL);b.spin=Math.max(0,b.spin-dt*1.2);return}
+      if(b.sc<=0){b.sc=.2;b.tg=near(b,D.rng)}const e=b.tg;if(!e||!can(b,e)||dT(b,e)>D.rng){b.tg=null;cool();return}
+      const q=turnA(b,'a',Math.atan2(e.y-b.y,e.x-b.x),9,dt);b.spin=Math.min(1,b.spin+dt*5);
+      if(q<.3&&b.spin>.5){b.heat+=dt;if(b.cd<=0){const ms=isDrn(e.type)&&rn()>CIWS_KAMI;shot(b,ms?{hp:0,k:'u',r:0,x:e.x+rr(-35,35),y:e.y+rr(-35,35)}:e,D.dmg*mulOf(D,'u',e.type),SPD.aa,'aa');b.cd=D.cd}if(b.heat>=CIWS_MAX)b.oh=S.t+CIWS_COOL}},
+    apd(b,dt){b.jt=(b.jt||0)-dt;if(b.jt>0)return;b.jt=.25;for(const u of opp(b)){if(u.hp<=0||!canT('b','apdlab','u',u.type))continue;if(dist(b.x,b.y,u.x,u.y)>=APD_R){u.jam=Math.max(0,(u.jam||0)-.25);continue}if(S.td0==null)S.td0=S.t;u.jam=(u.jam||0)+.25;if(u.jam>=(u.type==='drone'?.5:3))die(u)}}
+  };
+  S.step=dt=>{
+    if(S.done)return;S.t+=dt;
+    for(const L of [S.A,S.D])for(let i=0;i<L.length;i++){const u=L[i];if(u.hp<=0)continue;u.cd-=dt;u.sc-=dt;const b=u.k==='b'?BBEH(u.type):BEH(u.type);if(b)ACT[b](u,dt)}
+    for(let i=S.B.length-1;i>=0;i--){const b=S.B[i],e=b.tg;let x=e.x,y=e.y;
+      if(e.k==='b'){x=clamp(b.x,e.tx*TS,(e.tx+e.w)*TS);y=clamp(b.y,e.ty*TS,(e.ty+e.h)*TS)}
+      const dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy)||.01,st=b.sp*dt;b.a=Math.atan2(dy,dx);
+      if(d<=st+3){S.B.splice(i,1);if(e.hp>0){const big=['missile','patriot','jav','tank','htank','turret'].includes(b.k);S.X.push({x:b.x,y:b.y,t:S.t,r:big?18:5});const w=S.win;hurt(e,b.dmg,b.src,1);if(e.hp<=0&&b.ps)S.killPass=Math.max(S.killPass,b.ps)}}
+      else{b.x+=dx/d*st;b.y+=dy/d*st}}
+    for(let i=S.M.length-1;i>=0;i--){const m=S.M[i];m.t+=dt;
+      if(m.kind==='icbm'&&m.t>.6&&!m.int){const p=m.t/m.dur,gx=m.x0+(m.x1-m.x0)*p,gy=m.y0+(m.y1-m.y0)*p;for(const b of S.D)if(b.hp>0&&b.k==='b'&&b.type==='patriot'&&b.abm>0&&(dist(b.x,b.y,gx,gy)<ABM_R||dist(b.x,b.y,m.x1,m.y1)<ABM_R&&dist(b.x,b.y,gx,gy)<ABM_R*2.2)){const n=Math.min(b.abm,2);b.abm-=n;m.hn=(m.hn||0)+n;if(m.hn>=2){m.int=S.t+1.4;break}}}
+      if(m.int&&S.t>m.int){S.M.splice(i,1);S.icpt=(S.icpt||0)+1;const p=m.t/m.dur;S.X.push({x:m.x0+(m.x1-m.x0)*p,y:m.y0+(m.y1-m.y0)*p-m.h*4*p*(1-p)*.3,t:S.t,r:60});continue}
+      if(m.t<m.dur)continue;S.M.splice(i,1);S.X.push({x:m.x1,y:m.y1,t:S.t,r:m.R*(m.R>100?.8:.7)});
+      for(const e of opp(m.src).slice()){if(e.hp<=0||e.k==='u'&&flies('u',e.type))continue;const d=dT({x:m.x1,y:m.y1},e);if(d<=m.R)hurt(e,(e.k==='b'?m.dB:m.dU)*(1-d/m.R*.65),m.src)}}
+    for(let i=S.C.length-1;i>=0;i--){const c=S.C[i];c.t+=dt;if(c.t<1.1)continue;S.C.splice(i,1);for(let k=0;k<=8;k++)S.X.push({x:c.x0+(c.x1-c.x0)*k/8,y:c.y0+(c.y1-c.y0)*k/8,t:S.t+k*.04,r:26});
+      for(const e of S.D.slice()){if(e.hp<=0)continue;if(e.k==='b'){let h=0;for(let k=0;k<=10&&!h;k++)if(dT({x:c.x0+(c.x1-c.x0)*k/10,y:c.y0+(c.y1-c.y0)*k/10},e)<26)h=1;if(h)hurt(e,e.type==='wall'||e.type==='gate'?KOD_W:e.type==='turret'?KOD_T:e.type==='bunker'?KOD_BK:KOD_B,c.src)}
+        else if(!flies('u',e.type)&&!isDrn(e.type)&&segDist(c,e.x,e.y)<40)hurt(e,KOD_U,c.src)}}
+    const up=live(S.A),main=up.filter(u=>!u.sub),busy=S.B.length||S.M.length||S.C.length;
+    const spent=main.every(u=>u.ret||isCons(at)&&0||at==='swarm'&&!u.ld)&&!up.some(u=>u.sub);
+    if(S.win?(!busy&&(!S.arm||main.every(u=>!u.ret||u.x<-(rD+60)))||S.t>S.t0+S.tk+12):!up.length&&!busy||spent&&!busy&&main.every(u=>!u.ret||!S.arm||u.x<-(rD+60))||S.t>(o.cap||240)){S.done=true;S.tEnd=S.t;if(!S.win)S.used=S.shots}
+  };
+  return S;
+}
+const RND=['mlrs','caesar','bomber'];
+function solve1(at,nA,k,t,nD,o){const s=mkSim(at,nA,k,t,nD,o),dt=1/60;let n=0;while(!s.done&&n++<16000)s.step(dt);return s}
+let MEMO={sig:''};
+function memo(){const sig=JSON.stringify([Object.values(UT).map(d=>[d.hp,d.sp,d.dmg,d.cd,d.rng,d.cost,d.tg,d.cap,d.missiles,d.area]),Object.values(BT).map(d=>[d.hp,d.dmg,d.cd,d.rng,d.cost]),HEAVY]);if(MEMO.sig!==sig)MEMO={sig,m:{}};return MEMO.m}
+/* armes imprécises : 5 tirages, on garde le résultat du milieu */
+function duel(at,nA,k,t,nD,c4){const m=memo(),q=[at,nA,k,t,nD,c4?1:0].join('|');if(m[q])return m[q];
+  if(!RND.includes(at)&&!(k==='u'&&RND.includes(t))&&!(k==='b'&&t==='ciws'&&isDrn(at)))return m[q]=solve1(at,nA,k,t,nD,{c4});
+  const L=[1,2,3,4,5].map(seed=>{const s=solve1(at,nA,k,t,nD,{c4,seed});s.seed=seed;return s}).sort((a,b)=>(b.win-a.win)||(a.win?a.tk-b.tk:a.hits-b.hits));return m[q]=L[2]}
+function need(at,k,t,nD,c4,test){for(let n=1;n<=10;n++){const s=duel(at,n,k,t,nD,c4);if(s.win&&(!test||test(s)))return n}return 0}
+/* coups qu'il faut pour abattre une cible, et durée sous ce feu */
+function shootDown(ak,at,dk,dt){
+  const b=ak==='b'?BBEH(at):BEH(at),D=D_(ak,at),hp=D_(dk,dt).hp;if(!canT(ak,at,dk,dt))return null;
+  if(b==='jam')return {n:1,t:.25,sp:1};if(b==='apd')return {n:1,t:dt==='drone'?.5:3,sp:1};
+  const m=hitDmg(ak,at,dk,dt);if(m==null)return null;const n=Math.ceil(hp/m-1e-9),cd=b==='jet'?JET_CD:b==='laser'?LASER_CD:D.cd||0;
+  return {n:b==='ciws'&&isDrn(dt)?Math.ceil(n/CIWS_KAMI):n,t:(n-1)*Math.max(cd,1/60)*(b==='ciws'&&isDrn(dt)?1/CIWS_KAMI:1)};
+}
+/* points forts et faibles : calculés par duels 1 contre 1, jamais écrits à la main */
+function matchups(x){
+  const m=memo(),q='mu'+x;if(m[q])return m[q];const g=targets(),su=[],sb=[],wk=[],no=[],cost=UT[x].cost||1,at=!!BEH(x);
+  for(const c in g)for(const [k,t] of g[c]){
+    const D=D_(k,t);
+    if(at){if(!canDuel(x,k,t))no.push([k,t,c]);else{const s=duel(x,1,k,t,1);const paid=isCons(x)?cost:s.lost*cost;if(s.win&&s.tk<=45&&paid<=(D.cost||0)*(isCons(x)?1:0)){(k==='b'?sb:su).push([k,t,s,Math.min(D.cost||0,1500)/(s.tk+4)*((k==='b'?BBEH(t):BEH(t))?1.8:1)])}}}
+    if(k==='b'){const z=shootDown('b',t,'u',x);if(z&&!(x==='bomber'))wk.push([k,t,z.t,z,(D.cost+300)*(z.t+2)*.4])}
+    else if(t!==x&&BEH(t)&&D.cost<=cost*12+600&&canDuel(t,'u',x)){const s=duel(t,1,'u',x,1),paid=isCons(t)||s.lost?D.cost:0;if(s.win&&!(s.lost&&!isCons(t)))wk.push([k,t,s.tk,s,(D.cost+300)*(s.tk+2)*(paid>cost?4:1)])
+      else if(isCons(t)){const n=need(t,'u',x,1);if(n&&n*D.cost<=cost)wk.push([k,t,0,s,(n*D.cost+300)*2,n])}}
+  }
+  su.sort((a,b)=>b[3]-a[3]);sb.sort((a,b)=>b[3]-a[3]);wk.sort((a,b)=>a[4]-b[4]);
+  return m[q]={strong:su.slice(0,6).concat(sb.slice(0,su.length?3:6)),weak:wk.slice(0,9),no};
+}
+/* ---------- textes : un seul objet par unité. r = rôle, c = ordres [titre, geste tactile, geste PC ou null], l = limites, d = démo ---------- */
+const n1=v=>nf(v,1),tc=px=>cs(px);
+const ATK=[['Attaquer','Attack'],['Touchez l’unité, puis l’ennemi.','Tap the unit, then the enemy.'],['Clic gauche sur l’unité, clic droit sur l’ennemi.','Left-click the unit, right-click the enemy.']];
+const ADV=[['Avancer en tirant','Advance while firing'],['Bouton Attaque (épées), puis touchez la destination.','Attack button (swords), then tap the destination.'],['Touche A, puis clic sur la destination.','A key, then click the destination.']];
+const HLD=[['Tenir la position','Hold position'],['Bouton Défense (bouclier) : elle tire sans poursuivre.','Defense button (shield): it fires without chasing.'],['Touche H : elle tire sans poursuivre.','H key: it fires without chasing.']];
+const GAR=[['Occuper un bâtiment','Occupy a building'],['Touchez un immeuble de la ville ou un bunker : plus de portée, et à l’abri.','Tap a city building or a bunker: more range, and under cover.'],null];
+const STR=[['Frapper une zone','Strike an area'],['Bouton Frappe, puis touchez la zone, même sans la voir.','Strike button, then tap the area, even out of sight.'],['Bouton Frappe, puis clic sur la zone, même sans la voir.','Strike button, then click the area, even out of sight.']];
+const PAT=[['Patrouiller','Patrol'],['Bouton Patrouille, puis touchez un point : aller-retour en attaquant.','Patrol button, then tap a point: back and forth, attacking.'],['Bouton Patrouille, puis clic sur un point.','Patrol button, then click a point.']];
+const AREP=[['Réparer','Repair'],['Bouton Réparation : retour à l’aéroport.','Repair button: back to the airport.'],null];
+const GRG=[['Réparer','Repair'],['Bouton Garage : il rejoint un garage de réparation.','Garage button: it goes to a repair garage.'],null];
+const NOAIR=['Ne peut pas viser un appareil en vol ni un drone.','Cannot target flying aircraft or drones.'],NOARM=['N’a aucune arme : à protéger.','Has no weapon: protect it.'];
+const hk=t=>hackDur({type:t});
+const ENC_U={
+rifle:{r:['Le soldat de base : bon marché, à produire en nombre.','The basic soldier: cheap, built in numbers.'],c:[ATK,ADV,GAR],d:[3,'u','rifle',2],
+  l:()=>[NOAIR,[`Peu efficace contre le blindage : ${n1(hitDmg('u','rifle','u','tank'))} dégâts par tir sur un véhicule.`,`Weak against armor: ${n1(hitDmg('u','rifle','u','tank'))} damage per shot on a vehicle.`]]},
+jav:{r:['Le tueur de blindés à pied, qui touche aussi les appareils en vol.','The tank killer on foot, who also hits flying aircraft.'],c:[ATK,ADV,GAR],d:[2,'u','htank',1],
+  l:()=>[[`Un seul tir toutes les ${sec(UT.jav.cd)}.`,`Only one shot every ${sec(UT.jav.cd)}.`],[`Presque inutile contre l’infanterie : ${n1(hitDmg('u','jav','u','rifle'))} dégâts.`,`Almost useless against infantry: ${n1(hitDmg('u','jav','u','rifle'))} damage.`],['Ne peut pas viser les drones.','Cannot target drones.']]},
+snip:{r:['Abat un fantassin d’une balle, de très loin.','Takes down a foot soldier with one bullet, from very far away.'],c:[ATK,HLD,GAR],d:[1,'u','rifle',3],
+  l:()=>[NOAIR,[`Inutile contre les véhicules et les bâtiments : ${nf(hitDmg('u','snip','u','tank'))} et ${nf(hitDmg('u','snip','b','barracks'))} dégâts.`,`Useless against vehicles and buildings: ${nf(hitDmg('u','snip','u','tank'))} and ${nf(hitDmg('u','snip','b','barracks'))} damage.`],[`Très fragile : ${nf(UT.snip.hp)} PV.`,`Very fragile: ${nf(UT.snip.hp)} HP.`]]},
+seal:{r:['Cinq soldats d’élite invisibles tant qu’ils ne tirent pas.','Five elite soldiers, invisible until they fire.'],d:[1,'u','rifle',5],
+  c:[ATK,[['Prendre un bâtiment occupé','Storm an occupied building'],['Touchez un bâtiment ennemi occupé : assaut à l’intérieur.','Tap an enemy-occupied building: assault inside.'],null],[['Descendre en corde','Rope down'],['À bord d’un Chinook, touchez le bâtiment visé.','Aboard a Chinook, tap the target building.'],null]],
+  l:()=>[NOAIR,[`Repérés pendant ${sec(SEAL_REV)} après chaque tir.`,`Visible for ${sec(SEAL_REV)} after each shot.`],['Chaque soldat perdu ralentit le tir du groupe.','Each soldier lost slows the group’s fire.'],[`Portée courte : ${tc(UT.seal.rng)} cases.`,`Short range: ${tc(UT.seal.rng)} tiles.`]]},
+fpvop:{r:['Lance des drones guidés par fibre, impossibles à brouiller.','Launches fiber-guided drones that cannot be jammed.'],d:[1,'u','tank',1],
+  c:[[['Lancer un drone','Launch a drone'],['Bouton Lancer FPV, puis touchez la cible.','Launch FPV button, then tap the target.'],['Bouton Lancer FPV, puis clic droit sur la cible.','Launch FPV button, then right-click the target.']],GAR],
+  l:()=>[[`${FPV_STOCK} drones en réserve, puis un nouveau toutes les ${sec(FPV_REG)}.`,`${FPV_STOCK} drones in stock, then a new one every ${sec(FPV_REG)}.`],['S’il meurt, ses drones en vol sont perdus.','If he dies, his drones in flight are lost.'],[`Le câble s’arrête à ${tc(UT.fpv.teth)} cases de lui.`,`The cable ends ${tc(UT.fpv.teth)} tiles away from him.`]]},
+medic:{r:['Soigne les soldats, un à la fois.','Heals soldiers, one at a time.'],d:'heal',
+  c:[[['Soigner','Heal'],['Il soigne seul les blessés proches. Touchez un soldat pour le lui désigner.','He heals nearby wounded by himself. Tap a soldier to send him there.'],null],[['Suivre le groupe','Follow the group'],['Envoyé avec des combattants, il reste en retrait derrière eux.','Sent along with fighters, he stays behind them.'],null]],
+  l:()=>[NOARM,['Ne soigne pas les véhicules.','Does not repair vehicles.']]},
+mech:{r:['Répare les véhicules au plus près du front.','Repairs vehicles right behind the front line.'],d:'heal',
+  c:[[['Réparer','Repair'],['Il répare seul le véhicule abîmé le plus proche. Touchez un véhicule pour le lui désigner.','He repairs the nearest damaged vehicle by himself. Tap a vehicle to send him there.'],null]],
+  l:()=>[NOARM,['Ne répare ni les avions ni les bâtiments.','Repairs neither planes nor buildings.']]},
+hacker:{r:['Vole les bâtiments ennemis sans les détruire.','Steals enemy buildings without destroying them.'],d:'hack',
+  c:[[['Pirater un bâtiment','Hack a building'],['Touchez le bâtiment ennemi et laissez-le à côté jusqu’au bout.','Tap the enemy building and leave him next to it until it is done.'],['Clic droit sur le bâtiment ennemi, puis laissez-le à côté.','Right-click the enemy building, then leave him next to it.']],[['Braquer la banque','Rob the bank'],[`${BANK_HACK} hackers dans la banque de la ville rapportent ${nf(BANK_RATE)} crédits par seconde.`,`${BANK_HACK} hackers inside the city bank earn ${nf(BANK_RATE)} credits per second.`],null],[['Voler la camionnette','Steal the van'],['Touchez la camionnette de la zone industrielle.','Tap the van in the industrial zone.'],null]],
+  l:()=>[NOARM,[`Plus le bâtiment est cher, plus c’est long : caserne ${sec(hk('barracks'))}, poste de commandement ${sec(hk('hq'))}, lanceur nucléaire ${sec(hk('nlaunch'))}.`,`The pricier the building, the longer it takes: barracks ${sec(hk('barracks'))}, command post ${sec(hk('hq'))}, nuclear launcher ${sec(hk('nlaunch'))}.`],['Ne pirate ni les murs ni les bâtiments de la ville.','Cannot hack walls or city buildings.']]},
+tank:{r:['Le véhicule de combat à tout faire, dès le niveau 1.','The all-round fighting vehicle, available from level 1.'],c:[ATK,ADV,HLD,GRG],d:[2,'u','tank',1],l:()=>[NOAIR,['Un seul char perd contre une tourelle : venez à plusieurs.','A single tank loses to a turret: bring several.']]},
+htank:{r:['Lent mais très solide, il ouvre la voie aux autres.','Slow but very tough, it leads the way for the others.'],c:[ATK,ADV,HLD,GRG],d:[1,'u','tank',2],l:()=>[NOAIR,[`Lent : ${n1(UT.htank.sp/TS)} case par seconde.`,`Slow: ${n1(UT.htank.sp/TS)} tile per second.`],[`Un tir toutes les ${sec(UT.htank.cd)} : débordé par le nombre.`,`One shot every ${sec(UT.htank.cd)}: overwhelmed by numbers.`]]},
+ugv:{r:['Petit robot mitrailleur, qui transporte 2 mines.','Small machine-gun robot that carries 2 mines.'],d:[1,'u','rifle',2],c:[ATK,[['Poser une mine','Lay a mine'],['Bouton Poser mine : elle tombe à l’endroit où il se trouve.','Lay mine button: it drops where the robot stands.'],null],GRG],l:()=>[NOAIR,['Faible contre les véhicules et les bâtiments.','Weak against vehicles and buildings.'],['Seulement 2 mines, jamais rechargées.','Only 2 mines, never restocked.']]},
+ifv:{r:['Transporte l’infanterie et se bat bien contre presque tout au sol.','Carries infantry and fights well against almost anything on the ground.'],d:[1,'u','tank',1],
+  c:[ATK,[['Transporter','Carry troops'],[`Touchez-le avec des soldats sélectionnés : ${UT.ifv.cap} places, ou 1 groupe de commandos.`,`Tap it with soldiers selected: ${UT.ifv.cap} seats, or 1 commando group.`],['Soldats sélectionnés, clic droit sur le VCI.','With soldiers selected, right-click the IFV.']],[['Débarquer','Unload'],['Bouton Débarquer.','Unload button.'],null],[['Lâcher des drones','Release drones'],['Avec des kamikazes à bord : bouton Déployer drones, puis la cible.','With kamikaze drones aboard: Deploy drones button, then the target.'],null]],
+  l:()=>[NOAIR,[`Son missile antichar (${nf(IFV_DMG)} dégâts) ne part que toutes les ${sec(IFV_CD)}.`,`Its anti-tank missile (${nf(IFV_DMG)} damage) only fires every ${sec(IFV_CD)}.`],['Perd en duel contre un char lourd.','Loses a duel against a heavy tank.']]},
+kodiak:{r:['Ouvre une brèche dans les murs et neutralise les mines.','Breaches walls and clears mines.'],d:[1,'b','wall',3],
+  c:[[['Ouvrir une brèche','Breach'],['Touchez un mur, un portail ou un bâtiment : il tire une charge en ligne.','Tap a wall, a gate or a building: it fires a line charge.'],['Clic droit sur un mur, un portail ou un bâtiment.','Right-click a wall, a gate or a building.']],[['Déminer','Clear mines'],['Automatique : il neutralise les mines ennemies autour de lui.','Automatic: it disarms enemy mines around it.'],null],GRG],
+  l:()=>[[`${sec(KOD_CD)} de recharge entre deux charges.`,`${sec(KOD_CD)} of reloading between two charges.`],[`Peu de dégâts sur les unités : ${nf(KOD_U)} par charge.`,`Little damage to units: ${nf(KOD_U)} per charge.`],['Sans défense contre ce qui l’attaque entre deux charges.','Defenseless against attackers between two charges.']]},
+aa:{r:['Vide le ciel autour de votre armée.','Clears the sky around your army.'],d:[1,'u','heli',1],c:[[['Protéger','Protect'],['Placez-le près de vos troupes : il tire seul sur tout appareil à portée.','Place it near your troops: it fires by itself at any aircraft in range.'],null],ADV,HLD,GRG],l:()=>[['Ne touche rien au sol.','Cannot hit anything on the ground.'],['Ne vise pas les petits drones.','Does not target small drones.']]},
+gepard:{r:['Antiaérien plus solide, un peu moins de portée.','A tougher anti-aircraft vehicle with slightly less range.'],d:[1,'u','tb2',1],c:[[['Protéger','Protect'],['Placez-le près de vos troupes : il tire seul sur tout appareil à portée.','Place it near your troops: it fires by itself at any aircraft in range.'],null],ADV,HLD,GRG],l:()=>[['Ne touche rien au sol.','Cannot hit anything on the ground.'],['Ne vise pas les petits drones.','Does not target small drones.']]},
+jammer:{r:['Coupe le signal des drones ennemis et recharge celui des vôtres.','Cuts the signal of enemy drones and restores that of yours.'],d:['drone',3,'u','jammer',1],
+  c:[[['Protéger du ciel','Shield from drones'],[`Gardez-le au milieu du groupe : tout kamikaze ou intercepteur à moins de ${tc(JAM_R)} cases tombe.`,`Keep it inside the group: any kamikaze or interceptor within ${tc(JAM_R)} tiles drops.`],null],[['Recharger vos drones','Recharge your drones'],['Amenez vos drones à court de signal près de lui.','Bring your drones that ran out of signal close to it.'],null],GRG],
+  l:()=>[NOARM,['Sans effet sur les drones FPV à fibre ni sur le TB2.','No effect on fiber FPV drones or the TB2.']]},
+laser:{r:['Le meilleur rempart contre les nuées de drones.','The best shield against drone swarms.'],d:[1,'u','drone',5],c:[[['Protéger une zone','Guard an area'],['Placez-le : il tire seul, sans munitions.','Place it: it fires by itself, no ammunition needed.'],null],GRG],l:()=>[['Ne détruit que les drones kamikazes, intercepteurs et FPV.','Only destroys kamikaze, interceptor and FPV drones.'],[`Consomme ${LASER_PW} ⚡ : il s’éteint si l’énergie manque.`,`Uses ${LASER_PW} ⚡: it shuts down when power runs short.`]]},
+swarm:{r:['Un camion qui lâche 8 drones d’un coup.','A truck that releases 8 drones at once.'],d:[1,'u','tank',3],
+  c:[[['Lâcher les drones','Release the drones'],['Touchez la cible : les drones partent et se répartissent.','Tap the target: the drones take off and split up.'],['Clic droit sur la cible : les drones partent et se répartissent.','Right-click the target: the drones take off and split up.']],[['Choisir la charge','Choose the load'],['À l’usine d’armement, avant production : kamikazes ou intercepteurs.','At the armaments factory, before building: kamikazes or interceptors.'],null],[['Se camoufler','Disguise'],['Niveau 7, bouton Camoufler : il passe pour un camion civil.','Level 7, Disguise button: it looks like a civilian truck.'],null],[['Recharger','Refill'],[`Bouton Recharger, ${usd(UT.drone.cost)} par drone.`,`Refill button, ${usd(UT.drone.cost)} per drone.`],null]],
+  l:()=>[['Désarmé une fois vidé.','Unarmed once empty.'],['Ses drones sont arrêtés par les brouilleurs, le laser et les intercepteurs.','Its drones are stopped by jammers, lasers and interceptors.']]},
+mlrs:{r:['Arrose une zone de 12 roquettes, de très loin.','Blankets an area with 12 rockets from very far away.'],d:[1,'u','rifle',5],c:[STR,ATK,GRG],l:()=>[['Imprécis : les roquettes tombent autour du point visé.','Inaccurate: the rockets land around the aim point.'],[`${sec(UT.mlrs.rl)} de recharge après chaque salve.`,`${sec(UT.mlrs.rl)} of reloading after each salvo.`],['Sans défense de près.','Defenseless up close.']]},
+caesar:{r:['Un canon qui frappe à très longue portée, coup après coup.','A gun that hits at very long range, shot after shot.'],d:[1,'u','tank',1],c:[STR,ATK,GRG],l:()=>[[`Doit se déployer ${sec(CAE_UP)} avant de tirer, et se replier pour bouger.`,`Must deploy for ${sec(CAE_UP)} before firing, and pack up to move.`],['Tout seul, il ne tire que sur ce que vous voyez.','By itself, it only fires at what you can see.'],['Plus la cible est loin, moins il est précis.','The farther the target, the less accurate it is.']]},
+icbm:{r:['Lance un missile balistique depuis n’importe où ou presque.','Launches a ballistic missile from almost anywhere.'],d:[1,'b','barracks',1],c:[STR,ATK,GRG],l:()=>[[`Interceptable : 2 tirs de Patriot suffisent, et chaque Patriot en a ${ABM_N}.`,`Can be intercepted: 2 Patriot shots are enough, and each Patriot has ${ABM_N}.`],[`${sec(UT.icbm.rl)} de recharge.`,`${sec(UT.icbm.rl)} of reloading.`],[`Très lent : ${n1(UT.icbm.sp/TS)} case par seconde.`,`Very slow: ${n1(UT.icbm.sp/TS)} tile per second.`]]},
+harv:{r:['Votre revenu : elle ramasse le minerai et le livre au PC.','Your income: it collects ore and delivers it to the command post.'],d:'harv',
+  c:[[['Choisir un gisement','Choose a field'],['Touchez le gisement. Ensuite elle fait les trajets toute seule.','Tap the field. Then it drives back and forth by itself.'],['Clic droit sur le gisement.','Right-click the field.']],[['Rapporter plus','Earn more'],[`L’argent vaut ${n1(VAL.ag)} fois l’or, le cobalt ${n1(VAL.co)} fois. Le plutonium sert aux bombes.`,`Silver is worth ${n1(VAL.ag)} times gold, cobalt ${n1(VAL.co)} times. Plutonium is for bombs.`],null],GRG],
+  l:()=>[NOARM,['Plus le PC est loin du gisement, moins elle rapporte.','The farther the command post, the less it earns.']]},
+doz:{r:['Construit tous vos bâtiments.','Builds all your buildings.'],d:'doz',
+  c:[[['Construire','Build'],['Sélectionnez-le, choisissez un bâtiment et posez-le : il y va.','Select it, choose a building and place it: it goes there.'],null],[['Aider un chantier','Help a site'],['Touchez un chantier. Plusieurs bulldozers vont plus vite.','Tap a construction site. Several bulldozers work faster.'],['Clic sur un chantier. Plusieurs bulldozers vont plus vite.','Click a construction site. Several bulldozers work faster.']],[['Déblayer','Clear rubble'],['Touchez des décombres.','Tap rubble.'],null],GRG],
+  l:()=>[NOARM,['Sans bulldozer, les chantiers restent en attente.','Without a bulldozer, construction sites stay idle.']]},
+rep:{r:['Répare vos bâtiments endommagés.','Repairs your damaged buildings.'],d:'rep',c:[[['Réparer','Repair'],['Bouton Réparer, puis touchez un bâtiment. Il s’occupe aussi seul de ceux qui sont proches.','Repair button, then tap a building. It also handles nearby ones by itself.'],null],GRG],l:()=>[NOARM,['Ne répare ni les véhicules ni les soldats.','Repairs neither vehicles nor soldiers.']]},
+ambulance:{r:['Soigne jusqu’à 6 soldats en même temps.','Heals up to 6 soldiers at once.'],d:'heal',c:[[['Soigner','Heal'],['Elle soigne seule les blessés autour d’elle. Touchez un soldat pour l’y envoyer.','It heals the wounded around it by itself. Tap a soldier to send it there.'],null],GRG],l:()=>[NOARM,['Ne répare pas les véhicules.','Does not repair vehicles.']]},
+mcv:{r:['Un poste de commandement sur roues, pour fonder une nouvelle base.','A command post on wheels, to found a new base.'],d:'mcv',c:[[['Déployer','Deploy'],['Bouton Déployer, sur un terrain dégagé.','Deploy button, on open ground.'],null],GRG],l:()=>[NOARM,[`Lent et cher : ${usd(UT.mcv.cost)}.`,`Slow and expensive: ${usd(UT.mcv.cost)}.`],['Sans PC ni camion PC, la partie est perdue.','Without a command post or command truck, the game is lost.']]},
+tgev:{r:['Une camionnette volée, à transformer en voiture piégée.','A stolen van you can turn into a car bomb.'],d:'van',sp:1,how:['Se vole avec un hacker dans la zone industrielle','Stolen with a hacker in the industrial zone'],
+  c:[[['La piéger','Rig it'],[`Bouton Voiture piégée : ${sec(VAN_UP)} d’atelier à l’usine d’armement lourd.`,`Car bomb button: ${sec(VAN_UP)} in the heavy armaments factory.`],null],[['La faire exploser','Detonate'],['Bouton d’explosion, une fois arrivée.','Detonate button, once it has arrived.'],null]],
+  l:()=>[[`L’explosion touche tout à ${tc(NB_R)} cases, vos unités comprises.`,`The blast hits everything within ${tc(NB_R)} tiles, including your own units.`],['Les défenses l’ignorent, mais un joueur attentif peut la détruire ou la voler.','Defenses ignore it, but an attentive player can destroy or steal it.']]},
+jet:{r:()=>[`Frappe éclair : ${UT.jet.missiles} missiles, puis ${sec(RLD)} au sol.`,`Lightning strike: ${UT.jet.missiles} missiles, then ${sec(RLD)} on the ground.`],d:'jet',
+  c:[ATK,PAT,[['Survoler une zone','Circle an area'],['Touchez le sol : il tourne au-dessus du point et révèle la carte.','Tap the ground: it circles over the point and reveals the map.'],['Clic droit sur le sol.','Right-click the ground.']],[['Rentrer, se réparer','Return, repair'],['Boutons Rentrer et Réparation.','Return and Repair buttons.'],null]],
+  l:()=>[['En l’air, il vise chasseurs, hélicoptères, Chinook et TB2, mais ni le B2 ni les petits drones.','In the air, it targets fighters, helicopters, Chinooks and TB2s, but not the B2 or small drones.'],[`${sec(FLT)} de vol au maximum, puis retour obligatoire.`,`${sec(FLT)} of flight at most, then it has to go home.`],[`Tire ${passShots()} missiles par passage, puis fait demi-tour.`,`Fires ${passShots()} missiles per pass, then turns around.`],['Garé, il est détruit avec son aéroport.','When parked, it is destroyed with its airport.']]},
+tb2:{r:['Un drone lent qui voit très loin et tire de petits missiles.','A slow drone that sees very far and fires small missiles.'],d:[1,'u','tank',1],c:[ATK,PAT,AREP],l:()=>[NOAIR,['Le bâtiment brouilleur anti-drone l’abat en 3 s.','The anti-drone jammer building brings it down in 3 s.'],[`Lent : ${n1(UT.tb2.sp/TS)} cases par seconde, facile à toucher.`,`Slow: ${n1(UT.tb2.sp/TS)} tiles per second, easy to hit.`]]},
+heli:{r:['Chasse les blindés, sans jamais devoir rentrer.','Hunts armor and never has to go home.'],d:[1,'u','htank',1],c:[ATK,PAT,HLD,AREP],l:()=>[NOAIR,['Vulnérable à toute défense antiaérienne et aux chasseurs.','Vulnerable to any anti-aircraft defense and to fighters.']]},
+chinook:{r:()=>[`Transporte ${UT.chinook.cap} fantassins et un véhicule suspendu.`,`Carries ${UT.chinook.cap} foot soldiers and one slung vehicle.`],d:'chinook',
+  c:[[['Embarquer','Board'],['Sélectionnez les unités, puis touchez le Chinook.','Select the units, then tap the Chinook.'],['Unités sélectionnées, clic droit sur le Chinook.','With units selected, right-click the Chinook.']],[['Débarquer','Unload'],['Bouton Débarquer : il se pose d’abord.','Unload button: it lands first.'],null],[['Poser un Patriot sur un toit','Put a Patriot on a roof'],['Bouton Caisse Patriot, survolez un immeuble occupé, puis Déployer.','Patriot crate button, hover over an occupied building, then Deploy.'],null],AREP],
+  l:()=>[NOARM,['Ne porte ni lance-missiles, ni lanceur balistique, ni moissonneuse, ni essaim.','Cannot carry rocket launchers, ballistic launchers, harvesters or swarms.'],['Abattu, il entraîne tout son chargement.','If shot down, everything aboard is lost.']]},
+bomber:{r:['Invisible jusqu’au largage, il rase un bâtiment en un passage.','Invisible until it drops its bombs, it levels a building in one pass.'],d:[1,'b','factory',1],
+  c:[[['Bombarder','Bomb'],['Touchez la cible ennemie.','Tap the enemy target.'],['Clic droit sur la cible ennemie.','Right-click the enemy target.']],[['Se déplacer','Move'],['Touchez le sol.','Tap the ground.'],['Clic droit sur le sol.','Right-click the ground.']],AREP],
+  l:()=>[[`Un seul largage de ${B2_N} bombes par vol, puis ${sec(BOMB_RL)} de réarmement.`,`A single drop of ${B2_N} bombs per flight, then ${sec(BOMB_RL)} to rearm.`],[`Visible et vulnérable ${sec(BOMB_REV)} après le largage.`,`Visible and vulnerable for ${sec(BOMB_REV)} after the drop.`],[`${B2_MAX} au maximum par joueur.`,`${B2_MAX} per player at most.`],['Ne touche pas les appareils en vol.','Does not hit flying aircraft.']]},
+drone:{r:['Une bombe volante bon marché, à lancer à plusieurs.','A cheap flying bomb, best launched in groups.'],d:[3,'u','tank',1],
+  c:[[['Frapper','Strike'],['Touchez la cible : il plonge dessus.','Tap the target: it dives onto it.'],['Clic droit sur la cible : il plonge dessus.','Right-click the target: it dives onto it.']],[['Monter la garde','Stand guard'],[`En mode Défense, il fonce sur tout ennemi à moins de ${tc(DRN_DEF_R)} cases.`,`In Defense mode, it rushes any enemy within ${tc(DRN_DEF_R)} tiles.`],null],[['Exploser sur place','Detonate'],['Bouton Détoner.','Detonate button.'],null]],
+  l:()=>[['Détruit à l’impact.','Destroyed on impact.'],[`Signal limité à ${tc(UT.drone.fuel)} cases de vol, rechargé par un brouilleur mobile ami.`,`Signal limited to ${tc(UT.drone.fuel)} tiles of flight, recharged by a friendly mobile jammer.`],['Neutralisé par tous les brouilleurs.','Neutralized by every jammer.']]},
+idrone:{r:['Chasse les drones et les appareils lents.','Hunts drones and slow aircraft.'],d:[3,'u','tb2',1],
+  c:[[['Monter la garde','Stand guard'],['Laissez-le sur place : il attaque seul les drones, TB2, hélicoptères et Chinook proches.','Leave it in place: it attacks nearby drones, TB2s, helicopters and Chinooks by itself.'],null],[['Intercepter','Intercept'],['Touchez l’appareil visé.','Tap the target aircraft.'],['Clic droit sur l’appareil visé.','Right-click the target aircraft.']]],
+  l:()=>[['Détruit à l’impact, et sans effet au sol.','Destroyed on impact, and no effect on the ground.'],[`Signal limité à ${tc(UT.idrone.fuel)} cases de vol.`,`Signal limited to ${tc(UT.idrone.fuel)} tiles of flight.`],['Neutralisé par le brouilleur mobile.','Neutralized by the mobile jammer.']]},
+fpv:{r:['Un kamikaze guidé par fibre, que rien ne brouille.','A fiber-guided kamikaze drone that nothing can jam.'],d:[2,'u','tank',1],
+  c:[[['Frapper','Strike'],['Touchez la cible : il plonge dessus.','Tap the target: it dives onto it.'],['Clic droit sur la cible : il plonge dessus.','Right-click the target: it dives onto it.']]],
+  l:()=>[['Détruit à l’impact.','Destroyed on impact.'],[`Câble de ${tc(UT.fpv.teth)} cases depuis son point de départ.`,`Cable of ${tc(UT.fpv.teth)} tiles from its starting point.`],['Le laser, les intercepteurs et la Gatling l’arrêtent quand même.','Lasers, interceptors and the Gatling turret still stop it.']]},
+lmine:{r:['Un piège posé au sol, qui explose sous l’ennemi.','A trap laid on the ground that explodes under the enemy.'],d:'mine',sp:1,
+  c:[[['Poser','Lay'],['Sélectionnez l’usine d’armement, bouton Poser mine, puis touchez le terrain.','Select the armaments factory, Lay mine button, then tap the ground.'],null]],
+  l:()=>[['Sans effet sur les appareils en vol et les drones.','No effect on flying aircraft and drones.'],['Le char du génie la neutralise de loin.','The engineer tank disarms it from a distance.']]},
+kpat:{r:['Un Patriot à installer sur le toit d’un immeuble.','A Patriot to install on the roof of a city building.'],d:'roof',sp:1,
+  c:[[['Installer','Install'],['Un Chinook accroche la caisse à l’usine d’armement, survole un immeuble occupé, puis Déployer.','A Chinook picks up the crate at the armaments factory, hovers over an occupied building, then Deploy.'],null]],
+  l:()=>[['Ne marche que si vos soldats occupent l’immeuble.','Only works while your soldiers occupy the building.'],['Ne vise que les appareils et les missiles balistiques.','Only targets aircraft and ballistic missiles.']]},
+bmis:{r:['Le missile du silo : il frappe n’importe où sur la carte.','The silo’s missile: it strikes anywhere on the map.'],d:'silo',sp:1,
+  c:[[['Lancer','Launch'],['Sélectionnez le silo, bouton Lancer, puis touchez la cible.','Select the silo, Launch button, then tap the target.'],null]],
+  l:()=>[['Un seul missile par silo à la fois.','Only one missile per silo at a time.'],['Interceptable par 2 tirs de Patriot.','Can be intercepted by 2 Patriot shots.']]},
+sat:{r:['Un œil dans le ciel, à déplacer où vous voulez.','An eye in the sky that you move wherever you want.'],d:'sat',sp:1,
+  c:[[['Déplacer','Move'],['Touchez le satellite, puis la zone à observer, sur la carte ou la minicarte.','Tap the satellite, then the area to watch, on the map or minimap.'],['Clic sur le satellite, clic droit sur la zone.','Click the satellite, right-click the area.']]],
+  l:()=>[['Un satellite par service secret.','One satellite per secret service.'],['Coupé si l’énergie manque.','Shut down when power runs short.']]}
+};
+const GRP=[['inf','Infanterie','Infantry'],['veh','Véhicules','Vehicles'],['air','Appareils et drones','Aircraft and drones'],['spc','Spécial','Special']];
+/* liste des fiches : toutes les unités produites dans la partie, plus les spéciales */
+function catalog(){
+  const g=targets(),o={inf:g.inf.map(x=>x[1]),veh:g.veh.map(x=>x[1]),air:g.air.map(x=>x[1]),spc:[]};
+  for(const t in ENC_U)if(ENC_U[t].sp&&UT[t])o.spc.push(t);
+  for(const k in o)o[k]=o[k].filter(t=>ENC_U[t]).sort((a,b)=>lvOfU(a)-lvOfU(b)||(UT[a].cost||0)-(UT[b].cost||0));return o;
+}
+const groupOf=t=>{const c=catalog();for(const k in c)if(c[k].includes(t))return k;return 'veh'};
+const madeBy=t=>{for(const k in BT)if((BT[k].makes||[]).includes(t))return k;return null};
+function lvOfU(t){const b=madeBy(t);let l=UT[t].lv||1;if(l>8)l=1;if(b)for(const q in LVB)if(LVB[q].includes(b))l=Math.max(l,+q);return l}
+function passShots(){const s=mkSim('jet',1,'b','hq',1);let n=0;while(!s.done&&s.A[0].pass===1&&n++<3000)s.step(1/60);return s.shots}
+/* ---------- chiffres d'une unité, lus en direct ---------- */
+const AREA=t=>t==='mlrs'?HEAVY.mlrs:t==='caesar'?HEAVY.shell:t==='icbm'||t==='bmis'?{dU:BM_DU,dB:BM_DB*HPK,R:MIS_R}:t==='bomber'?{dU:B2_DU,dB:B2_DB,R:B2_R}:t==='tgev'?{dU:VAN_DU,dB:VAN_DB*HPK,R:NB_R}:t==='kodiak'?{dU:KOD_U,dB:KOD_B,R:0}:t==='lmine'?{dU:MINE_DMG,dB:null,R:MINE_R}:null;
+function dmgTo(t,k,ref){const a=AREA(t);if(a)return flies(k,ref)||k==='u'&&isDrn(ref)?null:k==='b'?a.dB:a.dU;const w=t==='swarm'?'drone':t==='fpvop'?'fpv':t;return BEH(w)&&canT('u',w,k,ref)?hitDmg('u',w,k,ref):null}
+function stat(t){
+  const d=UT[t],b=BEH(t),a=AREA(t),s={cost:d.cost||null,lv:lvOfU(t),t:d.cost?d.t:null,hp:d.hp>1?d.hp:null,sp:d.sp?d.sp/TS:null,sight:t==='sat'?SAT_R/TS:d.sight?d.sight/TS:null};
+  s.dV=dmgTo(t,'u','tank');s.dI=dmgTo(t,'u','rifle');s.dB=dmgTo(t,'b','barracks');s.dJ=dmgTo(t,'u','heli');s.dD=b==='jam'?null:dmgTo(t,'u','drone');
+  const mx=Math.max(s.dV||0,s.dI||0,s.dB||0,s.dJ||0,s.dD||0);
+  s.cd=t==='jet'?JET_CD:t==='mlrs'?RK_CD:t==='laser'?LASER_CD:t==='fpvop'||b==='swarm'||b==='kod'||b==='icbm'?null:b?d.cd||null:null;
+  s.dps=s.cd&&mx?mx/s.cd:null;
+  s.rng=b==='jet'?JET_RNG/TS:b==='jam'?JAM_R/TS:b==='swarm'?SW_FIRE/TS:b==='kod'?170/TS:t==='fpvop'?UT.fpv.teth/TS:b&&d.rng?d.rng/TS:null;
+  s.area=a&&a.R?a.R/TS:b==='kam'?d.area/TS:null;
+  s.ammo=t==='jet'?d.missiles:t==='bomber'?B2_N:t==='mlrs'?RK.N:t==='icbm'?1:t==='swarm'?d.cap:t==='fpvop'?FPV_STOCK:b==='kam'||b==='icpt'?1:null;
+  s.fly=t==='jet'?FLT:t==='bomber'?BOMB_FLT:null;s.sig=t==='fpv'?d.teth/TS:d.fuel&&d.fuel<1e6?d.fuel/TS:null;
+  s.rl=t==='jet'?RLD:t==='bomber'?BOMB_RL:t==='kodiak'?KOD_CD:t==='fpvop'?FPV_REG:d.rl||null;
+  s.heal=d.heal||(t==='rep'?REP_RATE*HPK:null);s.cap=t==='chinook'||t==='ifv'?d.cap:null;s.load=t==='harv'?d.cap:null;
+  return s;
+}
+const tl=v=>nf(v,1)+T(Math.abs(v)<2?' case':' cases',Math.abs(v)===1?' tile':' tiles');
+/* [clé, libellé, mise en forme, sens (+1 : plus c'est haut mieux c'est), toujours affiché pour une unité armée, texte si absent] */
+const ROWS=[['cost','Coût','Cost',v=>usd(v),-1],['lv','Niveau requis','Level required',v=>nf(v),0],['t','Production','Build time',v=>sec(v),-1],['hp','PV','HP',v=>nf(v),1],
+  ['dV','Dégâts : véhicule','Damage: vehicle',v=>n1(v),1,1],['dI','Dégâts : infanterie','Damage: infantry',v=>n1(v),1,1],['dB','Dégâts : bâtiment','Damage: building',v=>n1(v),1,1],['dJ','Dégâts : appareil','Damage: aircraft',v=>n1(v),1,1],['dD','Dégâts : drone','Damage: drone',v=>n1(v),1],
+  ['area','Rayon d’explosion','Blast radius',tl,1],['cd','Cadence','Rate of fire',v=>T('1 tir / ','1 shot / ')+nf(v,2)+' s',-1],['dps','Dégâts par seconde','Damage per second',v=>nf(v),1],['rng','Portée','Range',tl,1],
+  ['sp','Vitesse','Speed',v=>nf(v,1)+T(Math.abs(v)<2?' case/s':' cases/s',' tiles/s'),1],['sight','Vision','Vision',tl,1],['ammo','Munitions','Ammunition',v=>nf(v),1,1,['illimitées','unlimited']],['fly','Temps de vol','Flight time',v=>sec(v),1],['sig','Distance de signal','Signal distance',tl,1],
+  ['rl','Rechargement','Reload',v=>sec(v),-1],['heal','Soin ou réparation','Healing or repair',v=>n1(v)+T(' PV/s',' HP/s'),1],['cap','Places à bord','Seats aboard',v=>nf(v),1],['load','Chargement','Load',v=>nf(v),1]];
+const IMP=['impossible','impossible'];
+/* explication d'un chiffre, la même règle pour toutes les unités */
+const EXP={
+  cost:(s,t)=>t==='tank'?['L’unité de mesure du jeu : beaucoup d’autres prix se comparent au char.','The yardstick of the game: many other prices are compared to the tank.']:[`Le prix de ${n1(s.cost/UT.tank.cost)} char${s.cost/UT.tank.cost>=2?'s':''}.`,`The price of ${n1(s.cost/UT.tank.cost)} tank${s.cost/UT.tank.cost===1?'':'s'}.`],
+  lv:()=>['Niveau à atteindre avant de pouvoir la produire.','Level you must reach before you can build it.'],
+  t:(s,t)=>{const b=madeBy(t);return [`Temps pour une unité dans un seul bâtiment. Deux bâtiments vont deux fois plus vite.`,`Time for one unit in a single building. Two buildings are twice as fast.`]},
+  hp:(s,t)=>{const z=shootDown('b','turret','u',t)||shootDown('b','patriot','u',t);return z&&z.n>1?(canT('b','turret','u',t)?[`Une tourelle la détruit en ${nf(z.n)} tirs, soit ${sec(z.t)}.`,`A turret destroys it in ${nf(z.n)} shots, or ${sec(z.t)}.`]:[`Un Patriot la détruit en ${nf(z.n)} missiles.`,`A Patriot destroys it with ${nf(z.n)} missiles.`]):['Dégâts qu’elle encaisse avant d’être détruite.','Damage it takes before being destroyed.']},
+  dV:s=>s.dV?[`Il en faut ${nf(Math.ceil(UT.tank.hp/s.dV-1e-9))} pour un char, ${nf(Math.ceil(UT.htank.hp/s.dV-1e-9))} pour un char lourd.`,`It takes ${nf(Math.ceil(UT.tank.hp/s.dV-1e-9))} for a tank, ${nf(Math.ceil(UT.htank.hp/s.dV-1e-9))} for a heavy tank.`]:['Elle ne peut pas viser un véhicule.','It cannot target a vehicle.'],
+  dI:s=>s.dI?[`Il en faut ${nf(Math.ceil(UT.rifle.hp/s.dI-1e-9))} pour un fusilier.`,`It takes ${nf(Math.ceil(UT.rifle.hp/s.dI-1e-9))} for a rifleman.`]:['Elle ne peut pas viser l’infanterie.','It cannot target infantry.'],
+  dB:s=>s.dB?[`Il en faut ${nf(Math.ceil(BT.barracks.hp/s.dB-1e-9))} pour une caserne, ${nf(Math.ceil(BT.hq.hp/s.dB-1e-9))} pour un poste de commandement.`,`It takes ${nf(Math.ceil(BT.barracks.hp/s.dB-1e-9))} for a barracks, ${nf(Math.ceil(BT.hq.hp/s.dB-1e-9))} for a command post.`]:['Elle ne peut pas viser un bâtiment.','It cannot target a building.'],
+  dJ:s=>s.dJ?[`Il en faut ${nf(Math.ceil(UT.heli.hp/s.dJ-1e-9))} pour un hélicoptère de combat.`,`It takes ${nf(Math.ceil(UT.heli.hp/s.dJ-1e-9))} for a combat helicopter.`]:['Elle ne peut pas viser un appareil en vol.','It cannot target a flying aircraft.'],
+  dD:s=>[`Un drone kamikaze a ${nf(UT.drone.hp)} PV.`,`A kamikaze drone has ${nf(UT.drone.hp)} HP.`],
+  area:()=>['Tout ce qui est dans ce rayon est touché, de moins en moins fort vers le bord.','Everything within this radius is hit, less and less towards the edge.'],
+  cd:()=>['Temps entre deux tirs.','Time between two shots.'],
+  dps:()=>['Contre la cible qui lui convient le mieux, tant qu’elle a des munitions.','Against the target that suits it best, as long as it has ammunition.'],
+  rng:s=>[`La tourelle tire à ${cs(BT.turret.rng)} cases, le Patriot à ${cs(BT.patriot.rng)}.`,`The turret fires at ${cs(BT.turret.rng)} tiles, the Patriot at ${cs(BT.patriot.rng)}.`],
+  sp:s=>[`Traverse 50 cases en ${sec(50/s.sp)}. Un char met ${sec(50/(UT.tank.sp/TS))}.`,`Crosses 50 tiles in ${sec(50/s.sp)}. A tank takes ${sec(50/(UT.tank.sp/TS))}.`],
+  sight:()=>['Rayon de carte révélé autour d’elle.','Radius of the map revealed around it.'],
+  ammo:s=>s.ammo?['Ensuite il faut recharger, réarmer ou la remplacer.','After that it must reload, rearm or be replaced.']:['Elle tire sans jamais devoir recharger.','It fires without ever having to reload.'],
+  fly:()=>['Au bout de ce temps, l’appareil rentre tout seul.','After this time, the aircraft goes home by itself.'],
+  sig:()=>['Distance totale qu’il peut parcourir.','Total distance it can cover.'],
+  rl:()=>['Temps d’attente avant de pouvoir recommencer.','Waiting time before it can do it again.'],
+  heal:()=>['Points de vie rendus chaque seconde.','Hit points restored every second.'],
+  cap:()=>['Un groupe de commandos compte pour 5 places.','A commando group takes 5 seats.'],
+  load:()=>['Minerai transporté par voyage.','Ore carried per trip.']
+};
+/* ---------- dessin : vrais modèles du jeu ---------- */
+function withCtx(g,fn){const o=ctx,l=NOLOD;try{ctx=g;NOLOD=true;fn()}catch(e){}finally{ctx=o;NOLOD=l}}
+const BSP={};
+function bspr(t,team){
+  const k=t+team+(G?G.season:'');if(BSP[k])return BSP[k];
+  const d=BT[t],K=2.5,M=70,c=document.createElement('canvas');c.width=Math.ceil((d.w*TS+M*2)*K);c.height=Math.ceil((d.h*TS+M*2)*K);const g=c.getContext('2d');
+  withCtx(g,()=>{g.setTransform(K,0,0,K,M*K,M*K);MODELS[t](0,0,d.w*TS,d.h*TS,TC(team))});
+  return BSP[k]={c,M,K};
+}
+/* objets sans modèle propre dans le jeu : mine, caisse, missile, satellite */
+function artSp(g,t){
+  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  if(t==='lmine'){g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(3,5,20,14,0,0,7);g.fill();g.fillStyle='#2c322c';g.beginPath();g.ellipse(0,2,20,15,0,0,7);g.fill();g.fillStyle='#4b554a';g.beginPath();g.ellipse(0,-1,20,15,0,0,7);g.fill();g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=1.2;g.beginPath();g.ellipse(0,-1,12,9,0,0,7);g.stroke();for(let i=0;i<6;i++){const a=i*1.047;g.fillStyle='#2c322c';g.beginPath();g.arc(Math.cos(a)*16,-1+Math.sin(a)*11.6,1.7,0,7);g.fill()}g.fillStyle='#ff6a57';g.beginPath();g.ellipse(0,-2,4.4,3.4,0,0,7);g.fill()}
+  else if(t==='kpat'){g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(3,15,24,7,0,0,7);g.fill();R(-22,-12,44,26,'#5b6647');R(-22,-12,44,5,'#6f7b58');for(const x of [-22,-2,18])R(x,-12,4,26,'#414a33');R(-14,-3,12,9,'#dfe3d6');R(-12,-1,8,2,'#42a8ff');R(-12,3,8,1.4,'#8a917f');g.strokeStyle='#cfd5c8';g.lineWidth=1;g.beginPath();g.moveTo(-20,-12);g.lineTo(0,-23);g.lineTo(20,-12);g.stroke()}
+  else if(t==='bmis'){g.save();g.rotate(-.5);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(4,9,27,4,0,0,7);g.fill();R(-24,-5,38,10,'#e4e7df');R(-24,2,38,3,'#b9beb3');g.fillStyle='#c0392b';g.beginPath();g.moveTo(14,-5);g.quadraticCurveTo(24,-4,29,0);g.quadraticCurveTo(24,4,14,5);g.fill();R(-6,-5,3,10,'#42a8ff');g.fillStyle='#6a7266';for(const s of [-1,1]){g.beginPath();g.moveTo(-24,s*4);g.lineTo(-30,s*12);g.lineTo(-22,s*12);g.lineTo(-13,s*4);g.fill()}R(-28,-3,4,6,'#3a413a');g.restore()}
+  else{g.save();g.rotate(-.35);for(const s of [-1,1]){const x=s<0?-30:10;R(x,-7,20,14,'#2f6ba3');g.strokeStyle='#8fc3ee';g.lineWidth=.6;for(let i=0;i<=4;i++){g.beginPath();g.moveTo(x+i*5,-7);g.lineTo(x+i*5,7);g.stroke()}g.beginPath();g.moveTo(x,0);g.lineTo(x+20,0);g.stroke()}R(-10,-1,20,2,'#aab0a6');R(-7,-9,14,18,'#d9ddd2');R(-7,4,14,5,'#b6bbae');R(-7,-2,14,2.4,'#e6b53c');g.fillStyle='#eef1ea';g.beginPath();g.arc(0,13,6,0,3.1416);g.fill();g.restore()}
+}
+function thumb(cv,k,t){
+  if(k==='u'&&ENC_U[t]&&ENC_U[t].sp&&t!=='tgev'){const f=fit(cv),z=Math.min(f.w/70,f.h/46);f.g.setTransform(f.r*z,0,0,f.r*z,f.r*f.w/2,f.r*f.h/2);artSp(f.g,t);return}
+  const w=cv.clientWidth||64,h=cv.clientHeight||46,r=Math.min(3,devicePixelRatio||1)*encZ();cv.width=Math.round(w*r);cv.height=Math.round(h*r);
+  let th;try{th=k==='b'?sbThumb(t):uThumb(t)}catch(e){return}if(!th||!th.w)return;
+  const s=Math.min(cv.width/th.w,cv.height/th.h)*.94;cv.getContext('2d').drawImage(th.c,th.x0,th.y0,th.w,th.h,(cv.width-th.w*s)/2,(cv.height-th.h*s)/2,th.w*s,th.h*s);
+}
+function fit(cv){const r=Math.min(3,devicePixelRatio||1)*encZ(),w=cv.clientWidth,h=cv.clientHeight,W2=Math.round(w*r),H2=Math.round(h*r);if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2}return {g:cv.getContext('2d'),w,h,r}}
+function ground(g,x0,y0,x1,y1){
+  g.fillStyle='#26332a';g.fillRect(x0,y0,x1-x0,y1-y0);
+  g.strokeStyle='rgba(221,230,217,.06)';g.lineWidth=1;g.beginPath();
+  for(let x=Math.floor(x0/TS)*TS;x<x1;x+=TS){g.moveTo(x,y0);g.lineTo(x,y1)}for(let y=Math.floor(y0/TS)*TS;y<y1;y+=TS){g.moveTo(x0,y);g.lineTo(x1,y)}g.stroke();
+}
+function shotDraw(g,b){
+  const mis=b.k==='missile'||b.k==='patriot'||b.k==='jav';g.save();g.translate(b.x,b.y);g.rotate(b.a||0);
+  if(mis){const q=g.createLinearGradient(-46,0,0,0);q.addColorStop(0,'rgba(230,232,226,0)');q.addColorStop(1,'rgba(230,232,226,.6)');g.fillStyle=q;g.fillRect(-46,-1.6,44,3.2);g.fillStyle='#ffcf6a';g.fillRect(-7,-1.8,4,3.6);g.fillStyle='#f3f5ef';g.fillRect(-4,-1.6,10,3.2);g.fillStyle=b.k==='missile'?'#5db4ff':'#ff6a57';g.fillRect(4,-1.6,3,3.2)}
+  else{g.fillStyle='#ffd98a';g.fillRect(-7,-.9,11,1.8)}
+  g.restore();
+}
+function boomDraw(g,X,t){for(const x of X){const q=(t-x.t)/(x.r>30?.9:.4);if(q<0||q>1)continue;const r=x.r*(.35+.65*Math.sqrt(q));
+  const c=g.createRadialGradient(x.x,x.y,0,x.x,x.y,r);c.addColorStop(0,`rgba(255,236,170,${1-q})`);c.addColorStop(.45,`rgba(255,140,50,${.8*(1-q)})`);c.addColorStop(1,'rgba(70,60,50,0)');g.fillStyle=c;g.beginPath();g.arc(x.x,x.y,r,0,7);g.fill()}}
+function wreck(g,e){g.save();g.translate(e.x,e.y);g.fillStyle='rgba(8,9,8,.62)';const r=e.k==='b'?Math.max(e.w,e.h)*TS*.45:e.r*1.3;g.beginPath();g.ellipse(0,0,r,r*.72,0,0,7);g.fill();g.restore()}
+function entDraw(g,e){
+  if(e.k==='b'){const s=bspr(e.type,e.team),d=BT[e.type],x=e.tx*TS,y=e.ty*TS;g.drawImage(s.c,x-s.M,y-s.M,d.w*TS+s.M*2,d.h*TS+s.M*2);
+    withCtx(g,()=>{g.save();try{bldDyn({...e,x:d.w*TS/2+x,y:d.h*TS/2+y,q:[],cargo:[]},x,y,d.w*TS,d.h*TS,TC(e.team))}finally{g.restore()}});
+    if(e.hp<e.mhp){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x,y-10,d.w*TS,5);g.fillStyle=e.hp>e.mhp*.5?'#6fd08c':e.hp>e.mhp*.25?'#e6b53c':'#ff6a57';g.fillRect(x,y-10,d.w*TS*e.hp/e.mhp,5)}}
+  else withCtx(g,()=>drawUnit(e));
+}
+/* ---------- boucle d'animation : une seule, arrêtée si fermée ou hors de l'écran ---------- */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function play(cv,A,onEnd){
+  halt();let last=performance.now(),vis=true,pause=false;
+  const io='IntersectionObserver' in window?new IntersectionObserver(e=>{vis=e[e.length-1].isIntersecting;if(vis)last=performance.now()}):null;if(io)io.observe(cv);
+  const fr=now=>{if(ENC.run!==R_)return;ENC.raf=requestAnimationFrame(fr);const dt=Math.min(.1,(now-last)/1000);last=now;if(!vis||pause||document.hidden)return;
+    let r=dt;while(r>1e-5){const s=Math.min(1/60,r);A.step(s);r-=s}A.draw();if(A.over&&A.over()){halt();if(onEnd)onEnd()}};
+  const R_=ENC.run={io,set pause(v){pause=v;last=performance.now()},get pause(){return pause}};ENC.raf=requestAnimationFrame(fr);return R_;
+}
+function halt(){if(ENC.run){if(ENC.run.io)ENC.run.io.disconnect();ENC.run=null}cancelAnimationFrame(ENC.raf)}
+/* ---------- démo de la fiche : un vol complet ---------- */
+const PH=[['Décollage','Takeoff'],['Frappe','Strike'],['Retour','Return'],['Recharge','Reload']];
+function jetDemo(cv,ui){
+  const AX=0,AY=-147,RY=0,TX=1150;let u,tg,B,X,ph,t,tm;
+  const reset=()=>{const F=foeTeam();t=0;tm=0;ph=0;B=[];X=[];u={...fake('u','jet',0),id:1009,x:24,y:RY,a:0,ta:0,ak:0,ammo:UT.jet.missiles,cd:0,v:0,mv:1,order:null,path:null,taxi:{roll:1}};
+    tg=[-1,0,1].map((i,n)=>({...fake('u','tank',F),id:1030+n,x:TX+Math.abs(i)*22,y:RY+i*52,a:Math.PI,ta:Math.PI,order:null,path:null,mv:0}))};
+  reset();
+  const W=BT.airport.w*TS;
+  function step(dt){
+    t+=dt;tm+=dt;
+    if(ph===0){u.v=Math.min(UT.jet.sp,u.v+(u.x<W?120:200)*dt);u.x+=u.v*dt;u.ak=clamp((u.x-W*.5)/(W*.6),0,1);if(u.ak>=1)u.taxi=null;if(u.x>W+60&&u.v>=UT.jet.sp){ph=1;tm=0}}
+    else if(ph===1){u.cd-=dt;let e=null,bd=1e9;for(const q of tg)if(q.hp>0){const d=dist(u.x,u.y,q.x,q.y);if(d<bd){bd=d;e=q}}
+      if(!e||u.ammo<=0){ph=2;tm=0}else{jetGo(u,e.x,e.y,UT.jet.sp,dt);if(u.cd<=0&&jetAim(u,e)){B.push({x:u.x+Math.cos(u.a)*8,y:u.y+Math.sin(u.a)*8,tg:e,sp:JET_MSP,j:1,dmg:UT.jet.dmg});u.ammo--;u.cd=JET_CD}}}
+    else if(ph===2){const ex=W+190,far=!u.fin&&(u.x>ex+20);if(!u.fin){jetGo(u,ex,RY,UT.jet.sp,dt);if(dist(u.x,u.y,ex,RY)<60&&Math.cos(u.a)<-.5)u.fin=1;if(u.x<ex-60)u.fin=1}
+      else{const k=clamp((u.x-(W-40))/230,0,1);u.ak=k;const sp=90+(UT.jet.sp*.6-90)*k;u.a+=clamp(wrapA(Math.PI-u.a),-2.2*dt,2.2*dt);u.x-=sp*dt;u.y+=(RY-u.y)*Math.min(1,dt*4);if(u.x<=W-90){ph=3;tm=0;u.ak=0}}}
+    else{const q=clamp(tm/3,0,1);u.ammo=Math.floor(UT.jet.missiles*q);if(tm>4)reset()}
+    for(let i=B.length-1;i>=0;i--){const b=B[i],e=b.tg,dx=e.x-b.x,dy=e.y-b.y,d=Math.hypot(dx,dy),s=b.sp*dt;b.a=Math.atan2(dy,dx);
+      if(d<=s+3){B.splice(i,1);X.push({x:b.x,y:b.y,t,r:20});if(e.hp>0){e.hp-=b.dmg;if(e.hp<=0)X.push({x:e.x,y:e.y,t,r:38})}}else{b.x+=dx/d*s;b.y+=dy/d*s}}
+  }
+  function draw(){
+    const f=fit(cv),g=f.g;if(!f.w)return;const z=clamp(f.w/520,.72,1.5),vw=f.w/z,vh=f.h/z;
+    const look=ph===1?clamp((TX-u.x)*.4,-120,120):ph===3?20:Math.cos(u.a)*70;u.cx=u.cx==null?u.x+look:u.cx+(u.x+look-u.cx)*.12;
+    const x0=u.cx-vw/2,y0=-vh/2;g.setTransform(f.r*z,0,0,f.r*z,-x0*f.r*z,-y0*f.r*z);
+    ground(g,x0,y0,x0+vw,y0+vh);
+    if(x0<W+90)entDraw(g,{...fake('b','airport',0),tx:AX/TS,ty:AY/TS,id:1005,a:0});
+    for(const e of tg)e.hp>0?entDraw(g,e):wreck(g,e);
+    entDraw(g,u);for(const b of B)shotDraw(g,b);boomDraw(g,X,t);
+    const fast=ph===3?Math.round(RLD/3):1;
+    ui(ph,u.ammo,ph===3?T('accéléré ×','sped up ×')+fast:T('vitesse réelle','real speed'),ph===3?RLD*(1-clamp(tm/3,0,1)):null);
+  }
+  return {step,draw,still(){for(let i=0;i<9000&&!(ph===1&&u.ammo===UT.jet.missiles-2);i++)step(1/60);u.cx=null;draw()}};
+}
+/* ---------- scène de duel : sert aux démos et au simulateur ---------- */
+const CAM=()=>({x:null,z:null});
+function camTo(cam,x,y,z,k){if(cam.x==null){cam.x=x;cam.y=y;cam.z=z}else{cam.x+=(x-cam.x)*k;cam.y+=(y-cam.y)*k;cam.z+=(z-cam.z)*k}}
+function begin(cv,cam){const f=fit(cv);if(!f.w)return null;const z=cam.z,vw=f.w/z,vh=f.h/z,x0=cam.x-vw/2,y0=cam.y-vh/2;f.g.setTransform(f.r*z,0,0,f.r*z,-x0*f.r*z,-y0*f.r*z);ground(f.g,x0,y0,x0+vw,y0+vh);return Object.assign(f,{x0,y0,vw,vh,z})}
+/* une unité furtive ennemie est dessinée pâle tant qu'elle n'a pas tiré */
+function unitShow(g,S,u){
+  const hid=hides(u.type)&&!(u.rev>S.t),c=Object.assign({},u,{rev:u.rev>S.t||u.side?1e12:0,mv:u.mv||0,lf:u.lf!=null&&S.t-u.lf<.12?G.t:-9,cargo:[],tg:null,hold:false});
+  if(u.type==='ugv')c.mn=2;if(hid&&u.side)g.globalAlpha=.45;entDraw(g,c);g.globalAlpha=1;
+}
+function mslDraw(g,m){const p=m.t/m.dur,x=m.x0+(m.x1-m.x0)*p,y=m.y0+(m.y1-m.y0)*p,h=Math.min(170,m.h*.6)*4*p*(1-p),q=Math.max(0,p-.04),xq=m.x0+(m.x1-m.x0)*q,yq=m.y0+(m.y1-m.y0)*q-Math.min(170,m.h*.6)*4*q*(1-q),big=m.kind==='icbm';
+  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(x,y,big?10:4,big?4:2,0,0,7);g.fill();
+  const an=Math.atan2(y-h-yq,x-xq)||0,k=big?2.4:m.kind==='bomb'?1.6:1;g.save();g.translate(x,y-h);g.rotate(an);
+  if(m.kind!=='bomb'&&m.kind!=='shell'){const w=g.createLinearGradient(-60*k,0,0,0);w.addColorStop(0,'rgba(235,235,228,0)');w.addColorStop(1,'rgba(235,235,228,.65)');g.fillStyle=w;g.fillRect(-60*k,-1.6*k,58*k,3.2*k)}
+  g.fillStyle=m.kind==='bomb'||m.kind==='shell'?'#1a1d1a':'#eef0ea';g.fillRect(-6*k,-1.7*k,11*k,3.4*k);g.fillStyle=m.kind==='shell'?'#ffb35a':'#c0392b';g.fillRect(4*k,-1.7*k,3*k,3.4*k);g.restore()}
+function drawSim(cv,S,cam,o){
+  o=o||{};const f0=fit(cv);if(!f0.w)return;
+  const A=S.A.filter(u=>u.hp>0&&!u.ret),ref=A.length?A:S.A.slice(0,1),xs=[],ys=[];
+  const ctr=u=>{if(u.side&&u.type==='jet'){xs.push(u.hx);ys.push(u.hy)}else{xs.push(u.x);ys.push(u.y)}};
+  const lead=S.at==='jet'||S.at==='bomber'||isCons(S.at)?ref.reduce((a,b)=>b.x>a.x?b:a,ref[0]):null;
+  if(lead)ctr(Object.assign({},lead,{x:Math.max(lead.x,-520)}));else for(const u of ref)ctr(u);
+  for(const d of S.D){ctr(d);if(d.k==='b'){xs.push(d.x+d.w*TS*.6);ys.push(d.y-d.h*TS*.6,d.y+d.h*TS*.6)}}
+  const x0=Math.min(...xs)-46,x1=Math.max(...xs)+46,y0=Math.min(...ys)-44,y1=Math.max(...ys)+44,z=clamp(Math.min(f0.w/(x1-x0),f0.h/(y1-y0)),.2,f0.w>600?2.2:1.7);
+  camTo(cam,(x0+x1)/2,(y0+y1)/2,z,.09);const f=begin(cv,cam),g=f.g;
+  if(S.arm&&S.rD&&!o.noring){g.strokeStyle='rgba(255,106,87,.75)';g.setLineDash([8,7]);g.lineWidth=1.5/f.z;{const L=S.D.filter(d=>d.hp>0&&!d.sub),d=L[L.length>>1];if(d){g.beginPath();g.arc(d.x,d.y,S.rD,0,7);g.stroke()}}g.setLineDash([])}
+  if(S.at==='jammer'||S.dtp==='jammer'&&S.arm){const L=S.at==='jammer'?S.A:S.D;g.strokeStyle='rgba(188,149,255,.8)';g.lineWidth=1.5/f.z;for(const d of L)if(d.hp>0){g.beginPath();g.arc(d.x,d.y,JAM_R*((S.t*.7)%1),0,7);g.stroke()}}
+  for(const d of S.D)if(!(d.hp>0)&&!d.sub&&!d.boom)wreck(g,d);for(const u of S.A)if(!(u.hp>0)&&!u.boom&&!isCons(u.type))wreck(g,u);
+  for(const c of S.C){g.strokeStyle='#e6b53c';g.lineWidth=3;const q=Math.min(1,c.t/.5);g.beginPath();g.moveTo(c.x0,c.y0);g.lineTo(c.x0+(c.x1-c.x0)*q,c.y0+(c.y1-c.y0)*q);g.stroke()}
+  for(const d of S.D)if(d.hp>0&&d.k==='b')entDraw(g,Object.assign({},d,{tg:null}));
+  if(o.under)o.under(g,S);
+  for(const d of S.D)if(d.hp>0&&d.k==='u')unitShow(g,S,d);
+  for(const u of S.A)if(u.hp>0){if(u.op){g.strokeStyle='rgba(230,181,60,.8)';g.lineWidth=1/f.z;g.beginPath();g.moveTo(u.op.x,u.op.y);g.lineTo(u.x,u.y);g.stroke()}if(u.lt0!=null&&S.t<u.lt0)continue;if(!(o.hideA&&!u.sub))unitShow(g,S,u)}
+  for(const q of S.Z)if(S.t-q.t<.16){g.strokeStyle='rgba(120,255,190,.9)';g.lineWidth=2.4/f.z;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x1,q.y1);g.stroke()}
+  for(const b of S.B)shotDraw(g,b);for(const m of S.M)mslDraw(g,m);boomDraw(g,S.X,S.t);
+}
+/* ---------- démos ---------- */
+const X1=k=>k>1?T('accéléré ×','sped up ×')+nf(k,k<3?1:0):T('vitesse réelle','real speed');
+/* une démo = {step,draw,still,spd()} ; celles-ci rejouent un duel en boucle */
+function simDemo(cv,d,o){
+  const at=typeof d[0]==='string'?d[0]:ENC.unit,a=typeof d[0]==='string'?d.slice(1):d,[nA,k,t,nD]=a,seed=duel(at,nA,k,t,nD).seed||1;
+  const full=solve1(at,nA,k,t,nD,{seed}),len=(full.win?(full.t0||0)+full.tk:full.tEnd)+1.4,spd=len>14?Math.ceil(len/11):1;
+  let S,cam,w;const reset=()=>{S=mkSim(at,nA,k,t,nD,{seed});cam=CAM();w=0};reset();
+  return {step(dt){for(let i=0;i<spd;i++){S.step(dt);w+=dt;if(S.done)S.t+=dt}if(w>len+.6*spd)reset()},draw(){drawSim(cv,S,cam,o)},spd:()=>X1(spd),
+    still(){for(let i=0;i<14000&&!S.hits&&!S.done;i++)S.step(1/60);this.draw()}};
+}
+const ease=q=>q<0?0:q>1?1:q*q*(3-2*q),lerp=(a,b,q)=>a+(b-a)*q;
+const bar2=(g,x,y,w,q,c)=>{g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-w/2,y,w,5);g.fillStyle=c||'#e6b53c';g.fillRect(x-w/2,y,w*clamp(q,0,1),5)};
+const uAt=(t,x,y,a,ex)=>Object.assign({...fake('u',t,0),id:1100,x,y,a,ta:a},ex);
+const bAt=(t,x,y,ex)=>{const d=BT[t];return Object.assign({...fake('b',t,0),id:1200,x,y,tx:x/TS-d.w/2,ty:y/TS-d.h/2},ex)};
+/* scène écrite à la main : durée, accélération, cadrage (largeur, hauteur en px du jeu) et dessin en fonction du temps */
+function scene(cv,len,spd,vw,vh,fn,cxy){let t=0;const cam=CAM();return {step(dt){t+=dt;if(t>len)t=0},draw(){const f=fit(cv);if(!f.w)return;const z=Math.min(f.w/vw,f.h/vh);cam.x=cxy?cxy(t)[0]:0;cam.y=cxy?cxy(t)[1]:0;cam.z=z;const q=begin(cv,cam);fn(q.g,t,q)},spd:()=>typeof spd==='function'?spd(t):X1(spd),still(){t=len*.55;this.draw()}}}
+const SCN={
+  heal(cv){const me=ENC.unit,D=UT[me],mech=me==='mech',pt=mech?'tank':'rifle',n=me==='ambulance'?5:mech?1:3,M=UT[pt].hp,L=[...Array(n)].map((_,i)=>({x:me==='ambulance'?Math.cos(i*1.26)*62:mech?30:26+(i%2)*16,y:me==='ambulance'?Math.sin(i*1.26)*52:(i-(n-1)/2)*30}));
+    const per=(M*.65)/D.heal,tot=me==='ambulance'?per:per*n,k=tot>9?Math.ceil(tot/8):1,len=1.4+tot/k+1.2;
+    return scene(cv,len,k,250,150,(g,t)=>{const q=Math.max(0,t-1.4)*k;L.forEach((p,i)=>{const h=Math.min(M,M*.35+D.heal*(me==='ambulance'?q:clamp(q-i*per,0,per)));entDraw(g,uAt(pt,p.x,p.y,-.5,{id:1101+i,hp:h}))});
+      const mx=lerp(-120,me==='ambulance'?0:-6,ease(t/1.3));g.strokeStyle=mech?'rgba(230,181,60,.45)':'rgba(111,208,140,.45)';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.arc(mx,0,D.hr,0,7);g.stroke();g.setLineDash([]);entDraw(g,uAt(me,mx,0,0,{mv:t<1.3?1:0,hl:t>1.4?G.t:-9}))})},
+  rep(cv){const d=BT.barracks,R=REP_RATE*HPK,need=d.hp*.65/R,k=need>9?Math.ceil(need/8):1,len=1.5+need/k+1.2;return scene(cv,len,k,260,170,(g,t)=>{const q=Math.max(0,t-1.5)*k,h=Math.min(d.hp,d.hp*.35+R*q);entDraw(g,bAt('barracks',30,6,{hp:h}));const x=lerp(-130,-28,ease(t/1.4));if(t>1.5&&h<d.hp){g.strokeStyle='rgba(111,208,140,.8)';g.lineWidth=2;g.beginPath();g.moveTo(x+10,20);g.lineTo(18,6);g.stroke()}entDraw(g,uAt('rep',x,20,0,{mv:t<1.4?1:0}))})},
+  doz(cv){const d=BT.power,k=Math.max(1,Math.round(d.bt/7)),len=1.5+d.bt/k+1.3;return scene(cv,len,k,270,180,(g,t)=>{const q=clamp((t-1.5)*k/d.bt,0,1),e=bAt('power',34,6),x=e.tx*TS,y=e.ty*TS,w=d.w*TS,h=d.h*TS;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x,y,w,h);g.strokeStyle='#e6b53c';g.setLineDash([6,5]);g.strokeRect(x,y,w,h);g.setLineDash([]);
+      g.save();g.beginPath();const top=y-60,tot=h+64;g.rect(x-30,top+tot*(1-q),w+80,tot*q+30);g.clip();entDraw(g,e);g.restore();if(q<1)bar2(g,34,y-18,w,q);entDraw(g,uAt('doz',lerp(-140,-16,ease(t/1.4))+(q>0&&q<1?Math.sin(t*7)*2:0),18,0,{mv:t<1.4?1:0}))})},
+  harv(cv){const cap=UT.harv.cap,fill=cap/16,trip=230/UT.harv.sp,k=Math.max(1,Math.round((fill+trip*2)/11)),a=fill/k,b=trip/k,len=a+2*b+1.2;return scene(cv,len,k,400,190,(g,t)=>{
+      for(let i=0;i<26;i++){const x=-140+Math.sin(i*12.9)*40,y=Math.sin(i*7.3+1)*62;g.fillStyle=i%3?'#e6b53c':'#b98a22';g.beginPath();g.ellipse(x,y,5+(i%3),3.4,0,0,7);g.fill()}
+      entDraw(g,bAt('hq',140,0));let x=-140,ang=0,ld=1;if(t<a)ld=t/a;else if(t<a+b)x=lerp(-140,78,(t-a)/b);else if(t<a+b+.8){x=78;ld=0}else{x=lerp(78,-140,clamp((t-a-b-.8)/b,0,1));ang=Math.PI;ld=0}
+      entDraw(g,uAt('harv',x,20,ang,{load:ld*cap,mv:t>a?1:0}));bar2(g,x,-8,44,ld);if(t>a+b&&t<a+b+1){g.fillStyle='#e6b53c';g.font='700 15px Barlow,sans-serif';g.textAlign='center';g.fillText('+'+nf(cap*VAL.or),78,-14-(t-a-b)*14)}})},
+  mcv(cv){const d=BT.hq,k=Math.max(1,Math.round(d.bt/6)),len=1.8+d.bt/k+1.5;return scene(cv,len,k,280,190,(g,t)=>{const q=clamp((t-1.8)*k/d.bt,0,1),e=bAt('hq',0,8);if(q<1&&t<1.8+.4)entDraw(g,uAt('mcv',lerp(-170,0,ease(t/1.7)),8,0,{mv:t<1.7?1:0}));
+      if(q>0){const y=e.ty*TS,top=y-70,tot=d.h*TS+74;g.save();g.beginPath();g.rect(-90,top+tot*(1-q),200,tot*q+30);g.clip();entDraw(g,e);g.restore();if(q<1)bar2(g,0,y-22,96,q)}})},
+  hack(cv){const D=hk('barracks'),len=1.6+D+1.8,F=foeTeam();return scene(cv,len,1,250,160,(g,t)=>{const q=clamp((t-1.6)/D,0,1);entDraw(g,bAt('barracks',26,4,{team:q<1?F:0}));if(q>0&&q<1){g.strokeStyle='rgba(111,208,140,.95)';g.lineWidth=5;g.beginPath();g.arc(26,4,50,-1.57,-1.57+6.283*q);g.stroke()}
+      entDraw(g,uAt('hacker',lerp(-120,-24,ease(t/1.5)),18,0,{mv:t<1.5?1:0}))})},
+  van(cv){const len=8,F=foeTeam(),B=[['barracks',70,-44],['power',120,40],['factory',10,44]];return scene(cv,len,1,430,250,(g,t)=>{const b=t>4.4;if(!b)for(const q of B)entDraw(g,bAt(q[0],q[1],q[2],{team:F}));else for(const q of B)wreck(g,bAt(q[0],q[1],q[2]));
+      if(!b)entDraw(g,uAt('tgev',lerp(-220,44,ease(t/3.4)),2,0,{disg:1,bomb:1,mv:t<3.4?1:0}));else{const q=(t-4.4)/2.4;if(q<1){const r=230*Math.sqrt(q),c=g.createRadialGradient(44,2,0,44,2,r);c.addColorStop(0,`rgba(255,250,220,${1-q})`);c.addColorStop(.5,`rgba(255,160,60,${.85*(1-q)})`);c.addColorStop(1,'rgba(90,70,50,0)');g.fillStyle=c;g.beginPath();g.arc(44,2,r,0,7);g.fill()}}})},
+  chinook(cv){const len=12;return scene(cv,len,1,440,230,(g,t)=>{/* 1 arrive, 2 se pose pour l'infanterie, 3 accroche le char, 4 repart */
+      const hx=t<2?lerp(-280,-90,ease(t/2)):t<5?-90:t<6.5?lerp(-90,70,ease((t-5)/1.5)):t<8.5?70:lerp(70,330,ease((t-8.5)/3)),ld=t>2&&t<5?Math.min(1,(t-2)/.7,(5-t)/.6):0,cab=t>6.5?Math.min(1,(t-6.5)/1.2):0,up=t>8.5;
+      for(let i=0;i<4;i++){const s=2.7+i*.35,q=ease((t-s)/.8);if(q<1)entDraw(g,uAt('rifle',lerp(-150,-96,q),lerp(40+((i%2)*18),4,q)+(i>1?14*(1-q):0),-.6,{id:1120+i,mv:q>0?1:0}))}
+      const tx=up?hx:70;entDraw(g,uAt('tank',tx,30,0,{id:1130}));if(cab){g.strokeStyle='rgba(20,22,20,.85)';g.lineWidth=1.2;for(const s of [-9,9]){g.beginPath();g.moveTo(hx+s*.4,0);g.lineTo(hx+s,lerp(0,28,cab));g.stroke()}}
+      entDraw(g,uAt('chinook',hx,0,0,{lnd:ld,mv:1}))})},
+  mine(cv){const F=foeTeam(),len=7,hit=170/UT.tank.sp,d=MINE_DMG*(1-(UT.tank.r+10)/(MINE_R*1.5));return scene(cv,len,1,300,150,(g,t)=>{const b=t>hit,x=Math.min(-150+UT.tank.sp*t,-150+UT.tank.sp*hit+(b?UT.tank.sp*(t-hit):0));if(!b){g.fillStyle='#3a413a';g.beginPath();g.arc(42,0,5.5,0,7);g.fill();g.fillStyle='#ff6a57';g.beginPath();g.arc(42,0,1.8,0,7);g.fill()}
+      entDraw(g,uAt('tank',x,0,0,{team:F,hp:b?UT.tank.hp-d:UT.tank.hp,mv:1}));boomDraw(g,[{x:42,y:0,t:hit,r:40}],t)})},
+  roof(cv){const s=simDemo(cv,['heli',2,'b','patriot',1]);return s},
+  silo(cv){const F=foeTeam(),B=[[380,-40,'barracks'],[420,50,'power']],len=8.5;return scene(cv,len,1,470,220,(g,t)=>{entDraw(g,bAt('silo',0,0));const hit=5.5;for(const b of B)if(t<hit)entDraw(g,bAt(b[2],b[0],b[1],{team:F}));else wreck(g,bAt(b[2],b[0],b[1]));
+      if(t>1&&t<hit)mslDraw(g,{x0:0,y0:0,x1:395,y1:5,t:t-1,dur:hit-1,h:240,kind:'icbm'});boomDraw(g,[{x:395,y:5,t:hit,r:MIS_R*.8}],t)},()=>[200,0])},
+  sat(cv){const len=14;return scene(cv,len,1,SAT_R*3.2,SAT_R*1.9,(g,t,f)=>{const a=t/len*6.283,x=Math.cos(a)*SAT_R*.8,y=Math.sin(a)*SAT_R*.25;entDraw(g,bAt('hq',-260,80,{team:foeTeam()}));entDraw(g,bAt('factory',300,-120,{team:foeTeam()}));entDraw(g,bAt('airport',380,220,{team:foeTeam()}));
+      g.fillStyle='rgba(5,8,6,.82)';g.beginPath();g.rect(f.x0,f.y0,f.vw,f.vh);g.moveTo(x+SAT_R,y);g.arc(x,y,SAT_R,0,6.2832,true);g.fill();g.strokeStyle='#8be0ff';g.lineWidth=3;g.beginPath();g.arc(x,y,SAT_R,0,7);g.stroke();g.fillStyle='#dfe8ea';g.fillRect(x-14,y-10,28,20);g.fillStyle='#3f7fb8';g.fillRect(x-58,y-9,40,18);g.fillRect(x+18,y-9,40,18)})}
+};
+function jetScene(cv,ui){const J=jetDemo(cv,(p,am,tx)=>{J.tx=tx;ui(p,am)});return Object.assign(J,{spd:()=>J.tx||''})}
+function mkDemo(cv,U,ui){const d=U.d;return d==='jet'?jetScene(cv,ui):typeof d==='string'?SCN[d](cv):simDemo(cv,d)}
+function demoCap(t,U){const d=U.d,n=(c,x)=>c+' × '+x;if(typeof d!=='object')return '';const s=typeof d[0]==='string',at=s?d[0]:t,a=s?d.slice(1):d;return `${n(a[0],UT[at].n)} ${T('contre','against')} ${n(a[3],NM(a[1],a[2]))}`}
+/* ---------- styles ---------- */
+/* Concept : fiche technique de hangar. Le modèle au centre, ses cotes autour, fond quadrillé de plan. */
+const CSS=`
+#enc{--air:#5db4ff;--drone:#bc95ff;position:fixed;inset:0;z-index:31;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;font:15px/1.45 var(--body);touch-action:pan-y;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+body.encon #toast{z-index:40!important;position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;margin:0 auto!important;transform:none!important;width:fit-content!important;max-width:min(88%,560px)!important;zoom:1!important;background:#141a16;font-size:15px}
+body.encmenu #toast{display:none}
+#enc *{box-sizing:border-box}#enc [hidden]{display:none!important}
+#enc button{touch-action:manipulation}
+#enc :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#enc .top{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+#enc .top b{font:900 18px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#enc .bt{min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid #3a4a3d;background:transparent;color:var(--fg);font:600 14px/1.15 var(--body);white-space:nowrap}
+#enc .bt:hover{border-color:var(--accent)}
+#enc .bt.pri{background:var(--accent);border-color:var(--accent);color:#1a1405}
+#enc .top .bt.pz{margin-left:auto}
+#enc .bod{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#enc .lst{display:none}
+#enc .sc{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+#enc .in{max-width:1060px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom,0px));display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+#enc .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+#enc .tabs button{min-height:44px;border:0;background:var(--panel);font:600 15px var(--body);color:#a9b6a8}
+#enc .tabs button[aria-selected=true]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -3px var(--accent)}
+#enc h2,#enc h3{margin:0;font-family:var(--display);text-transform:uppercase;text-wrap:balance}
+#enc h2{overflow-wrap:anywhere;font-weight:900;font-size:40px;line-height:.95;letter-spacing:.03em}
+#enc h3{font-weight:700;font-size:21px;line-height:1.1;letter-spacing:.05em}
+#enc p{margin:0}
+#enc .kd{color:var(--air);font-weight:600;font-size:14px}
+#enc .role{font-size:18px;line-height:1.35;max-width:46ch;text-wrap:pretty}
+#enc .hd{display:grid;gap:8px}
+#enc .plan{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);align-items:stretch;border:1px solid var(--line);border-radius:4px;overflow:hidden;
+ background:linear-gradient(rgba(93,180,255,.07) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,rgba(93,180,255,.07) 1px,transparent 1px) 0 0/22px 22px,#101a1c}
+#enc .plan canvas{width:100%;height:210px;display:block}
+#enc .plan .co{display:flex;flex-direction:column;justify-content:space-between;padding:16px 0 16px 12px}
+#enc .plan .co.r{padding:16px 12px 16px 0;text-align:right}
+#enc .plan .q b{display:block;font:700 25px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+#enc .plan .q span{font-size:13px;color:#a9c0cf;line-height:1.2;display:block;margin-top:3px}
+#enc .plan .q{border-bottom:1px solid rgba(93,180,255,.5);padding-bottom:6px}
+#enc .sec{display:grid;gap:10px;align-content:start}
+#enc .demo{position:relative;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#26332a}
+#enc .demo canvas{display:block;width:100%;height:220px}
+#enc .ph{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px;color:#a9b6a8}
+#enc .ph i{font-style:normal}#enc .ph i.on{color:var(--fg);font-weight:600;box-shadow:0 2px var(--accent)}
+#enc .ph .mi{margin-left:auto;display:flex;gap:3px;align-items:center}
+#enc .ph .mi u{width:5px;height:14px;background:#38453b;border-radius:1px}#enc .ph .mi u.f{background:var(--accent)}
+#enc .spd{position:absolute;left:8px;top:8px;background:rgba(10,14,11,.82);padding:3px 8px;border-radius:3px;font-size:13px;pointer-events:none}
+#enc .pp{position:absolute;right:6px;top:6px;background:rgba(10,14,11,.82)}
+#enc .vs{display:grid;gap:18px}
+#enc .grd{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+#enc .tg{display:grid;grid-template-rows:50px auto;gap:4px;justify-items:center;align-content:start;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:6px 5px 7px;color:var(--fg);font:500 13px/1.2 var(--body);min-height:96px}
+#enc .tg:hover,#enc .tg[aria-pressed=true]{border-color:var(--accent);background:var(--panel2)}
+#enc .tg canvas{width:80px;height:50px}
+#enc .tg small{font-size:12.5px;color:#a9b6a8;display:block}
+#enc .hh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+#enc .hh span{font-size:14px;color:#a9b6a8}
+#enc .ok h3{color:#6fd08c}#enc .ko h3{color:#ff8a7a}#enc .no h3{color:#c9c4b4}
+#enc .tbl{display:grid;border-top:1px solid var(--line)}
+#enc .rw{display:grid;grid-template-columns:minmax(102px,1.35fr) minmax(0,1fr) 120px;gap:10px;align-items:center;min-height:46px;padding:5px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;width:100%}
+#enc .rw:hover{background:var(--panel)}
+#enc .rw .v{font:600 17px/1.15 var(--body);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+#enc .ax{position:relative;height:16px}
+#enc .ax::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:var(--line)}
+#enc .ax i{position:absolute;top:4px;width:2px;height:8px;background:#6d7d70;margin-left:-1px}
+#enc .ax i.me{top:1px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--air);border:2px solid var(--bg)}
+#enc .xp{padding:10px 2px 14px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+#enc .rk{display:grid;grid-template-columns:minmax(102px,1.35fr) minmax(0,1fr) 120px;gap:3px 10px;font-size:13.5px;color:#b5c1b4;align-items:center}
+#enc .rk div{height:8px;background:#3c4a40;border-radius:1px}#enc .rk .me{color:var(--fg);font-weight:600}#enc .rk div.me{background:var(--air)}
+#enc .rk span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
+#enc .od{display:grid;gap:12px}
+#enc .od>div{display:grid;gap:2px}
+#enc .od b{font-weight:600;font-size:16px}
+#enc .od span{color:#b5c1b4;max-width:60ch}
+#enc .li{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+#enc .li li{display:grid;grid-template-columns:20px minmax(0,1fr);max-width:62ch}
+#enc .li li::before{content:"✕";color:#ff8a7a;font-weight:600}
+#enc .du{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#enc .sd{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:10px 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;justify-items:center;align-content:space-between}
+#enc .sd.a{border-top:3px solid var(--me)}#enc .sd.d{border-top:3px solid var(--foe)}
+#enc .sd .pk{background:none;border:0;padding:0;display:grid;justify-items:center;gap:4px;width:100%;min-height:44px;font:600 16px/1.2 var(--body);text-align:center;color:inherit}
+#enc .sd .pk canvas{width:100%;max-width:130px;height:74px}
+#enc .sd .pk em{font-style:normal;font-weight:600;font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#enc .st{display:flex;align-items:center;gap:2px}
+#enc .st .bt{width:44px;padding:0;font-size:22px}
+#enc .st output{min-width:32px;text-align:center;font:700 25px/1 var(--display);font-variant-numeric:tabular-nums}
+#enc .ver{display:grid;gap:6px;border-left:4px solid var(--c);padding:2px 0 2px 14px}
+#enc .ver strong{font:700 27px/1.08 var(--display);letter-spacing:.015em;color:var(--c);text-wrap:balance}
+#enc .fx{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:0}
+#enc .fx div{flex:1 1 150px;background:var(--panel);padding:10px 12px}
+#enc .fx dt{font-size:14px;color:#a9b6a8;line-height:1.25}#enc .fx dd{margin:3px 0 0;font:600 18px/1.2 var(--body);font-variant-numeric:tabular-nums}
+#enc .fx dd small{display:block;font-weight:400;font-size:14px;color:#b5c1b4;margin-top:2px}
+#enc .nt{font-size:14px;color:#a9b6a8;max-width:64ch}
+#enc .pick{display:grid;gap:14px;border:1px solid var(--accent);border-radius:4px;padding:12px;background:#10150f}
+#enc.wide .bod{grid-template-columns:236px minmax(0,1fr)}
+#enc.wide .lst{display:block;border-right:1px solid var(--line);background:var(--panel);padding:10px}
+#enc .lst button{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;width:100%;min-height:54px;border:0;border-left:3px solid transparent;background:none;text-align:left;font:600 14.5px/1.2 var(--body);padding:4px 6px;color:var(--fg)}
+#enc .lst button[aria-current]{background:var(--panel2);border-left-color:var(--air)}
+#enc .lst button:disabled{opacity:.5;cursor:default}#enc .lst small{font-weight:400;font-size:13px;color:#a9b6a8;display:block}
+#enc .lst canvas{width:62px;height:44px}
+#enc.wide .in{padding:20px 26px 36px}
+#enc.mid .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;align-items:start}
+#enc .two{display:grid;gap:22px}
+#enc.mid .plan canvas{height:236px}#enc.mid .demo canvas{height:270px}
+#enc.mid h2{font-size:52px}
+#enc.mid .tabs{max-width:420px}
+#row .btn.encb{border-color:#5db4ff!important;color:#5db4ff!important}
+
+#enc .tabs.nav{grid-template-columns:1fr 1fr 1fr 1.35fr 1fr;border-radius:0;border-width:0 0 1px;flex:none}
+#enc .tabs.nav button{font-size:14px;padding:0 2px;min-width:0;overflow:hidden}
+#enc .flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#enc .flt .bt[aria-pressed=true]{border-color:var(--accent);background:var(--panel2);color:var(--accent)}
+#enc select{min-height:44px;background:var(--panel);color:var(--fg);border:1px solid #3a4a3d;border-radius:4px;padding:6px 10px;font:600 15px var(--body)}
+#enc .flt label{display:flex;gap:8px;align-items:center;font-size:14px;color:#a9b6a8;margin-left:auto}
+#enc .hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+#enc .cd{position:relative;display:grid;gap:3px;align-content:start;text-align:left;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 10px 10px;color:var(--fg);font:400 14px/1.3 var(--body)}
+#enc .cd:hover{border-color:var(--accent);background:var(--panel2)}
+#enc .cd canvas{width:calc(100% + 20px);margin:0 -10px 5px;height:84px;background:#101a1c;border-radius:3px 3px 0 0}
+#enc .cd b{font:600 16px/1.2 var(--body)}
+#enc .cd span{color:#b5c1b4;font-variant-numeric:tabular-nums}
+#enc .cd.lk canvas{opacity:.5}#enc .cd .lk2{color:#e6b53c}
+#enc .pn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+#enc .pn span{text-align:center;font-size:14px;color:#a9b6a8}
+#enc .cap{font-size:14px;color:#a9b6a8}
+#enc .wh{display:grid;gap:7px;margin:0;padding:0;list-style:none;color:#c9c4b4}
+#enc .cm{width:100%;border-collapse:collapse;table-layout:fixed}
+#enc .cm th,#enc .cm td{padding:9px 5px;border-bottom:1px solid var(--line);text-align:center;font:500 15px/1.2 var(--body);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#enc .cm th[scope=row]{text-align:left;font-size:14px;color:#b5c1b4;font-weight:400;width:30%;overflow-wrap:break-word;hyphens:auto}
+#enc .cm td.bs{color:#6fd08c;font-weight:700}#enc .cm td.na{color:#87958a}
+#enc .sl{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#enc .rgb_{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#enc .rgb_>div{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#enc .plan .q b.sm{font-size:20px}
+#enc .rgb_ .lb{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;font-variant-numeric:tabular-nums}
+#enc .rgb_ .ln{height:12px;background:#1b231e;border-radius:2px;overflow:hidden}
+#enc .rgb_ .ln i{display:block;height:100%;background:#ff8a7a;border-radius:2px}
+#enc .rgb_ .me i{background:var(--air)}#enc .rgb_ .lo i{background:#6b5a55}
+#enc .rgb_ .me .lb{font-weight:600}
+#enc .ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+#enc .ck input{width:22px;height:22px;accent-color:var(--accent)}
+#enc .lst h4{margin:14px 6px 4px;font:600 14px var(--body);color:#a9b6a8}#enc .lst h4:first-child{margin-top:2px}
+#enc.wide .lst{overflow-y:auto}
+#enc.mid .plan canvas{height:270px}
+#enc.wide .tabs.nav button{font-size:15px}
+#enc.nar .tabs.nav button{font-size:13px}#enc.nar h2{font-size:33px}#enc.nar .plan .q b.sm{font-size:17px}#enc.nar .plan .q span{font-size:12px}#enc.nar .plan .co{padding-left:8px}#enc.nar .plan .co.r{padding-left:0;padding-right:8px}
+#enc.mid .tabs.nav{max-width:none}
+`;
+let el=null;
+function encZ(){const z=window.UIZ||1,w=innerWidth;return Math.max(.7,Math.min(z,w/330,3))}
+function size(){if(!el)return;const z=encZ();el.style.zoom=z;el.style.width=(innerWidth/z)+'px';el.style.height=(innerHeight/z)+'px';const w=innerWidth/z;el.classList.toggle('wide',w>=980);el.classList.toggle('mid',w>=700);el.classList.toggle('nar',w<360)}
+const inGame=()=>G&&!overlayOn&&!G.over;
+function tbtn(k,t,sub,tag){tag=tag||'button';return `<${tag} class="tg" ${tag==='button'?'type="button"':''} data-k="${k}" data-tt="${t}"><canvas data-th="${k}:${t}"></canvas><span>${NM(k,t)}${sub?`<small>${sub}</small>`:''}</span></${tag}>`}
+function thumbs(r){r.querySelectorAll('canvas[data-th]').forEach(c=>{const [k,t]=c.dataset.th.split(':');thumb(c,k,t)})}
+const $q=(r,s)=>r.querySelector(s),$a=(r,s)=>[...r.querySelectorAll(s)];
+const GN=[['inf','Infanterie','Infantry'],['veh','Véhicules','Vehicles'],['air','Appareils et drones','Aircraft and drones'],['def','Défenses','Defenses'],['bld','Bâtiments','Buildings']];
+/* ---------- choix d'une unité ou d'un bâtiment (duel, comparateur) ---------- */
+function picker(box,g,cur,cb){
+  box.innerHTML=GN.filter(x=>g[x[0]]&&g[x[0]].length).map(([k,f,e])=>`<div class="sec"><h3>${T(f,e)}</h3><div class="grd">${g[k].map(a=>tbtn(a[0],a[1])).join('')}</div></div>`).join('');
+  $a(box,'.tg').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.k+b.dataset.tt===cur));b.onclick=()=>cb(b.dataset.k,b.dataset.tt)});thumbs(box);
+}
+/* ---------- hangar ---------- */
+const SRT=[['lv','Niveau','Level'],['cost','Coût','Cost'],['hp','PV','HP'],['sp','Vitesse','Speed'],['dps','Dégâts par seconde','Damage per second']];
+function hangar(box){
+  const C=catalog(),fl=[['all','Toutes','All'],...GRP];
+  box.innerHTML=`<div class="hd"><h2>${T('Toutes les unités','All units')}</h2><p class="role">${T('Touchez une unité pour voir ce qu’elle vaut vraiment.','Tap a unit to see what it is really worth.')}</p></div>
+  <div class="flt">${fl.map(f=>`<button class="bt" type="button" data-f="${f[0]}" aria-pressed="${ENC.flt===f[0]}">${T(f[1],f[2])}</button>`).join('')}<label>${T('Trier par','Sort by')}<select>${SRT.map(s=>`<option value="${s[0]}" ${ENC.srt===s[0]?'selected':''}>${T(s[1],s[2])}</option>`).join('')}</select></label></div><div class="vs"></div>`;
+  const vs=$q(box,'.vs'),show=()=>{
+    const card=t=>{const s=stat(t),lk=inGame()&&G.lv[0]<s.lv,k=ENC.srt,R=ROWS.find(r=>r[0]===k),x=k==='lv'||k==='cost'?'':(s[k]!=null?`<span>${T(R[1],R[2])}${T(' : ',': ')}${R[3](s[k])}</span>`:`<span>${T('Sans arme','Unarmed')}</span>`);
+      return `<button class="cd${lk?' lk':''}" type="button" data-u="${t}"><canvas data-th="u:${t}"></canvas><b>${UT[t].n}</b><span>${s.cost?usd(s.cost):T('à voler','to steal')} · <span class="${lk?'lk2':''}">${T('niveau ','level ')}${s.lv}</span></span>${x}</button>`};
+    const so=L=>ENC.srt==='lv'?L:L.slice().sort((a,b)=>{const p=stat(a)[ENC.srt]??-1,q=stat(b)[ENC.srt]??-1;return ENC.srt==='cost'?p-q:q-p});
+    vs.innerHTML=GRP.filter(g=>ENC.flt==='all'||ENC.flt===g[0]).map(g=>`<div class="sec"><h3>${T(g[1],g[2])}</h3><div class="hg">${so(C[g[0]]).map(card).join('')}</div></div>`).join('');
+    $a(vs,'.cd').forEach(b=>b.onclick=()=>{ENC.unit=b.dataset.u;go('fiche')});thumbs(vs)};
+  $a(box,'[data-f]').forEach(b=>b.onclick=()=>{ENC.flt=b.dataset.f;$a(box,'[data-f]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show()});
+  $q(box,'select').onchange=e=>{ENC.srt=e.target.value;show()};show();
+}
+/* ---------- fiche ---------- */
+function rowsHtml(t,peers){
+  const me=stat(t),all=peers.map(x=>[x,stat(x)]),armed=!!BEH(t)&&t!=='jammer'||ENC_U[t].sp&&me.dV;
+  return ROWS.map(([k,f,e,fm,,al,none])=>{
+    const v=me[k];if(v==null&&!(al&&armed))return '';
+    const has=all.filter(a=>a[1][k]!=null),mx=Math.max(...has.map(a=>a[1][k]),v||0);
+    const ax=v!=null&&has.length>1?`<span class="ax">${has.filter(a=>a[0]!==t).map(a=>`<i style="left:${(a[1][k]/mx*100).toFixed(1)}%"></i>`).join('')}<i class="me" style="left:${clamp(v/mx*100,2,98).toFixed(1)}%"></i></span>`:'<span></span>';
+    return `<button class="rw" type="button" aria-expanded="false" data-r="${k}"><span>${T(f,e)}</span>${ax}<span class="v" data-v="${k}">${v==null?TP(none||IMP):fm(v)}</span></button>`}).join('');
+}
+function explain(t,k,peers){
+  const me=stat(t),R=ROWS.find(r=>r[0]===k),x=EXP[k],all=peers.map(a=>[a,stat(a)[k]]).filter(a=>a[1]!=null).sort((a,b)=>b[1]-a[1]),mx=all.length?all[0][1]:1;
+  let L=all;if(all.length>7){const i=all.findIndex(a=>a[0]===t);L=all.filter((a,j)=>j<3||Math.abs(j-i)<=1||j===all.length-1)}
+  return `<p>${x?TP(x(me,t)):''}</p>`+(me[k]!=null&&all.length>1?`<div class="rk">${L.map(a=>{const c=a[0]===t?' class="me"':'';return `<span${c}>${UT[a[0]].n}</span><div${c} style="width:${Math.max(2,a[1]/mx*100).toFixed(1)}%"></div><span${c}>${R[3](a[1])}</span>`}).join('')}</div>`:'');
+}
+const ALLG={inf:['Toute l’infanterie','All infantry'],veh:['Tous les véhicules','All vehicles'],air:['Tous les appareils et drones','All aircraft and drones'],def:['Toutes les défenses','All defenses'],bld:['Tous les bâtiments','All buildings']};
+function fiche(box){
+  const t=ENC.unit,U=ENC_U[t],d=UT[t],s=stat(t),arm=!!BEH(t),C=catalog(),gp=groupOf(t),flat=GRP.flatMap(g=>C[g[0]]),ix=flat.indexOf(t),peers=gp==='spc'?[t]:C[gp];
+  const m=U.sp?{strong:[],weak:[],no:[]}:matchups(t),q=(v,l)=>v==null?'<div></div>':`<div class="q"><b${String(v).length>5?' class="sm"':''}>${v}</b><span>${l}</span></div>`,touch=matchMedia('(pointer:coarse)').matches,mk=madeBy(t);
+  const main=s.dV??s.dB??s.dJ??s.dI??s.dD,ml=s.dV!=null?T('dégâts sur un véhicule','damage to a vehicle'):s.dJ!=null?T('dégâts sur un appareil','damage to an aircraft'):T('dégâts par tir','damage per shot');
+  const co=[[s.hp!=null?nf(s.hp):null,T('PV','HP')],[s.sp!=null?nf(s.sp,1):null,T(s.sp<2?'case par seconde':'cases par seconde','tiles per second')],main!=null&&t!=='jammer'?[n1(main),ml]:s.heal!=null?[n1(s.heal),T('PV rendus par seconde','HP restored per second')]:s.cap?[nf(s.cap),T('places à bord','seats aboard')]:s.load?[nf(s.load),T('minerai par voyage','ore per trip')]:[s.cost?usd(s.cost):null,T('à la production','to build')],
+    s.rng!=null?[nf(s.rng,1),T('cases de portée','tiles of range')]:s.area?[nf(s.area,1),T('cases d’explosion','tiles of blast')]:[s.sight?nf(s.sight,1):null,T('cases de vision','tiles of vision')]];
+  const gr=targets(),wh=[],few=[];for(const k in gr){const L=m.no.filter(x=>x[2]===k);if(!L.length)continue;if(L.length===gr[k].length&&L.length>2)wh.push(TP(ALLG[k]));else few.push(...L)}
+  const role=TP(typeof U.r==='function'?U.r():U.r),isJ=U.d==='jet';
+  box.innerHTML=`
+  <div class="pn"><button class="bt" type="button" data-n="-1" aria-label="${T('Unité précédente','Previous unit')}">←</button><span>${ix+1} / ${flat.length}</span><button class="bt" type="button" data-n="1" aria-label="${T('Unité suivante','Next unit')}">→</button></div>
+  <div class="hd"><span class="kd">${TP(GRP.find(g=>g[0]===gp).slice(1))} · ${mk?BT[mk].n:''}${U.how?TP(U.how):''}</span><h2>${d.n}</h2><p class="role">${role}</p></div>
+  <div class="two"><div class="plan"><div class="co">${q(...co[0])}${q(...co[1])}</div><canvas id="encH"></canvas><div class="co r">${q(...co[2])}${q(...co[3])}</div></div>
+  <div class="sec"><div class="demo"><canvas id="encD" role="img" aria-label="${T('Démonstration animée','Animated demo')}"></canvas><span class="spd"></span><button class="bt pp" type="button"></button></div>
+  ${isJ?`<div class="ph">${PH.map(p=>`<i>${TP(p)}</i>`).join('')}<span class="mi">${'<u></u>'.repeat(UT.jet.missiles)}</span></div>`:`<div class="cap">${demoCap(t,U)}</div>`}</div></div>
+  ${m.strong.length||m.weak.length||t==='bomber'?`<div class="vs two">
+   ${m.strong.length?`<div class="sec ok"><div class="hh"><h3>▲ ${T('Forte contre','Strong against')}</h3><span>${isCons(t)?T('rapporte plus qu’elle ne coûte, à une seule','worth more than it costs, on its own'):T('gagne seule, sans y passer','wins alone and survives')}</span></div><div class="grd">${m.strong.map(a=>tbtn(a[0],a[1],a[2].tk<.35?T('d’un coup','in one hit'):T('en ','in ')+sec(a[2].tk))).join('')}</div></div>`:''}
+   <div class="sec ko"><div class="hh"><h3>▼ ${T('Faible contre','Weak against')}</h3><span>${T('ce qui la détruit le mieux','what destroys it best')}</span></div>${m.weak.length?`<div class="grd">${m.weak.map(a=>tbtn(a[0],a[1],a[5]?T(`il en faut ${a[5]}`,`takes ${a[5]}`):a[2]<.35?T('d’un coup','in one hit'):T('en ','in ')+sec(a[2]))).join('')}</div>`:`<p>${T('Aucune défense seule n’a le temps de l’abattre pendant qu’il est visible. Visez-le garé à l’aéroport.','No single defense has time to bring it down while it is visible. Hit it when parked at the airport.')}</p>`}</div>
+  </div>`:''}
+  ${m.no.length?`<div class="sec no"><div class="hh"><h3>✕ ${T('Ne peut pas viser','Cannot target')}</h3></div>${wh.length?`<ul class="wh">${wh.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${few.length?`<div class="grd">${few.slice(0,12).map(a=>tbtn(a[0],a[1])).join('')}</div>`:''}</div>`:''}
+  <div class="two"><div class="sec"><div class="hh"><h3>${T('Chiffres','Figures')}</h3><span>${peers.length>1?T('point bleu : cette unité ; traits : les autres du même groupe. Touchez une ligne.','blue dot: this unit; ticks: others in the same group. Tap a row.'):T('Touchez une ligne pour l’explication.','Tap a row for an explanation.')}</span></div><div class="tbl">${rowsHtml(t,peers)}</div></div>
+  <div class="two" style="grid-template-columns:minmax(0,1fr)"><div class="sec"><h3>${T('Comment s’en servir','How to use it')}</h3><div class="od">${U.c.map(c=>`<div><b>${TP(c[0])}</b><span>${TP(touch||!c[2]?c[1]:c[2])}</span></div>`).join('')}</div></div>
+  <div class="sec"><h3>${T('Ses limites','Its limits')}</h3><ul class="li">${U.l().map(l=>`<li><span>${TP(l)}</span></li>`).join('')}</ul></div></div></div>
+  ${U.sp?'':`<button class="bt pri" type="button" data-go>${arm?T('Essayer un duel','Try a duel'):T('La comparer à d’autres','Compare it with others')}</button>`}`;
+  $a(box,'[data-n]').forEach(b=>b.onclick=()=>nav(+b.dataset.n));
+  $a(box,'.ok .tg,.no .tg').forEach(b=>b.onclick=()=>{ENC.ak=t;ENC.tk=b.dataset.k;ENC.tt=b.dataset.tt;ENC.nA=ENC.nD=1;go('duel')});
+  $a(box,'.ko .tg').forEach((b,i)=>b.onclick=()=>{const a=m.weak[i];if(a[0]==='u'){ENC.ak=a[1];ENC.nA=a[5]||1;ENC.tk='u';ENC.tt=t}else{if(arm&&canT('u',t,'b',a[1])){ENC.ak=t;ENC.tk='b';ENC.tt=a[1];ENC.nA=1}else{ENC.unit=t;go('range');return}}ENC.nD=1;go('duel')});
+  const gb=$q(box,'[data-go]');if(gb)gb.onclick=()=>{if(arm){ENC.ak=t;ENC.nA=ENC.nD=1;if(!canDuel(t,ENC.tk,ENC.tt)){const x=m.strong[0]||['u','tank'];ENC.tk=x[0];ENC.tt=x[1]}go('duel')}else{ENC.cmp=[t,...peers.filter(x=>x!==t)].slice(0,3);go('cmp')}};
+  $a(box,'.rw').forEach(b=>b.onclick=()=>{const n=b.nextElementSibling,op=n&&n.classList.contains('xp');if(op){n.remove();b.setAttribute('aria-expanded','false');return}
+    const x=document.createElement('div');x.className='xp';x.innerHTML=explain(t,b.dataset.r,peers);b.after(x);b.setAttribute('aria-expanded','true')});
+  hero($q(box,'#encH'),t);
+  const ph=$a(box,'.ph i'),mi=$a(box,'.mi u'),sp=$q(box,'.spd'),pp=$q(box,'.pp'),D=$q(box,'#encD');
+  const A=mkDemo(D,U,(p,am)=>{ph.forEach((e,i)=>e.classList.toggle('on',i===p));mi.forEach((e,i)=>e.classList.toggle('f',i<am))}),dr=A.draw;
+  A.draw=function(){dr.call(A);const x=A.spd();if(sp.textContent!==x)sp.textContent=x};
+  let R0=null;const lab=()=>pp.textContent=R0&&!R0.pause?T('Pause','Pause'):T('Lire','Play');
+  if(calm())A.still();else R0=play(D,A);lab();
+  pp.onclick=()=>{if(!R0)R0=play(D,A);else R0.pause=!R0.pause;lab()};
+}
+/* grand modèle : vu de dessus, nez vers le haut pour les appareils */
+function hero(cv,t){
+  if(ENC_U[t].sp&&t!=='tgev'||isDrn(t)){thumb(cv,'u',t);return}
+  const f=fit(cv),d=UT[t],r=t==='bomber'?30:t==='tb2'?25:t==='chinook'?34:t==='heli'?28:t==='jet'?21:t==='seal'?18:isInf(t)?11:isDrn(t)?10:t==='icbm'?44:(d.r||12)*1.85,z=Math.min(f.w/(r*2),f.h/(r*2)),up=['jet','bomber','tb2','heli','chinook'].includes(t);
+  f.g.setTransform(f.r*z,0,0,f.r*z,f.r*(f.w/2),f.r*f.h/2);withCtx(f.g,()=>drawUnit(Object.assign(fake('u',t,0),{id:1008,a:up?-Math.PI/2:-.45,ta:up?0:-.45,ammo:UT.jet.missiles,ak:t==='jet'||t==='bomber'?0:1,rk:RK.N,disg:t==='tgev'?1:0})));
+}
+function nav(n){const C=catalog(),L=GRP.flatMap(g=>C[g[0]]),i=L.indexOf(ENC.unit);ENC.unit=L[(i+n+L.length)%L.length];go('fiche')}
+/* ---------- duel ---------- */
+function shooters(k,t){const g=targets(),L=[];for(const c in g)for(const [a,b] of g[c])if(canT(a,b,k,t)&&!L.some(x=>x[1]===b)&&!(k==='u'&&t==='bomber'))L.push([a,b]);return L}
+function whyNot(at,k,t){
+  const fl=flies(k,t),dr=k==='u'&&isDrn(t),A=UT[at].n;
+  if(k==='u'&&hides(t)&&canT('u',at,k,t))return t==='bomber'?[`Le B2 est invisible en vol. Il n’est vulnérable que ${sec(BOMB_REV)} après son largage, ou garé à l’aéroport.`,`The B2 is invisible in flight. It is only vulnerable for ${sec(BOMB_REV)} after its drop, or when parked at the airport.`]:['Les commandos restent invisibles tant qu’ils ne tirent pas, et ils ne peuvent pas tirer sur cette unité.','Commandos stay invisible until they fire, and they cannot fire at this unit.'];
+  if(at==='laser')return ['Le laser ne détruit que les petits drones.','The laser only destroys small drones.'];
+  if(at==='jammer')return ['Le brouilleur n’agit que sur les drones kamikazes et intercepteurs.','The jammer only affects kamikaze and interceptor drones.'];
+  if(dr)return ['Trop petit et trop rapide : cette arme ne peut pas viser un drone.','Too small and too fast: this weapon cannot target a drone.'];
+  if(fl)return ['Cette arme ne peut pas viser cet appareil en vol.','This weapon cannot target this aircraft in flight.'];
+  return ['Cette arme ne vise que ce qui vole.','This weapon only targets what flies.'];
+}
+function duelView(box){
+  if(!BEH(ENC.ak))ENC.ak='tank';const {ak,tk,tt}=ENC,ok=canDuel(ak,tk,tt);
+  const stp=(id,v)=>`<div class="st"><button class="bt" type="button" data-s="${id}-" aria-label="${T('Moins','Fewer')}">−</button><output>${v}</output><button class="bt" type="button" data-s="${id}+" aria-label="${T('Plus','More')}">+</button></div>`;
+  box.innerHTML=`<div class="hd"><h2>${T('Qui gagne ?','Who wins?')}</h2></div>
+  <div class="du"><div class="sd a"><button class="pk" type="button" data-p="a"><canvas data-th="u:${ak}"></canvas><span>${UT[ak].n}</span><em>${T('Changer','Change')}</em></button>${stp('A',ENC.nA)}</div>
+  <div class="sd d"><button class="pk" type="button" data-p="d"><canvas data-th="${tk}:${tt}"></canvas><span>${NM(tk,tt)}</span><em>${T('Changer','Change')}</em></button>${stp('D',ENC.nD)}</div></div>
+  ${['drone','fpv','swarm','fpvop'].includes(ak)?`<label class="ck"><input type="checkbox" ${ENC.c4?'checked':''}>${T('Avec la charge C4 (niveau 6) : dégâts des drones doublés','With the C4 charge (level 6): drone damage doubled')}</label>`:''}
+  <div class="pick" hidden></div><div class="res two" style="grid-template-columns:minmax(0,1fr)"></div>`;
+  const pick=$q(box,'.pick'),res=$q(box,'.res');let op='';
+  $a(box,'[data-p]').forEach(b=>b.onclick=()=>{const w=b.dataset.p;if(op===w){op='';pick.hidden=true;return}op=w;pick.hidden=false;const g=targets();
+    if(w==='a'){const h={};for(const k of ['inf','veh','air'])h[k]=g[k].filter(x=>BEH(x[1]));picker(pick,h,'u'+ak,(k,t)=>{ENC.ak=t;ENC.unit=t;go('duel')})}else picker(pick,g,tk+tt,(k,t)=>{ENC.tk=k;ENC.tt=t;go('duel')})});
+  const ck=$q(box,'.ck input');if(ck)ck.onchange=()=>{ENC.c4=ck.checked?1:0;show()};
+  $a(box,'[data-s]').forEach(b=>b.onclick=()=>{const k='n'+b.dataset.s[0];ENC[k]=clamp(ENC[k]+(b.dataset.s[1]==='+'?1:-1),1,10);$q(b.parentNode,'output').textContent=ENC[k];show()});
+  function show(){
+    halt();const {nA,nD}=ENC,c4=ck?ENC.c4:0;
+    if(!ok){const by=shooters(tk,tt);
+      res.innerHTML=`<div class="ver" style="--c:#ff8a7a" data-win="no"><strong>✕ ${T('Attaque impossible','Attack impossible')}</strong><p>${TP(whyNot(ak,tk,tt))}</p></div>`+(by.length?`<div class="sec"><h3>${T('Utilisez plutôt','Use these instead')}</h3><div class="grd">${by.slice(0,12).map(a=>tbtn(a[0],a[1],'',a[0]==='u'?'button':'div')).join('')}</div></div>`:'');
+      $a(res,'button.tg').forEach(b=>b.onclick=()=>{ENC.ak=b.dataset.tt;ENC.unit=b.dataset.tt;go('duel')});thumbs(res);return}
+    const s=duel(ak,nA,tk,tt,nD,c4),cons=isCons(ak),b=BEH(ak),N=NM(tk,tt),left=s.D.reduce((a,d)=>a+Math.max(0,d.hp),0),lost=cons?0:s.win?(s.lostW??s.lost):s.lost;
+    const tie=s.win&&!cons&&lost>=nA,win=s.win&&!tie,col=tie?'#e6b53c':win?(lost?'#e6b53c':'#6fd08c'):'#ff8a7a';
+    const el1=n=>T(n>1?`${n} unités perdues`:'1 unité perdue',n>1?`${n} units lost`:'1 unit lost');
+    const head=tie?T('Égalité : les deux camps sont détruits','Draw: both sides are destroyed'):win?(cons?T('Cible détruite','Target destroyed'):lost?T('Gagné, avec ','Won, with ')+el1(lost):T('Gagné sans perte','Won without losses')):s.icpt?T('Missile intercepté','Missile intercepted'):lost>=nA||cons?T('Perdu','Lost'):T('Pas assez pour en venir à bout','Not enough to finish it');
+    const ps=b==='jet'&&s.win?(s.killPass>1?T(`, en ${s.killPass} passages`,`, in ${s.killPass} passes`):T(', en un passage',', in one pass')):'';
+    const sub=s.win?`${nA} × ${UT[ak].n} ${T('contre','against')} ${nD} × ${N}${T(' : ',': ')}${s.tk<.35?T('d’un seul coup','in a single hit'):T('en ','in ')+sec(s.tk)}${ps}.`:T(`Il reste ${nf(Math.ceil(left))} PV à détruire.`,`${nf(Math.ceil(left))} HP still to destroy.`);
+    const n0=need(ak,tk,tt,nD,c4),n2=cons?0:need(ak,tk,tt,nD,c4,x=>!(x.lostW??x.lost)&&(b!=='jet'||x.killPass===1)),f=(a,x,c)=>`<div><dt>${a}</dt><dd>${x}${c?`<small>${c}</small>`:''}</dd></div>`,mo=n=>n?nf(n):T('plus de 10','more than 10');
+    const hd=hitDmg('u',ak,tk,tt,c4),sd=s.arm?shootDown(tk,tt,'u',ak):null,hpT=D_(tk,tt).hp,ar=AREA(ak),used=s.win?s.used:s.shots;
+    const aw=tk==='b'?BBEH(tt):BEH(tt);
+    res.innerHTML=`<div class="ver" style="--c:${col}" data-win="${s.win?1:0}" data-t="${s.win?s.tk.toFixed(3):''}" data-lost="${lost}"><strong>${tie?'=':win?'✓':'✕'} ${head}</strong><p>${sub}</p></div>
+    <div class="sec"><div class="demo"><canvas id="encA" role="img" aria-label="${T('Simulation du duel','Duel simulation')}"></canvas><span class="spd"></span><button class="bt pp" type="button">${T('Rejouer','Replay')}</button></div></div>
+    <dl class="fx">${hd!=null?f(T('Coups au but par cible','Hits needed per target'),nf(Math.ceil(hpT/hd-1e-9)),T(`${n1(hd)} dégâts contre ${nf(hpT)} PV`,`${n1(hd)} damage against ${nf(hpT)} HP`)):ar?f(T('Dégâts au centre de l’impact','Damage at the center'),n1(tk==='b'?ar.dB:ar.dU),T(`contre ${nf(hpT)} PV`,`against ${nf(hpT)} HP`)):''}
+    ${f(cons||b==='swarm'||b==='op'?T('Drones utilisés','Drones used'):T('Tirs effectués','Shots fired'),nf(used)+(b==='jet'?' / '+nA*UT.jet.missiles:''))}
+    ${f(T('Combien pour gagner','How many to win'),mo(n0),cons?(n0?usd(n0*UT[ak].cost)+T(' de drones',' of drones'):''):n2!==n0?(b==='jet'?T('en un passage et sans perte : ','in one pass without losses: '):T('sans perte : ','without losses: '))+mo(n2):T('sans aucune perte','without any loss'))}
+    ${f(T('Riposte','Return fire'),!s.arm?T('aucune','none'):sd&&sd.n>1?T(`détruit une unité en ${sec(sd.t)}`,`destroys a unit in ${sec(sd.t)}`):sd?T('détruit une unité d’un coup','destroys a unit in one hit'):T('oui','yes'),!s.arm?(aw?T('elle ne peut pas vous viser','it cannot target you'):T('la cible n’est pas armée','the target is unarmed')):sd?T(`${nf(sd.n)} tir${sd.n>1?'s':''} au but, portée ${cs(s.rD)} cases`,`${nf(sd.n)} hit${sd.n>1?'s':''}, range ${cs(s.rD)} tiles`):'')}
+    ${f(T('Coût engagé','Cost at stake'),usd((UT[ak].cost||0)*nA)+' / '+usd((D_(tk,tt).cost||0)*nD),T('vous / la cible','you / the target'))}</dl>
+    <p class="nt">${T('Estimation avec les formules du jeu, sur terrain dégagé, sans renforts, réparations ni améliorations.','Estimate using the game’s formulas, on open ground, without reinforcements, repairs or upgrades.')}${RND.includes(ak)?' '+T('Arme imprécise : le résultat change un peu à chaque fois.','Inaccurate weapon: the result varies a little each time.'):''}${tt==='bunker'?' '+T('Bunker vide.','Empty bunker.'):''}</p>`;
+    const cv2=$q(res,'#encA'),sp=$q(res,'.spd'),R0=force=>{
+      const S=mkSim(ak,nA,tk,tt,nD,{c4,seed:s.seed||1}),cam=CAM(),len=s.win?(s.t0||0)+s.tk:s.tEnd,v=len>16?Math.ceil(len/12):1;let post=0;
+      const A={step:d=>{for(let i=0;i<v;i++)S.step(d);if(S.win||S.done){post+=d;if(S.done)S.t+=d}},over:()=>post>1.8,draw(){drawSim(cv2,S,cam);const tx=X1(v)+' · '+nf(S.t0==null?0:Math.min(S.t-S.t0,S.win?S.tk:1e9),1)+' s';if(sp.textContent!==tx)sp.textContent=tx}};
+      if(calm()&&!force){for(let i=0;i<14000&&!S.hits&&!S.done;i++)S.step(1/60);A.draw()}else play(cv2,A)};
+    $q(res,'.pp').onclick=()=>R0(true);R0(false);
+  }
+  show();
+}
+/* ---------- comparateur ---------- */
+function cmpView(box){
+  const sl=ENC.cmp=ENC.cmp.filter(t=>UT[t]&&ENC_U[t]).slice(0,3);let op=-1;
+  box.innerHTML=`<div class="hd"><h2>${T('Comparer','Compare')}</h2></div><div class="sl">${[0,1,2].map(i=>`<div class="sd"><button class="pk" type="button" data-i="${i}">${sl[i]?`<canvas data-th="u:${sl[i]}"></canvas><span>${UT[sl[i]].n}</span><em>${T('Changer','Change')}</em>`:`<span>${T('Ajouter une unité','Add a unit')}</span>`}</button></div>`).join('')}</div><div class="pick" hidden></div>
+  <table class="cm"><tbody>${ROWS.map(([k,f,e,fm,dir,,none])=>{const V=sl.map(t=>stat(t)[k]);if(V.every(v=>v==null))return '';const ok=V.filter(v=>v!=null),b=dir&&ok.length>1&&new Set(ok).size>1?(dir>0?Math.max(...ok):Math.min(...ok)):null;
+    return `<tr><th scope="row">${T(f,e)}</th>${V.map((v,i)=>v==null?`<td class="na">${k==='ammo'&&BEH(sl[i])?TP(none):k[0]==='d'&&k.length===2&&BEH(sl[i])?TP(IMP):'–'}</td>`:`<td class="${v===b?'bs':''}">${v===b?'★ ':''}${fm(v)}</td>`).join('')}</tr>`}).join('')}
+  ${(()=>{const V=sl.map(t=>{const s=stat(t);return s.dps&&s.cost?s.dps/s.cost*1000:null});if(V.every(v=>v==null))return '';const m=Math.max(...V.filter(v=>v!=null));return `<tr><th scope="row">${T('Dégâts par seconde pour 1 000 $','Damage per second for $1,000')}</th>${V.map(v=>v==null?'<td class="na">–</td>':`<td class="${v===m&&sl.length>1?'bs':''}">${v===m&&sl.length>1?'★ ':''}${nf(v)}</td>`).join('')}</tr>`})()}</tbody></table>
+  <p class="nt">★ ${T('meilleure valeur de la ligne.','best value in the row.')}</p>`;
+  const pick=$q(box,'.pick');$a(box,'[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(op===i){op=-1;pick.hidden=true;return}op=i;pick.hidden=false;const C=catalog(),g={};for(const k of ['inf','veh','air'])g[k]=C[k].map(t=>['u',t]);picker(pick,g,'u'+(sl[i]||''),(k,t)=>{sl[i]=t;ENC.cmp=[...new Set(sl.filter(Boolean))];go('cmp')})});
+}
+/* ---------- portée et vitesse à l'échelle ---------- */
+function rangeView(box){
+  let t=ENC.unit;if(ENC_U[t].sp)t='tank';const s=stat(t),d=UT[t],g=targets(),th=[];
+  for(const c in g)for(const [k,x] of g[c]){if(!canT(k,x,'u',t)||x===t||k==='u'&&(isCons(x)||['bomber','swarm','fpvop','icbm','mlrs','caesar'].includes(x)))continue;const b=k==='b'?BBEH(x):BEH(x),r=b==='jet'?JET_RNG:b==='jam'?JAM_R:b==='apd'?APD_R:b==='kod'?170:D_(k,x).rng;if(r)th.push([k,x,r/TS])}
+  th.sort((a,b)=>b[2]-a[2]);const top=th.slice(0,9),own=s.rng&&s.rng<40?s.rng:null,all=[...top.map(x=>[NM(x[0],x[1]),x[2],0]),...(own?[[d.n,own,1]]:[])].sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...all.map(x=>x[1]));
+  box.innerHTML=`<div class="hd"><h2>${T('Portée et vitesse','Range and speed')}</h2></div>
+  <div class="sd"><button class="pk" type="button" data-p><canvas data-th="u:${t}"></canvas><span>${d.n}</span><em>${T('Changer','Change')}</em></button></div><div class="pick" hidden></div>
+  <div class="sec"><div class="demo"><canvas id="encR" role="img" aria-label="${T('L’unité traverse le terrain à sa vraie vitesse','The unit crosses the field at its real speed')}"></canvas><span class="spd"></span></div>
+  <div class="cap">${T('Une case de la grille = une case du jeu. Cercle bleu : portée. Cercle blanc : vision.','One grid square = one game tile. Blue circle: range. White circle: vision.')}</div></div>
+  <div class="sec"><h3>${T('Qui touche en premier ?','Who hits first?')}</h3>${top.length?`<div class="rgb_">${all.map(x=>`<div class="${x[2]?'me':own&&x[1]<own?'lo':''}"><div class="lb"><span>${x[0]}</span><span>${tl(x[1])}</span></div><div class="ln"><i style="width:${(x[1]/mx*100).toFixed(1)}%"></i></div></div>`).join('')}</div><p class="nt">${own?T('Au-dessus de la barre bleue : ce qui la touche avant qu’elle puisse tirer.','Above the blue bar: what hits it before it can fire.'):T('Tout ce qui peut la toucher, de la plus longue portée à la plus courte.','Everything that can hit it, from the longest range to the shortest.')}</p>`:`<p>${T('Rien ne la vise à distance.','Nothing targets it from a distance.')}</p>`}</div>`;
+  const pick=$q(box,'.pick');$q(box,'[data-p]').onclick=()=>{pick.hidden=!pick.hidden;if(!pick.firstChild){const C=catalog(),h={};for(const k of ['inf','veh','air'])h[k]=C[k].map(x=>['u',x]);picker(pick,h,'u'+t,(k,x)=>{ENC.unit=x;go('range')})}};
+  const cv=$q(box,'#encR'),sp=$q(box,'.spd'),rp=own?own*TS:0,vr=Math.min(d.sight||0,620),cam=CAM();let x=-520,tt=0;
+  const A={step(dt){x+=d.sp*dt;tt+=dt;if(x>520){x=-520;tt=0}},draw(){const f0=fit(cv);if(!f0.w)return;cam.x=0;cam.y=0;cam.z=Math.min(f0.w/(f0.w>600?900:640),f0.h/Math.min(760,Math.max(330,Math.max(rp,Math.min(vr,300))*2+30)));const f=begin(cv,cam),g=f.g,hw=f.vw/2+30;if(x<-hw)x=-hw;if(x>hw)x=-hw,tt=0;
+    if(vr){g.strokeStyle='rgba(240,245,238,.55)';g.setLineDash([7,7]);g.lineWidth=1.4/f.z;g.beginPath();g.arc(x,0,vr,0,7);g.stroke();g.setLineDash([])}
+    if(rp){g.fillStyle='rgba(93,180,255,.1)';g.strokeStyle='#5db4ff';g.lineWidth=1.8/f.z;g.beginPath();g.arc(x,0,rp,0,7);g.fill();g.stroke()}
+    entDraw(g,uAt(t,x,0,0,{mv:1}));const tx=T('vitesse réelle : ','real speed: ')+nf(d.sp/TS,1)+T(' cases par seconde',' tiles per second');if(sp.textContent!==tx)sp.textContent=tx}};
+  if(calm()){x=0;A.draw()}else play(cv,A);
+}
+/* ---------- ouverture, onglets, fermeture ---------- */
+const VW={list:hangar,fiche,duel:duelView,cmp:cmpView,range:rangeView};
+function go(v,keep){
+  if(!el)return;halt();ENC.view=v;const sc=$q(el,'.sc'),b=$q(el,'.vw');
+  $a(el,'.tabs.nav button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.v===v)));
+  $a(el,'.lst button').forEach(x=>x.toggleAttribute('aria-current',x.dataset.u===(v==='duel'?ENC.ak:ENC.unit)&&v!=='list'&&v!=='cmp'));
+  if(!keep)sc.scrollTop=0;VW[v](b);thumbs(b);
+}
+function pz(){const b=el&&$q(el,'.pz');if(!b)return;b.hidden=!(inGame()&&!G.duel);b.textContent=G.pause?T('▶ Reprendre','▶ Resume'):T('Mettre en pause','Pause the game')}
+ENC.open=function(unit,view){
+  ENC.close();if(unit&&ENC_U[unit]){ENC.unit=unit;if(BEH(unit))ENC.ak=unit}
+  if(!document.getElementById('encCss')){const s=document.createElement('style');s.id='encCss';s.textContent=CSS;(document.body||document.head).appendChild(s)}
+  const C=catalog();el=document.createElement('div');el.id='enc';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',T('Encyclopédie','Encyclopedia'));
+  el.innerHTML=`<div class="top"><button class="bt cl" type="button">← ${T('Retour','Back')}</button><b>${T('Encyclopédie','Encyclopedia')}</b><button class="bt pz" type="button"></button></div>
+  <div class="tabs nav" role="tablist">${[['list','Unités','Units'],['fiche','Fiche','Profile'],['duel','Duel','Duel'],['cmp','Comparer','Compare'],['range','Portée','Range']].map(x=>`<button type="button" role="tab" data-v="${x[0]}">${T(x[1],x[2])}</button>`).join('')}</div>
+  <div class="bod"><nav class="lst sc2">${GRP.map(g=>`<h4>${T(g[1],g[2])}</h4>`+C[g[0]].map(t=>`<button type="button" data-u="${t}"><canvas data-th="u:${t}"></canvas><span>${UT[t].n}</span></button>`).join('')).join('')}</nav>
+  <div class="sc"><div class="in vw"></div></div></div>`;
+  document.body.appendChild(el);document.body.classList.add('encon');document.body.classList.toggle('encmenu',!inGame());ENC.on=true;size();if(el.classList.contains('wide'))thumbs($q(el,'.lst'));
+  $q(el,'.cl').onclick=ENC.close;$q(el,'.pz').onclick=()=>{togglePause();pz()};
+  $a(el,'.tabs.nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='duel'&&BEH(ENC.unit))ENC.ak=ENC.unit;go(b.dataset.v)});
+  $a(el,'.lst button').forEach(b=>b.onclick=()=>{const t=b.dataset.u;ENC.unit=t;if(ENC.view==='duel'&&BEH(t)){ENC.ak=t;go('duel')}else go(ENC.view==='range'&&!ENC_U[t].sp?'range':'fiche')});
+  /* glisser à gauche ou à droite : unité suivante ou précédente */
+  let x0=null,y0=0;const sc=$q(el,'.sc');sc.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});
+  sc.addEventListener('touchend',e=>{if(x0==null||ENC.view!=='fiche')return;const q=e.changedTouches[0],dx=q.clientX-x0,dy=q.clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2.2)nav(dx<0?1:-1)},{passive:true});
+  pz();go(view||'list');el.tabIndex=-1;el.style.outline='none';el.focus({preventScroll:true});
+};
+ENC.close=function(){halt();if(el){el.remove();el=null}ENC.on=false;document.body.classList.remove('encon','encmenu')};
+/* clavier : rien ne passe au jeu pendant la lecture */
+addEventListener('keydown',e=>{if(!ENC.on)return;e.stopImmediatePropagation();if(e.key==='Escape'){e.preventDefault();ENC.close()}else if(ENC.view==='fiche'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!/SELECT|INPUT/.test(e.target.tagName||'')){e.preventDefault();nav(e.key==='ArrowRight'?1:-1)}},true);
+addEventListener('resize',()=>{if(!ENC.on)return;clearTimeout(ENC.rz);ENC.rz=setTimeout(()=>{if(ENC.on&&el){size();if(el.classList.contains('wide'))thumbs($q(el,'.lst'));go(ENC.view,1)}},150)});
+document.addEventListener('click',e=>{if(ENC.on&&e.target&&e.target.id==='toast'&&e.target.classList.contains('atk'))ENC.close()},true);
+/* le terrain est entièrement caché : on ne le redessine que 4 fois par seconde (la simulation, elle, continue) */
+{const r0=render;let n=0;render=function(){if(ENC.on){const t=performance.now();if(t-n<250)return;n=t}return r0.apply(this,arguments)}}
+/* bouton ⓘ dans le panneau de l'unité sélectionnée */
+{const bp=buildPanel;buildPanel=function(){const r=bp.apply(this,arguments);
+  try{const s=G.sel,f=s[0],row=$('row');if(f&&f.k==='u'&&f.team===0&&ENC_U[f.type]&&s.every(x=>x.type===f.type)&&row&&!row.querySelector('.encb')){
+    const b=mkBtn('ⓘ '+T('Fiche','Profile'),'','encb',()=>ENC.open(f.type,'fiche'),1);b.title=T('Ouvrir la fiche de cette unité','Open this unit’s profile');row.appendChild(b)}}catch(e){}return r}}
+window.__enc={ENC,ENC_U,canT,canDuel,duel,mkSim,matchups,targets,shootDown,BEH,solve1,stat,catalog,hitDmg,go,SCN};
+}
+
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
    dans un panneau de réglages. Le niveau des adversaires devient un réglage, et un grand bouton lance la partie. */
@@ -16144,10 +17044,10 @@ showOverlay=function(kind){
   let sel=getDiff();
   const root=document.createElement('div');root.className='m2root';
   root.innerHTML=
-    ART+'<div class="m2hero">'+(isStart?'<div class="m2eye">Stratégie temps réel</div>':'')+'<div class="m2tt"></div><div class="m2tx"></div><div class="m2links"><button class="m2lk" type="button" data-a="tree">Arborescence</button><button class="m2lk" type="button" data-a="help">Aide du jeu</button></div></div>'+
+    ART+'<div class="m2hero">'+(isStart?'<div class="m2eye">Stratégie temps réel</div>':'')+'<div class="m2tt"></div><div class="m2tx"></div><div class="m2links"><button class="m2lk" type="button" data-a="tree">Arborescence</button><button class="m2lk" type="button" data-a="enc">Encyclopédie</button><button class="m2lk" type="button" data-a="help">Aide du jeu</button></div></div>'+
     '<aside class="m2set"><div class="m2hd"><span>Réglages</span><span class="m2lg"></span></div><div class="m2gs" style="display:flex;flex-direction:column;gap:20px"></div><div class="m2duel"></div></aside>'+
     '<div class="m2go"><span class="m2lb">Votre partie</span><div class="m2sum"></div><button class="m2play" type="button"></button>'+
-    '<div class="m2links"><button class="m2lk" type="button" data-a="tree">Arborescence</button><button class="m2lk" type="button" data-a="help">Aide du jeu</button></div></div>';
+    '<div class="m2links"><button class="m2lk" type="button" data-a="tree">Arborescence</button><button class="m2lk" type="button" data-a="enc">Encyclopédie</button><button class="m2lk" type="button" data-a="help">Aide du jeu</button></div></div>';
   const R=s=>root.querySelector(s);
   R('.m2tt').appendChild(h1);
   ps.forEach((p,i)=>{if(isStart&&i>0)p.style.display='none';R('.m2tx').appendChild(p)});
@@ -16169,6 +17069,7 @@ showOverlay=function(kind){
   const play=R('.m2play');play.textContent=isStart?'▶ Lancer la partie':'▶ Nouvelle partie';
   play.onclick=()=>{const b=dBtns[sel];if(b)b.click()};
   root.querySelectorAll('[data-a="tree"]').forEach(x=>x.onclick=openTree);
+  root.querySelectorAll('[data-a="enc"]').forEach(x=>{if(window.__L&&window.__L.lang==='en')x.textContent='Encyclopedia';x.onclick=()=>ENC.open()});
   root.querySelectorAll('[data-a="help"]').forEach(x=>x.onclick=()=>{root.classList.toggle('hlp');if(root.classList.contains('hlp')&&help)setTimeout(()=>help.scrollIntoView({behavior:'smooth',block:'start'}),30)});
   if(help)root.appendChild(help);
   const sm=R('.m2sum');
