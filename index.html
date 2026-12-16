@@ -698,7 +698,7 @@ function findPath(sx,sy,gx,gy){
   if(best===T&&pts.length)pts[pts.length-1]={x:gx,y:gy};
   if(!pts.length)return null;
   const all=[{x:sx,y:sy},...pts],out=[];let i=0;
-  while(i<all.length-1){let j=all.length-1;while(j>i+1&&!clearLine(all[i].x,all[i].y,all[j].x,all[j].y))j--;out.push(all[j]);i=j}
+  while(i<all.length-1){let j=all.length-1;while(j>i+1&&!clearWide(all[i].x,all[i].y,all[j].x,all[j].y))j--;out.push(all[j]);i=j}
   return out;
 }
 
@@ -862,7 +862,7 @@ function updUnit(u,dt){
   if(u.type==='jet')return updJet(u,dt);
   const o=u.order;
   if(!o){
-    if(u.form&&u.form.moving&&!u.hold){u.order={t:'fmove'};return}
+    if(u.form&&u.form.moving&&!u.hold&&!u.fdone){u.order={t:'fmove'};return}
     if(u.hold&&d.rng&&d.dmg>0){
       /* défense : réaction immédiate, contre-attaque et alerte des cercles qui se croisent */
       let e=null;const lh=u.lastHit;
@@ -1778,7 +1778,7 @@ function updApc(u,dt){
   if(o&&o.t!=='move'&&o.t!=='fmove'&&o.t!=='disg'){u.order=null;u.path=null;return}
   if(o&&o.t==='move'){if(stepMove(u,dt))u.order=null}
   else if(o&&o.t==='fmove')fmoveStep(u,o,dt);
-  else if(!o&&u.form&&u.form.moving)u.order={t:'fmove'};
+  else if(!o&&u.form&&u.form.moving&&!u.fdone)u.order={t:'fmove'};
 }
 function updDoz(u,dt){
   const o=u.order;
@@ -4169,11 +4169,6 @@ function render(){
   for(const m of G.lm){ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.arc(m.x+1,m.y+2,6,0,7);ctx.fill();ctx.fillStyle='#3a413a';ctx.beginPath();ctx.arc(m.x,m.y,5.5,0,7);ctx.fill();ctx.fillStyle='#ff6a57';ctx.beginPath();ctx.arc(m.x,m.y,1.8,0,7);ctx.fill()}
   const inV=(x,y,m)=>x>c.x-m&&y>c.y-m&&x<c.x+vw+m&&y<c.y+vh+m;
   if(LOD())drawTreesLOD(sx,sy,ex,ey);else drawTrees2(c.x-40,c.y-40,c.x+vw+40,c.y+vh+40);
-  for(const f of G.forms)if(f.m.some(u=>G.sel.includes(u))){
-    ctx.fillStyle='rgba(207,232,255,.5)';for(const p of f.pos){ctx.beginPath();ctx.arc(p.x,p.y,3,0,7);ctx.fill()}
-    ctx.strokeStyle='rgba(207,232,255,.3)';ctx.lineWidth=1;
-    for(const u of f.m){const p=f.pos[u.fi];if(p&&Math.hypot(p.x-u.x,p.y-u.y)>14){ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(p.x,p.y);ctx.stroke()}}
-  }
   const us=G.units.filter(u=>inV(u.x,u.y,40)&&(u.team===0||visAt(u.x,u.y)===2)).sort((a,b)=>a.y-b.y);
   drawTrains();
   {const vb=G.blds.filter(b=>inV(b.x,b.y,140)&&(b.team===0||visAt(b.x,b.y)>=1));drawScene3(vb,us)}
@@ -10614,7 +10609,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=149;
+const DUEL_VER=150;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15626,6 +15621,202 @@ function mirrorRes(){
 {const ng=newGame;newGame=function(){const r=ng.apply(this,arguments);
   if(!(DG&&DG.on))try{mirrorRes()}catch(e){ffErr('ressources miroir',e)}return r}}
 {const ds=duelSetup;duelSetup=function(){const r=ds.apply(this,arguments);try{mirrorRes()}catch(e){ffErr('ressources miroir duel',e)}return r}}
+
+/* ===================== v152 : formations — déplacement refait, plus de traits ni de points au sol ===================== */
+/* Chaque unité reçoit tout de suite sa place finale (attribuée sans croisement, jamais dans un bâtiment) et y va par son
+   propre chemin ; l'allure est réglée sur le reste du groupe (devant = ralentit, derrière = accélère). Une unité bloquée
+   ne retient plus les autres. */
+const FM={tick:0,bud:0};
+/* chemins (toutes les unités) : un raccourci en ligne droite doit laisser 7 px de chaque côté, sinon l'unité restait
+   accrochée au coin d'un arbre ou d'un bâtiment */
+function clearWide(x0,y0,x1,y1){
+  const L=Math.hypot(x1-x0,y1-y0);if(L<1)return true;
+  const n=Math.ceil(L/8),ox=-(y1-y0)/L*7,oy=(x1-x0)/L*7;
+  for(let i=1;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;
+    if(isB((y/TS|0)*MW+(x/TS|0))||isB(((y+oy)/TS|0)*MW+((x+ox)/TS|0))||isB(((y-oy)/TS|0)*MW+((x-ox)/TS|0)))return false}
+  return true;
+}
+/* attribution des places : forme du groupe conservée, échanges tant que la somme des distances² diminue */
+function fmMatch(us,off){
+  const n=us.length,out=new Array(n),free=off.map((_,i)=>i);
+  let mx=0,my=0;for(const u of us){mx+=u.x/n;my+=u.y/n}
+  const P=us.map(u=>[u.x-mx,u.y-my]),D=(i,j)=>(P[i][0]-off[j][0])**2+(P[i][1]-off[j][1])**2;
+  const ord=us.map((_,i)=>i).sort((a,b)=>Math.hypot(P[b][0],P[b][1])-Math.hypot(P[a][0],P[a][1]));
+  for(const i of ord){let b=0,bd=1e18;for(let q=0;q<free.length;q++){const d=D(i,free[q]);if(d<bd){bd=d;b=q}}out[i]=free[b];free.splice(b,1)}
+  for(let k=0,ch=true;ch&&k<12;k++){ch=false;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(D(i,out[j])+D(j,out[i])<D(i,out[i])+D(j,out[j])-.01){const t=out[i];out[i]=out[j];out[j]=t;ch=true}}
+  return out;
+}
+const fmRot=(o,a)=>{const c=Math.cos(a),s=Math.sin(a);return [c*o[0]-s*o[1],s*o[0]+c*o[1]]};
+assignSlots=function(f){
+  const off=formOffsets(f.shape,f.m.length,f.S),m=fmMatch(f.m,off.map(o=>fmRot(o,f.ang)));
+  f.off=f.m.map((u,i)=>{u.fi=i;return off[m[i]]});f.n=f.m.length;
+};
+/* places réelles autour du point visé : cases libres et reliées entre elles */
+function fmPlace(x,y,rel,team,S){
+  PT=team;
+  x=clamp(x,12,WW-12);y=clamp(y,12,WH-12);
+  let t=tileOf(x,y);if(isB(t[1]*MW+t[0])){t=nearFree(t[0],t[1]);if(!t)return null;x=(t[0]+.5)*TS;y=(t[1]+.5)*TS}
+  let R=0;for(const r of rel)R=Math.max(R,Math.hypot(r[0],r[1]));R=Math.ceil(R/TS)+7;
+  const ok=new Set([t[1]*MW+t[0]]),q=[t];
+  for(let h=0;h<q.length;h++){const [a,b]=q[h];
+    for(let d=0;d<4;d++){const nx=a+DX[d],ny=b+DY[d],k=ny*MW+nx;
+      if(nx<0||ny<0||nx>=MW||ny>=MH||Math.abs(nx-t[0])>R||Math.abs(ny-t[1])>R||ok.has(k)||isB(k))continue;ok.add(k);q.push([nx,ny])}}
+  const pos=rel.map(r=>({x:clamp(x+r[0],12,WW-12),y:clamp(y+r[1],12,WH-12)})),used=[],bad=[];
+  pos.forEach((p,i)=>{const k=tileOf(p.x,p.y);if(ok.has(k[1]*MW+k[0])&&!used.some(z=>Math.hypot(z.x-p.x,z.y-p.y)<S*.6))used.push(p);else bad.push(i)});
+  for(const i of bad){
+    const p=pos[i];let b=null;
+    for(const m of [.85,.6,0]){let bd=1e18;
+      for(const [a,c] of q){const px=(a+.5)*TS,py=(c+.5)*TS,d=(px-p.x)**2+(py-p.y)**2;
+        if(d<bd&&!(m&&used.some(z=>Math.hypot(z.x-px,z.y-py)<S*m))){bd=d;b={x:px,y:py}}}
+      if(b)break}
+    pos[i]=b||{x,y};used.push(pos[i]);
+  }
+  return pos;
+}
+/* met en marche un groupe (us) vers ses places (pos) */
+function fmStart(f,us,pos,am){
+  f.m=us;f.n=us.length;f.pos=pos;f.esc=null;f.path=null;f.pi=0;f.moving=true;f.amove=!!am;f.settle=0;
+  f.sp=Math.min(...us.map(u=>UT[u.type].sp));f.ref=0;
+  us.forEach((u,i)=>{u.fi=i;u.fdone=0;u.fnew=1;u.fst=0;u.fsl=0;u.fck=0;u.ftry=0;u.fal=0;u.fx0=null;u.frl=null;u.fsw=0;u.form=f;u.order={t:'fmove'};u.rp=0});
+}
+function fmGo(f,x,y,ang,am){
+  const us=f.m.filter(u=>alive(u)&&u.form===f);if(!us.length)return;
+  f.m=us;f.ang=ang;assignSlots(f);
+  const pos=fmPlace(x,y,f.off.map(o=>fmRot(o,ang)),f.team,f.S);if(!pos)return;
+  f.ax=x;f.ay=y;
+  fmStart(f,us,pos,am);
+  /* invité en ligne : c'est l'hôte qui déplace les unités */
+  if(DG.on&&DG.role==='guest'){
+    f.moving=false;
+    dQueueSend({c:'fm',i:us.map(u=>u.id),p:pos.map(p=>[Math.round(p.x),Math.round(p.y)]),a:am?1:0,g:r2(ang),s:f.S});
+  }
+}
+formMove=function(f,x,y,am){
+  const ms=f.m.filter(alive);if(!ms.length)return;
+  const cx=ms.reduce((s,u)=>s+u.x,0)/ms.length,cy=ms.reduce((s,u)=>s+u.y,0)/ms.length;
+  fmGo(f,x,y,Math.hypot(x-cx,y-cy)>50?Math.atan2(y-cy,x-cx):f.ang,am);
+};
+{const mf=makeForm;makeForm=function(){
+  const f=mf.apply(this,arguments);
+  if(f&&!f.esc)fmGo(f,f.ax,f.ay,f.ang,false);
+  return f;
+}}
+/* hôte : marche en formation demandée par un invité */
+{const hc=dHostCmd;dHostCmd=function(c,P){
+  if(c.c!=='fm')return hc.apply(this,arguments);
+  if(!Array.isArray(c.i)||!Array.isArray(c.p))return;
+  const us=[],pos=[];
+  c.i.slice(0,300).forEach((id,i)=>{const u=dMine(id,P.seat),p=c.p[i];
+    if(u&&u.k==='u'&&!u.rail&&!us.includes(u)&&!isAir(u.type)&&Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])){us.push(u);pos.push({x:clamp(+p[0],8,WW-8),y:clamp(+p[1],8,WH-8)})}});
+  if(!us.length)return;
+  breakForm(us);
+  const f={id:G.nid++,shape:'rect',rem:1,team:P.seat,off:[],wait:0,ang:+c.g||0,S:clamp(+c.s||38,20,60)};
+  fmStart(f,us,pos,c.a);G.forms.push(f);
+}}
+/* un autre ordre de l'invité sort l'unité de sa marche en formation */
+{const ho=dHostOrder;dHostOrder=function(u,o,h){
+  if(u.form&&u.form.rem&&!(o&&o[0]==='fmove'))breakForm([u]);
+  return ho.apply(this,arguments);
+}}
+const fmBusy=u=>!u.fdone&&!!u.order&&(u.order.t==='fmove'||u.order.t==='atk'||u.order.t==='move');
+updForms=function(dt){
+  FM.bud=10;
+  for(let i=G.forms.length-1;i>=0;i--){
+    const f=G.forms[i];
+    const old=f.m.length,keep=f.m.filter(u=>alive(u)&&u.form===f);
+    if(keep.length!==old){
+      if(f.moving&&!f.esc){f.pos=keep.map(u=>f.pos[u.fi]);keep.forEach((u,j)=>u.fi=j);f.n=keep.length}
+      f.m=keep;
+    }
+    if(f.m.length<2&&!(f.rem&&f.m.length&&f.moving)){for(const u of f.m){u.form=null;if(u.order&&u.order.t==='fmove'){u.order=null;u.path=null}}f.dead=1;G.forms.splice(i,1);continue}
+    if(f.esc){if(f.m.length!==f.n)assignSlots(f);escFormTick(f,dt);slotsOf(f);continue}
+    if(!f.moving)continue;
+    /* distance restante moyenne des unités en marche : sert à régler l'allure */
+    let s=0,n=0,busy=0;
+    for(const u of f.m){if(fmBusy(u))busy++;if(!u.fdone&&u.order&&u.order.t==='fmove'&&u.frem!=null){s+=u.frem;n++}}
+    f.ref=n?s/n:0;
+    if(!busy){
+      /* unités poussées hors de leur place par les dernières arrivées : elles la reprennent (2 fois au plus) */
+      const out=f.settle<2?f.m.filter(u=>!u.order&&!u.hold&&Math.hypot(f.pos[u.fi].x-u.x,f.pos[u.fi].y-u.y)>12):[];
+      f.settle++;
+      if(out.length)for(const u of out){u.fdone=0;u.fnew=1;u.fst=0;u.ftry=0;u.order={t:'fmove'}}
+      else{f.moving=false;if(f.rem){for(const u of f.m)u.form=null;f.m=[];f.dead=1;G.forms.splice(i,1)}}
+      continue;
+    }
+    /* écartement doux : les véhicules d'une formation en marche ne se chevauchent plus */
+    const M=f.S*.82,k=Math.min(.5,dt*3);
+    for(let a=0;a<f.m.length;a++){const u=f.m[a];if(u.fdone)continue;
+      for(let b=0;b<f.m.length;b++){const v=f.m[b];if(v===u||(!v.fdone&&b<a))continue;
+        const dx=v.x-u.x,dy=v.y-u.y;if(dx>M||dx<-M||dy>M||dy<-M)continue;
+        const d=Math.hypot(dx,dy);if(d>=M||d<.01)continue;
+        const p=(M-d)*.5*k,nx=dx/d*p,ny=dy/d*p;
+        if(walk(u.x-nx,u.y,u.team))u.x-=nx;if(walk(u.x,u.y-ny,u.team))u.y-=ny;
+        if(!v.fdone){if(walk(v.x+nx,v.y,v.team))v.x+=nx;if(walk(v.x,v.y+ny,v.team))v.y+=ny}
+      }}
+  }
+};
+function fmRem(u){
+  const p=u.path;if(!p||u.pi>=p.length)return 0;
+  let r=Math.hypot(p[u.pi].x-u.x,p[u.pi].y-u.y);for(let i=u.pi+1;i<p.length;i++)r+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);
+  return r;
+}
+fmoveStep=function(u,o,dt){
+  const f=u.form;
+  if(!f||f.dead||!f.pos){u.order=null;u.path=null;return}
+  const d=UT[u.type],p=f.pos[u.fi];
+  if(!p||u.fdone||!f.moving){u.order=null;u.path=null;return}
+  if(f.amove&&d.rng&&d.dmg>0&&u.sc<=0){
+    u.sc=.3;const e=findEnemy(u,d.sight*.8);
+    if(e){u.order={t:'atk',tg:e,auto:1,hx:u.x,hy:u.y};u.fnew=1;return}
+  }
+  u.stk=0;
+  const fin=()=>{u.path=null;u.frem=0;u.fdone=1;u.order=null};
+  const dd=Math.hypot(p.x-u.x,p.y-u.y),inf=isInf(u.type);
+  if(dd<7||u.fal){
+    /* arrivée : l'unité s'aligne sur la direction de la formation */
+    u.path=null;u.frem=0;u.fal=(u.fal||0)+dt;
+    const da=wrapA(f.ang-u.a),r=(inf?14:3.4)*dt;u.a+=clamp(da,-r,r);if(isTank(u.type))u.ta=u.a;
+    if(Math.abs(da)<.06||u.fal>1.6){u.fal=0;fin()}
+    return;
+  }
+  if(u.fnew||!u.path){
+    if(FM.bud>0){
+      FM.bud--;u.fnew=0;u.nore=1;
+      if(!setPath(u,p.x,p.y)){if(++u.ftry>3)return fin();u.path=null;return}
+    }else if(!u.path)return;
+  }
+  if(u.pi>=u.path.length)return fin();
+  /* allure : vitesse du plus lent, corrigée selon l'avance ou le retard sur le groupe */
+  const rem=u.frem=fmRem(u),k=f.ref?clamp(1+(rem-f.ref)/(f.S*4),.45,1.6):1,sp=Math.min(d.sp,f.sp*.92*k);
+  const w=u.path[u.pi],dx=w.x-u.x,dy=w.y-u.y,dw=Math.hypot(dx,dy),last=u.pi===u.path.length-1;
+  if(dw<(last?6:10)){u.pi++;if(u.pi>=u.path.length&&dd>=7)fin();return}
+  const da=wrapA(Math.atan2(dy,dx)-u.a),turn=(inf?14:3.4)*dt;u.a+=clamp(da,-turn,turn);
+  const mv=Math.min(dw,sp*(!inf&&Math.abs(da)>1.1?.15:1)*dt),nx=u.x+Math.cos(u.a)*mv,ny=u.y+Math.sin(u.a)*mv;
+  if(walk(nx,u.y,u.team))u.x=nx;if(walk(u.x,ny,u.team))u.y=ny;
+  if(isTank(u.type))u.ta=u.a;
+  /* blocage : nouveau chemin, puis pas de côté, puis arrêt si la place est toute proche */
+  u.fck=(u.fck||0)+dt;
+  if(u.fck>.8){
+    u.fck=0;const mvd=Math.hypot(u.x-(u.fx0??-99),u.y-(u.fy0??-99));u.fx0=u.x;u.fy0=u.y;
+    const lr=u.frl;u.frl=rem;
+    /* gênée par une unité déjà en place plus près du but : elles échangent leurs places */
+    if(mvd<5||(lr!=null&&rem>lr-4)){
+      let v=null,bd=dd-8;
+      for(const m of f.m){if(m===u||!m.fdone||m.order||m.hold)continue;const q=f.pos[m.fi],a=Math.hypot(m.x-u.x,m.y-u.y),b=Math.hypot(p.x-m.x,p.y-m.y);
+        if(a<f.S*2&&b<dd-8&&Math.hypot(q.x-u.x,q.y-u.y)<dd&&a<bd){bd=a;v=m}}
+      if(v&&(u.fsw=(u.fsw||0)+1)<6){const t=u.fi;u.fi=v.fi;v.fi=t;u.fnew=1;u.fst=0;u.frl=null;v.fdone=0;v.fnew=1;v.fst=0;v.ftry=0;v.frl=null;v.fal=0;v.order={t:'fmove'};return}
+    }
+    if(mvd<5){
+      u.fst=(u.fst||0)+1;
+      if(u.fst>=2&&dd<f.S*1.3||u.fst>14)return fin();
+      if(u.fst%2)u.fnew=1;
+      else for(let t=0;t<6;t++){const a=u.a+(t%2?1:-1)*(1.2+Math.random()*.9),q={x:u.x+Math.cos(a)*30,y:u.y+Math.sin(a)*30};
+        PT=u.team;if(walk(q.x,q.y,u.team)&&clearLine(u.x,u.y,q.x,q.y)){u.path.splice(u.pi,0,q);break}}
+    }else u.fst=0;
+  }
+};
+window.__v152={fmMatch,fmPlace,formMove:(f,x,y,a)=>formMove(f,x,y,a)};
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
