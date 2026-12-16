@@ -10615,7 +10615,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=143;
+const DUEL_VER=144;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -15456,6 +15456,80 @@ BT.turret.hp+=100;            /* tourelle 760 → 860 */
 BT.bunker.hp=2000;            /* bunker 4 570 → 2 000 */
 BT.hq.hp+=500;                /* PC 2 800 → 3 300 */
 BT.wall.hp=400;BT.gate.hp=400;WALL_SB=400;WALL_BE=800;   /* mur et portail 400, renforcés 800 */
+/* ===================== v146 : ligne de tir — murs et bâtiments bloquent les tirs directs ===================== */
+/* Une unité au sol, une tourelle ou une Gatling ne peut pas viser une cible au sol derrière un mur, un portail fermé
+   ou un bâtiment (y compris ceux de la ville). Pas concernés : tirs en cloche (artillerie Caesar, missiles Javelin,
+   lance-roquettes : ils ont leur propre visée), tout ce qui vole (tireur ou cible), défenses de toit.
+   Une défense posée sur un mur (v138) tire par-dessus les murs, pas à travers les bâtiments.
+   Une unité qui a reçu l'ordre d'attaquer une cible masquée s'en approche (contourne) au lieu de tirer. */
+const LOS_ARC=['caesar','arty','mlrs','mortar','kodiak'];
+let LOSF=0;
+function bldAtTile(tx,ty){for(const b of G.blds){if(b.dead||b.roof)continue;if(tx>=b.tx&&tx<b.tx+b.w&&ty>=b.ty&&ty<b.ty+b.h)return b;if(b.type==='gate'&&b.gd)for(const [x,y] of gExt(b))if(x===tx&&y===ty)return b}return null}
+function losExempt(s,e){
+  if(!s||!e)return true;
+  if(flying(s)||flying(e)||isDrn(e.type)||(s.k==='u'&&isDrn(s.type)))return true;
+  if(s.roof||e.roof)return true;
+  if(LOS_ARC.includes(s.type)||(s.k==='u'&&UT[s.type]&&UT[s.type].arc))return true;
+  return false;
+}
+/* emprise d'une entité : un bâtiment = ses cases (+ ailes du portail), une unité = sa case ;
+   source fictive au centre d'un bâtiment (infanterie en garnison) = tout le bâtiment */
+function losFoot(o){
+  if(o.k!=='b'){const tx=o.x/TS|0,ty=o.y/TS|0;if(G.blk[ty*MW+tx]===2){const b=bldAtTile(tx,ty);if(b)return losFoot(b)}return {t:1,tx,ty}}
+  return {t:2,b:o};
+}
+function inFoot(f,tx,ty){
+  if(f.t===1)return tx===f.tx&&ty===f.ty;
+  const b=f.b;if(tx>=b.tx&&tx<b.tx+b.w&&ty>=b.ty&&ty<b.ty+b.h)return true;
+  return b.type==='gate'&&b.gd&&Math.abs(tx-b.tx)<=Math.abs(b.gd[0])&&Math.abs(ty-b.ty)<=Math.abs(b.gd[1])&&(tx-b.tx)*b.gd[1]===(ty-b.ty)*b.gd[0];
+}
+function losTile(k,overWall){
+  const v=G.blk[k];
+  if(v===2)return true;
+  if(v===4)return !overWall;
+  if(v===3){if(overWall)return false;if(G.gt[k]===255)return true;const b=bldAtTile(k%MW,k/MW|0);return !(b&&b.op>.5)}
+  return false;
+}
+function losBlocked(s,e){
+  if(losExempt(s,e))return false;
+  const x0=s.x,y0=s.y,x1=e.x,y1=e.y,L=Math.hypot(x1-x0,y1-y0);if(L<TS*.75)return false;
+  const fs=losFoot(s),fe=losFoot(e),over=!!s.onw;
+  const n=Math.ceil(L/(TS/4));let last=-1;
+  for(let i=1;i<n;i++){
+    const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t,tx=x/TS|0,ty=y/TS|0;if(tx<0||ty<0||tx>=MW||ty>=MH)continue;
+    const k=ty*MW+tx;if(k===last)continue;last=k;
+    if(inFoot(fs,tx,ty)||inFoot(fe,tx,ty))continue;
+    if(losTile(k,over))return true;
+  }
+  return false;
+}
+/* pendant la recherche de cible (unités, tourelles, Gatling, garnisons), une cible masquée n'est pas « touchable » */
+{const ch=canHit;canHit=function(s,e){
+  const r=ch.apply(this,arguments);
+  if(!r||!LOSF)return r;
+  try{return !losBlocked(s,e)}catch(_){return r}
+}}
+{const fe=findEnemy;findEnemy=function(){const o=LOSF;LOSF=1;try{return fe.apply(this,arguments)}finally{LOSF=o}}}
+{const ct=ciwsTarget;ciwsTarget=function(){const o=LOSF;LOSF=1;try{return ct.apply(this,arguments)}finally{LOSF=o}}}
+{const ub=updBld;updBld=function(b){
+  if(!b||!(b.type==='turret'||b.type==='ciws'||b.type==='bunker'))return ub.apply(this,arguments);
+  const o=LOSF;LOSF=1;try{return ub.apply(this,arguments)}finally{LOSF=o}
+}}
+if(typeof garrStep==='function'){const gs=garrStep;garrStep=function(){const o=LOSF;LOSF=1;try{return gs.apply(this,arguments)}finally{LOSF=o}}}
+/* ordre d'attaque sur une cible masquée : on avance (le chemin contourne murs et bâtiments) au lieu de tirer */
+{const da=doAttack;doAttack=function(u,tg,dt,d){
+  if(alive(tg)&&distTo(u,tg)<=d.rng&&losBlocked(u,tg)){
+    if(u.rp<=0||!u.path){u.rp=.6;const p=tg.k==='b'?adjFree(tg,u.x,u.y):tg;setPath(u,p.x,p.y)}
+    stepMove(u,dt);u.losW=G.t;return;
+  }
+  return da.apply(this,arguments);
+}}
+/* dernier filet : un tir direct masqué ne part pas (sauf Javelin, tir plongeant) */
+{const fi=fire;fire=function(s,tg,d,kind){
+  if(kind!=='jav'&&kind!=='heli'&&kind!=='patriot'&&kind!=='aa'&&tg&&losBlocked(s,tg)){if(s.k==='b')s.tg=null;return}
+  return fi.apply(this,arguments);
+}}
+window.__v146={losBlocked:(s,e)=>losBlocked(s,e)};
 
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
