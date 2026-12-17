@@ -17517,6 +17517,19 @@ const NOPW_STOP=['mine','hospital','repairbay'];
   try{return un.apply(this,arguments)}finally{for(const [b,s] of h)b.seq=s}}}
 /* vignettes : rouges avec ⚡ tant qu'il n'y a pas de courant */
 {const ll=ldkList;ldkList=function(){const L=ll.apply(this,arguments);if(L.length&&pwLow(0))for(const o of L){o.ok=false;o.off=true;o.pu=false}return L}}
+/* ===================== v173 : voyant de courant sur les défenses et les lanceurs (vos bâtiments) =====================
+   Même voyant que les puits (reliés ou non à la raffinerie) : vert = courant, rouge = pénurie ou tempête.
+   Le bunker n'en a pas : ses soldats tirent sans courant. Pendant la tempête il est dessiné après l'étalonnage froid, pour rester lisible. */
+const PWL_T=['silo','nlaunch','apdlab'],hasPwl=b=>b.team===0&&!b.dead&&b.prog>=1&&(isDefB(b.type)||PWL_T.includes(b.type));
+{const dr=drawRoofItem;drawRoofItem=function(r,H){r.rH=H;return dr.apply(this,arguments)}} /* hauteur du toit, pour y poser le voyant */
+function pwLight(b){if(b.roof&&b.rH==null)return;const lift=b.onw?ONW_H:0,x=b.roof?b.x-b.rH*KX+13:(b.tx+b.w)*TS-6-lift*KX,y=b.roof?b.y-b.rH*KY-9:b.ty*TS+6-lift*KY,q=Math.max(3.2,2.4/G.cam.z);
+  ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(10,14,12,.75)';ctx.beginPath();ctx.arc(x,y,q+1.1,0,7);ctx.fill();
+  ctx.fillStyle=pwLow(0)?'#ff6a57':'#6fd08c';ctx.beginPath();ctx.arc(x,y,q,0,7);ctx.fill();ctx.restore()}
+{const du=drawBldUI;drawBldUI=function(b){const r=du.apply(this,arguments);if(STV.k<=.02&&hasPwl(b))pwLight(b);return r}}
+{const dp=drawPost;drawPost=function(){const r=dp.apply(this,arguments);
+  if(G&&STV.k>.02){const c=G.cam,z=c.z;ctx.save();ctx.setTransform(dpr*z,0,0,dpr*z,-c.x*dpr*z,-c.y*dpr*z);
+    for(const b of G.blds)if(hasPwl(b)&&b.x>c.x-99&&b.y>c.y-99&&b.x<c.x+W/z+99&&b.y<c.y+H/z+99)pwLight(b);ctx.restore()}
+  return r}}
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
