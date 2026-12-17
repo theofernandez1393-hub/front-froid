@@ -17749,7 +17749,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v179';
+const GAME_VER='v180';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -17765,6 +17765,25 @@ function verTag(){
 }
 {const o=showOverlay;showOverlay=function(kind){const r=o.apply(this,arguments);try{verTag()}catch(e){}return r}}
 {const o=setmSync;setmSync=function(){const r=o.apply(this,arguments);try{verTag()}catch(e){}return r}}
+/* ===================== v180 : fin de partie sur une grosse explosion ===================== */
+/* Theo : « si ça termine sur une bombe ou une grosse explosion, l'image se fige en tremblant ; laisse l'animation se terminer ».
+   Après la fin, update() ne tourne plus : la secousse (G.shake), le flash et les effets restaient figés. endFxStep fait avancer
+   uniquement l'affichage (aucune règle de jeu) ; fsEnd attend que l'explosion retombe avant le bandeau. */
+const END_WAIT=4;
+function endFxStep(dt){
+  G.t+=dt;gfxUpdate(dt);
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*.8);if(G.flash>0)G.flash=Math.max(0,G.flash-dt*.7);
+  for(let i=G.fx.length-1;i>=0;i--){const f=G.fx[i];f.t+=dt;if(f.t>=f.max){G.fx.splice(i,1);continue}if((f.k==='sm'||f.k==='db')&&f.t>0){f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='db')f.vy+=300*dt}}
+  for(let i=G.ms.length-1;i>=0;i--){const m=G.ms[i];m.t+=dt;if(m.dead||m.t>=m.dur){G.ms.splice(i,1);if(!m.dead){if(m.kind==='nbomb')nukeFx(m.x1,m.y1);else boom(m.x1,m.y1,(m.R||0)>150?2.6:.95)}}}
+  if(G.ab.length)G.ab.length=0;
+  for(let i=G.bul.length-1;i>=0;i--){const b=G.bul[i],dx=(b.lx??b.x)-b.x,dy=(b.ly??b.y)-b.y,d=Math.hypot(dx,dy),st=(b.sp||600)*dt;if(d<=st){G.bul.splice(i,1);continue}b.x+=dx/d*st;b.y+=dy/d*st}
+}
+const endBusyFx=()=>G&&(G.shake>.35||G.flash>.25||G.ms.some(m=>m.kind==='nbomb'));
+{const fe=fsEnd;fsEnd=function(kind){
+  const g=G,t0=performance.now(),go=()=>{if(G!==g||!G.over||G.endView)return;if(endBusyFx()&&performance.now()-t0<END_WAIT*1000){setTimeout(go,150);return}try{fe(kind)}catch(e){ffErr('fin de partie',e);try{fsClean();FS.chain(kind)}catch(_){}}};
+  if(endBusyFx()){setTimeout(go,150);return}
+  return fe.apply(this,arguments);
+}}
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
@@ -17775,6 +17794,7 @@ function loopBody(now){
   if(G){
     const dRun=DG.on&&DG.st==='run';
     if((!overlayOn||dRun)&&!G.pause&&!G.over){try{if(dRun&&DG.role==='host'){let r=rdt;while(r>1e-4){const st=Math.min(.05,r);update(st);r-=st;if(G.over)break}}else update(dt)}catch(e){ffErr('update',e)}}
+    else if(G.over&&!G.pause){try{endFxStep(dt)}catch(e){ffErr('fin : effets',e)}}
     if(!overlayOn){
       const sp=620/G.cam.z*dt;let mx=0,my=0;
       if(keys.arrowleft||keys.q)mx-=1;if(keys.arrowright||keys.d)mx+=1;if(keys.arrowup||keys.w||keys.z)my-=1;if(keys.arrowdown)my+=1;
