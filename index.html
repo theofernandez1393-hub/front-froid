@@ -17734,6 +17734,24 @@ function vicPlay(){
 }
 {const o=fsEnd;fsEnd=function(kind){const r=o.apply(this,arguments);if(kind==='win')try{vicPlay()}catch(e){}return r}}
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
+/* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
+   GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
+const GAME_VER='v177';
+function verText(){
+  const en=window.__L&&window.__L.lang==='en';
+  const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
+  return 'Version '+GAME_VER+' · '+(en?'online ':'en ligne ')+DUEL_VER+' · '+where;
+}
+function verTag(){
+  if(!document.getElementById('ffverCss')){const st=document.createElement('style');st.id='ffverCss';
+    st.textContent='.ffver{font:600 12px var(--mono,monospace);opacity:.6;margin-top:4px;letter-spacing:.02em}#setm .ffver{padding:8px 4px 2px;border-top:1px solid #222c25;margin:0}';(document.body||document.head).appendChild(st)}
+  const card=document.getElementById('card');
+  if(card){let e=card.querySelector('.ffver');if(!e){e=document.createElement('div');e.className='ffver';(card.querySelector('.m2go')||card).appendChild(e)}e.textContent=verText()}
+  const m=document.getElementById('setm');
+  if(m){let e=m.querySelector('.ffver');if(!e){e=document.createElement('div');e.className='ffver';m.appendChild(e)}e.textContent=verText()}
+}
+{const o=showOverlay;showOverlay=function(kind){const r=o.apply(this,arguments);try{verTag()}catch(e){}return r}}
+{const o=setmSync;setmSync=function(){const r=o.apply(this,arguments);try{verTag()}catch(e){}return r}}
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
