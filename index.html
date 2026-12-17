@@ -2643,12 +2643,12 @@ function garrStep(u,dt){
 function bunkerTick(b,dt){
   /* une seule recherche de cible par bâtiment, partagée par les occupants */
   b.bsc=(b.bsc||0)-dt;
-  if(b.bsc<=0){b.bsc=.3;const R=Math.max(...b.cargo.map(c=>UT[c.type].rng||110))+45+(BT[b.type].bh||0)*.8;b.btg=findEnemy({x:b.x,y:b.y,team:b.team,type:'jav',k:'u'},R);b.btgA=b.btg?null:findEnemy({x:b.x,y:b.y,team:b.team,type:'aa',k:'u'},R)}
+  if(b.bsc<=0){b.bsc=.3;const R=Math.max(...b.cargo.map(c=>UT[c.type].rng||110))+45+(BT[b.type].bh||0)*.8;b.btg=findEnemy({x:b.x,y:b.y,team:b.team,type:'jav',k:'u'},R);b.btgA=b.btg?null:findEnemy({x:b.x,y:b.y,team:b.team,type:'aa',k:'u'},R);b.btgV=b.cargo.some(c=>c.type==='jav')?javAirTg({x:b.x,y:b.y,team:b.team,type:'jav',k:'u'},JAV_D.rng+45+(BT[b.type].bh||0)*.8):null}
   for(const c of b.cargo){
     c.cd=(c.cd||0)-dt;if(c.cd>0)continue;
     const D=UT[c.type];if(!D.dmg){c.cd=1;continue}
-    const R=(D.rng||110)+45+(BT[b.type].bh||0)*.8,ok=e=>alive(e)&&foe(e.team,b.team)&&canHit({k:'u',type:c.type,team:b.team,x:b.x,y:b.y},e)&&(e.k==='b'?distTo(b,e):dist(b.x,b.y,e.x,e.y))<=R;
-    const e=ok(b.btg)?b.btg:ok(b.btgA)?b.btgA:null;
+    const R=(D.rng||110)+45+(BT[b.type].bh||0)*.8,ok=e=>alive(e)&&foe(e.team,b.team)&&canHit({k:'u',type:c.type,team:b.team,x:b.x,y:b.y},e)&&(e.k==='b'?distTo(b,e):dist(b.x,b.y,e.x,e.y))<=R+(c.type==='jav'&&flying(e)?JAV_D.rng-D.rng:0);
+    const e=ok(b.btg)?b.btg:ok(b.btgA)?b.btgA:ok(b.btgV)?b.btgV:null;
     if(!e){c.cd=.3;continue}
     b.a=Math.atan2(e.y-b.y,e.x-b.x);
     fire(b,e,D,c.type==='jav'?'jav':c.type==='snip'?'snip':'rifle');c.cd=D.cd||.8;
@@ -5458,7 +5458,7 @@ function showOverlay(kind){
     :kind==='win'?`<h1 style="color:var(--ok)">Victoire</h1><p>Toutes les installations ennemies sont détruites. Durée : ${tm}.</p><p>Une autre partie ?</p>`
     :`<h1 style="color:var(--bad)">Défaite</h1><p>Votre base est tombée (plus de poste de commandement ni de camion PC) après ${tm}.</p><p>Une autre partie ?</p>`;
   card.innerHTML=head+`<div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:12px 0 0;gap:6px"><button class="btn${GFX.season==='winter'?' act':''}" data-se="winter"><span class="n">Hiver</span><small>Neige</small></button><button class="btn${GFX.season==='summer'?' act':''}" data-se="summer"><span class="n">Été</span><small>Herbe</small></button><button class="btn${GFX.season==='desert'?' act':''}" data-se="desert"><span class="n">Désert</span><small>5 villes</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr;margin:6px 0 0;gap:6px"><button class="btn${GFX.q==='high'?' act':''}" data-q="high"><span class="n">Élevée</span><small>Qualité</small></button><button class="btn${GFX.q==='eco'?' act':''}" data-q="eco"><span class="n">Éco</span><small>Fluide</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:8px 0 0"><button class="btn${teamMode==='classic'?' act':''}" data-m="classic"><span class="n">Classique</span><small>Tous contre vous</small></button><button class="btn${teamMode==='rand'?' act':''}" data-m="rand"><span class="n">Aléatoire</span><small>Équipes au hasard</small></button><button class="btn${teamMode==='cust'?' act':''}" data-m="cust"><span class="n">Personnalisée</span><small>Joueurs, équipes, départs</small></button></div><div id="custP"></div><div class="diff"><button class="btn" data-d="0"><span class="n">Facile</span></button><button class="btn" data-d="1"><span class="n">Normal</span></button><button class="btn" data-d="2"><span class="n">Difficile</span></button></div>`
-   +`<div class="help"><div><b>Niveaux</b> : construisez tous les types de bâtiments, puis payez le niveau suivant (3 000, 5 000, 8 000, 12 000, 18 000, 65 000). Niveau 2 : mine, usine d'armement (mines, drones), char lourd, centrale nucléaire, antichar Javelin. Niveau 3 : bulldozer (murs, portails, arbres), puits, raffinerie, garage, hôpital (médecins, ambulances), snipers. Niveau 4 (8 000) : aéroport, avions de chasse (vol 2 min, rechargement 3 min ; ils attaquent aussi en vol les avions de chasse, Chinook, TB2 et hélicoptères de combat), Patriot. Niveau 5 (12 000) : brouilleur anti-drone, service secret (satellite). Niveau 6 (18 000) : silo et missile balistique (4 000, interceptable par les Patriot). Niveau 7 (65 000, dernier niveau) : lanceur balistique mobile, laser antidrone, bombardier furtif, satellite global et <b>lanceur de fusée nucléaire</b> ($20 000, consomme 2 000 ⚡ et ne se construit qu'avec 2 000 ⚡ libres, soit environ 2 centrales nucléaires). Il charge 1 bombe toutes les 5 min s'il est alimenté. La bombe n'est pas interceptable et rase tout sur environ 17 cases, y compris vos propres unités : touchez Lancer ☢, puis la cible (carte ou minicarte).</div>
+   +`<div class="help"><div><b>Niveaux</b> : construisez tous les types de bâtiments, puis payez le niveau suivant (3 000, 5 000, 8 000, 12 000, 18 000, 65 000). Niveau 2 : mine, usine d'armement (mines, drones), char lourd, centrale nucléaire, antichar Javelin (portée +25 % sur l'aviation). Niveau 3 : bulldozer (murs, portails, arbres), puits, raffinerie, garage, hôpital (médecins, ambulances), snipers. Niveau 4 (8 000) : aéroport, avions de chasse (vol 2 min, rechargement 3 min ; ils attaquent aussi en vol les avions de chasse, Chinook, TB2 et hélicoptères de combat), Patriot. Niveau 5 (12 000) : brouilleur anti-drone, service secret (satellite). Niveau 6 (18 000) : silo et missile balistique (4 000, interceptable par les Patriot). Niveau 7 (65 000, dernier niveau) : lanceur balistique mobile, laser antidrone, bombardier furtif, satellite global et <b>lanceur de fusée nucléaire</b> ($20 000, consomme 2 000 ⚡ et ne se construit qu'avec 2 000 ⚡ libres, soit environ 2 centrales nucléaires). Il charge 1 bombe toutes les 5 min s'il est alimenté. La bombe n'est pas interceptable et rase tout sur environ 17 cases, y compris vos propres unités : touchez Lancer ☢, puis la cible (carte ou minicarte).</div>
    <div><b>Formations</b> : sélectionnez au moins 2 unités puis « Formation » (ligne, rectangle, carré, triangle, V). Elles se déplacent groupées jusqu'à « Briser ». <b>Construire</b> : sélectionnez un ou plusieurs bulldozers, la barre de construction s'ouvre.</div>
    <div><b>Niveau</b> : touchez la case Niveau en haut. <b>Ralliement</b> : sélectionnez le(s) bâtiment(s), puis appui long 1 s sur le terrain. <b>Minicarte</b> : double-tap pour l'agrandir ou la réduire. <b>Escorter</b> (deux bonhommes) : touchez l'unité à protéger ; l'escorte la suit, attaque les menaces proches et riposte si elle est visée, même de loin. <b>Bunker</b> : posé par un bulldozer, 10 fantassins à l'abri ; sous 30 % de vie, les occupants deviennent vulnérables. <b>Bulldozer</b> : « Retirer » supprime les conduites ; un simple appui hors tracé le désélectionne. <b>Silos</b> : sélectionnez-les tous (double-tap), chaque missile acheté va dans un silo libre, chaque « Lancer » tire un missile.</div>
    <div><b>Sélection</b> : double-touchez une unité ou un bâtiment pour sélectionner tous ceux du même type à l'écran ; la production est alors répartie entre les bâtiments. <b>Niveau 5</b> : <b>tourelle Gatling</b> ($1 600, 20 ⚡, fragile) : cadence très élevée contre avions, hélicoptères, drones et infanterie, mais très imprécise sur les drones kamikazes ; elle peut aussi faire exploser en vol les roquettes ennemies (précision moyenne) ; elle ne tire pas plus de 5 s d'affilée puis refroidit 2,4 s (jauge au-dessus). Usine d'armement lourd (lance-roquettes : salve de 12 roquettes tirées une à une, recharge 1 min 30). <b>Niveau 6</b> : renfort +50 % des murs, portails et tourelles, portée +35 % et résistance +10 % des tourelles Gatling et des Patriot ($${money(DEFU_COST)}, sélectionnez l'une de ces défenses), production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin. <b>Niveau 7</b> : lanceur balistique mobile (camion 8×8 : il dresse son missile à la verticale, tire un missile balistique à très longue portée interceptable par les Patriot, recharge 2 min). Les drones ne sont interceptés que par le laser antidrone, les drones intercepteurs et la tourelle Gatling (très imprécise sur les drones kamikazes) ; aucune autre unité ne peut les prendre pour cible ; les brouilleurs mobiles neutralisent les drones radio (pas les FPV à fibre). Les Patriot n'attaquent que l'aviation et interceptent les missiles balistiques (2 tirs par missile, 4 en réserve, recharge 2 min) ; ni drones, ni roquettes, ni obus.</div>
@@ -10638,7 +10638,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=174;
+const DUEL_VER=175;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -11612,7 +11612,7 @@ function ciwsRkEngage(b,dt){
 }
 {const ct=ciwsTick;ciwsTick=function(b,dt){if(ciwsRkEngage(b,dt))return;ct(b,dt)}}
 /* ---------- langue : sélecteur dans le menu + aide en anglais ---------- */
-const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of building, then pay for the next level (3,000, 5,000, 8,000, 12,000, 18,000, 65,000). Level 2: mine, armaments factory (mines, drones), heavy tank, nuclear plant, Javelin anti-tank. Level 3: bulldozer (walls, gates, trees), wells, refinery, garage, hospital (medics, ambulances), snipers. Level 4 (8,000): airport, fighter jets (2 min flight, 3 min reload; they also attack airborne fighter jets, Chinooks, TB2s and attack helicopters), Patriot. Level 5 (12,000): anti-drone jammer, secret service (satellite). Level 6 (18,000): silo and ballistic missile (4,000, interceptable by Patriots). Level 7 (65,000, last level): mobile ballistic launcher, anti-drone laser, stealth bomber, global satellite and <b>nuclear rocket launcher</b> ($20,000, uses 2,000 ⚡ and can only be built with 2,000 ⚡ free, roughly 2 nuclear plants). It charges 1 bomb every 5 min while powered. The bomb cannot be intercepted and razes everything within about 17 tiles, including your own units: tap Launch ☢, then the target (map or minimap).</div>
+const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of building, then pay for the next level (3,000, 5,000, 8,000, 12,000, 18,000, 65,000). Level 2: mine, armaments factory (mines, drones), heavy tank, nuclear plant, Javelin anti-tank (+25% range against aircraft). Level 3: bulldozer (walls, gates, trees), wells, refinery, garage, hospital (medics, ambulances), snipers. Level 4 (8,000): airport, fighter jets (2 min flight, 3 min reload; they also attack airborne fighter jets, Chinooks, TB2s and attack helicopters), Patriot. Level 5 (12,000): anti-drone jammer, secret service (satellite). Level 6 (18,000): silo and ballistic missile (4,000, interceptable by Patriots). Level 7 (65,000, last level): mobile ballistic launcher, anti-drone laser, stealth bomber, global satellite and <b>nuclear rocket launcher</b> ($20,000, uses 2,000 ⚡ and can only be built with 2,000 ⚡ free, roughly 2 nuclear plants). It charges 1 bomb every 5 min while powered. The bomb cannot be intercepted and razes everything within about 17 tiles, including your own units: tap Launch ☢, then the target (map or minimap).</div>
 
    <div><b>Formations</b>: select at least 2 units, then “Formation” (line, rectangle, square, triangle, V). They move together until you press “Break”. <b>Build</b>: select one or more bulldozers and the build bar opens.</div>
 
@@ -16223,10 +16223,10 @@ function mkSim(at,nA,dk,dtp,nD,o){
       if(u.type==='ifv'){u.atm-=dt;const e=u.tg;if(u.atm<=0&&e&&e.hp>0&&e.k==='u'&&isVeh(e.type)&&dist(u.x,u.y,e.x,e.y)<=IFV_RNG){shot(u,e,IFV_DMG,SPD.jav,'jav');u.atm=IFV_CD}}
       if(u.tg&&(u.tg.hp<=0||hid(u.tg)))u.tg=null;
       if(!u.tg){if(!u.side){u.tg=near(u,1e9);if(!u.tg){const e=near(u,1e9,1);if(e)step2(u,e.x,e.y,D.sp,dt);return}}
-        else{if(u.back){if(step2(u,u.hx,u.hy,D.sp,dt))u.back=0;return}if(u.sc<=0){u.sc=.3;u.tg=near(u,D.rng+25);u.auto=1}if(!u.tg)return}}
+        else{if(u.back){if(step2(u,u.hx,u.hy,D.sp,dt))u.back=0;return}if(u.sc<=0){u.sc=.3;u.tg=near(u,D.rng+25);if(!u.tg&&u.type==='jav'){const v=near(u,JAV_D.rng+25);if(v&&flies(v.k,v.type))u.tg=v}u.auto=1}if(!u.tg)return}}
       const e=u.tg;
       if(u.side){if(flies('u',e.type)&&dT(u,e)>D.rng*1.5){u.tg=null;return}if(dist(u.x,u.y,u.hx,u.hy)>230){u.tg=null;u.back=1;return}}
-      if(dT(u,e)>D.rng){step2(u,e.x,e.y,D.sp,dt);return}
+      if(dT(u,e)>(u.type==='jav'&&flies(e.k,e.type)?JAV_D.rng:D.rng)){step2(u,e.x,e.y,D.sp,dt);return}
       const key=isTank(u.type)?'ta':'a',q=turnA(u,key,Math.atan2(e.y-u.y,e.x-u.x),isTank(u.type)?(u.type==='htank'?2.4:4):14,dt);
       if(u.cd<=0&&q<.22){shot(u,e,D.dmg*mulOf(D,e.k,e.type),SPD[u.type]||680,u.type);u.cd=D.cd}},
     op(u,dt){if(u.side)return ACT.gun(u,dt);u.st2=(u.st2||0)+dt;if(u.st<FPV_STOCK&&u.st2>=FPV_REG){u.st2=0;u.st++}
@@ -16356,7 +16356,7 @@ const ENC_U={
 rifle:{r:['Le soldat de base : bon marché, à produire en nombre.','The basic soldier: cheap, built in numbers.'],c:[ATK,ADV,GAR],d:[3,'u','rifle',2],
   l:()=>[NOAIR,[`Peu efficace contre le blindage : ${n1(hitDmg('u','rifle','u','tank'))} dégâts par tir sur un véhicule.`,`Weak against armor: ${n1(hitDmg('u','rifle','u','tank'))} damage per shot on a vehicle.`]]},
 jav:{r:['Le tueur de blindés à pied, qui touche aussi les appareils en vol.','The tank killer on foot, who also hits flying aircraft.'],c:[ATK,ADV,GAR],d:[2,'u','htank',1],
-  l:()=>[[`Un seul tir toutes les ${sec(UT.jav.cd)}.`,`Only one shot every ${sec(UT.jav.cd)}.`],[`Presque inutile contre l’infanterie : ${n1(hitDmg('u','jav','u','rifle'))} dégâts.`,`Almost useless against infantry: ${n1(hitDmg('u','jav','u','rifle'))} damage.`],['Ne peut pas viser les drones.','Cannot target drones.']]},
+  l:()=>[[`Tire plus loin sur l’aviation : ${cs(JAV_D.rng)} cases, contre ${cs(UT.jav.rng)} sur une cible au sol.`,`Shoots farther at aircraft: ${cs(JAV_D.rng)} tiles, against ${cs(UT.jav.rng)} for ground targets.`],[`Un seul tir toutes les ${sec(UT.jav.cd)}.`,`Only one shot every ${sec(UT.jav.cd)}.`],[`Presque inutile contre l’infanterie : ${n1(hitDmg('u','jav','u','rifle'))} dégâts.`,`Almost useless against infantry: ${n1(hitDmg('u','jav','u','rifle'))} damage.`],['Ne peut pas viser les drones.','Cannot target drones.']]},
 snip:{r:['Abat un fantassin d’une balle, de très loin.','Takes down a foot soldier with one bullet, from very far away.'],c:[ATK,HLD,GAR],d:[1,'u','rifle',3],
   l:()=>[NOAIR,[`Inutile contre les véhicules et les bâtiments : ${nf(hitDmg('u','snip','u','tank'))} et ${nf(hitDmg('u','snip','b','barracks'))} dégâts.`,`Useless against vehicles and buildings: ${nf(hitDmg('u','snip','u','tank'))} and ${nf(hitDmg('u','snip','b','barracks'))} damage.`],[`Très fragile : ${nf(UT.snip.hp)} PV.`,`Very fragile: ${nf(UT.snip.hp)} HP.`]]},
 seal:{r:['Cinq soldats d’élite invisibles tant qu’ils ne tirent pas.','Five elite soldiers, invisible until they fire.'],d:[1,'u','rifle',5],
@@ -17033,6 +17033,21 @@ HEAVY.mlrs.dU=60;HEAVY.mlrs.dB=90;
 const HELI_K=1.3,HELI_T=['heli','chinook'],LONG_SKIP=['icbm'];
 for(const t of HELI_T){const d=UT[t];if(!d)continue;d.sight=Math.round(d.sight*HELI_K);if(d.rng)d.rng=Math.round(d.rng*HELI_K)}
 for(const t in UT){const d=UT[t];if(LONG_SKIP.includes(t)||!(d.rng>0)||!(d.sight>0))continue;if(d.rng>d.sight)d.sight=d.rng}
+/* ===================== v185 : Javelin — portée +25 % sur tout ce qui vole (avions, hélicoptères, Chinook, TB2) =====================
+   Portée au sol inchangée. Vision portée à la nouvelle portée (règle v178). Un Javelin dans un bunker ou un immeuble en profite aussi (bunkerTick). */
+const JAV_AIR=1.25,JAV_D=Object.assign({},UT.jav,{rng:UT.jav.rng*JAV_AIR});
+UT.jav.sight=Math.max(UT.jav.sight,Math.round(JAV_D.rng));
+function javAirTg(s,range){
+  let best=null,bd=range*range;
+  const chk=u=>{if(u.dead||!flying(u)||!foe(u.team,s.team)||!canHit(s,u))return;const d=(u.x-s.x)**2+(u.y-s.y)**2;if(d<bd){bd=d;best=u}};
+  if(G.ug&&range<2500)forNear(s.x,s.y,range,chk);else for(const u of G.units)chk(u);
+  return best;
+}
+{const fe=findEnemy;findEnemy=function(s,range){
+  const e=fe.apply(this,arguments);
+  return e||!s||s.type!=='jav'||s.k!=='u'||s.id==null?e:javAirTg(s,range+JAV_D.rng-UT.jav.rng);
+}}
+{const da=doAttack;doAttack=function(u,tg,dt,d){return da.call(this,u,tg,dt,u.type==='jav'&&flying(tg)?JAV_D:d)}}
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
    dans un panneau de réglages. Le niveau des adversaires devient un réglage, et un grand bouton lance la partie. */
@@ -17770,7 +17785,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v184';
+const GAME_VER='v185';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
