@@ -10615,7 +10615,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=170;
+const DUEL_VER=171;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -16998,6 +16998,12 @@ window.__enc={ENC,ENC_U,canT,canDuel,duel,mkSim,matchups,targets,shootDown,BEH,s
 
 /* ===================== v167 : lance-missiles — dégâts par roquette 60 (unités et véhicules), 90 (bâtiments) ; avant 36 / 46 ===================== */
 HEAVY.mlrs.dU=60;HEAVY.mlrs.dB=90;
+/* ===================== v178 : hélicoptères +30 % (vision, portée de tir ; Chinook : vision) ; une unité qui tire plus loin qu'elle ne voit voit jusqu'à sa portée
+   (antiaérien, lance-missiles, CAESAR, laser antidrone). Le lanceur lourd (icbm, 2 700) est exclu : il dévoilerait presque toute la carte.
+   Le rayon d'engagement automatique (attaque en mouvement, formation, patrouille = vision × 0,8–0,9) suit la vision. ===================== */
+const HELI_K=1.3,HELI_T=['heli','chinook'],LONG_SKIP=['icbm'];
+for(const t of HELI_T){const d=UT[t];if(!d)continue;d.sight=Math.round(d.sight*HELI_K);if(d.rng)d.rng=Math.round(d.rng*HELI_K)}
+for(const t in UT){const d=UT[t];if(LONG_SKIP.includes(t)||!(d.rng>0)||!(d.sight>0))continue;if(d.rng>d.sight)d.sight=d.rng}
 /* ===================== v84 : nouveau menu principal (accueil + panneau de réglages) ===================== */
 /* On réutilise les vrais boutons du menu (décor, graphismes, carte, camps, duel) : ils sont simplement déplacés
    dans un panneau de réglages. Le niveau des adversaires devient un réglage, et un grand bouton lance la partie. */
@@ -17736,7 +17742,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v177';
+const GAME_VER='v178';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
