@@ -2569,10 +2569,14 @@ function selSame(e){
 const FAST_COST=9000,FORT_COST=7000;
 function buyFast(b){
   if(hasFast(b)||G.cr[b.team]<FAST_COST)return false;
+  /* v205 : invité en ligne = l'achat est fait par l'hôte (commande fa) */
+  if(DG.on&&DG.role==='guest'&&b.team===0){dQueueSend({c:'fa',t:b.type});return true}
   G.cr[b.team]-=FAST_COST;G.fastT[b.team][b.type]=1;return true;
 }
 function buyFort(tm){
   if(G.fort[tm]||G.cr[tm]<FORT_COST)return false;
+  /* v205 : invité en ligne = l'achat est fait par l'hôte (commande fo) */
+  if(DG.on&&DG.role==='guest'&&tm===0){dQueueSend({c:'fo'});return true}
   G.cr[tm]-=FORT_COST;G.fort[tm]=1;
   for(const b of G.blds)if(b.team===tm&&FORTB.includes(b.type)){b.mhp*=1.5;b.hp*=1.5}
   return true;
@@ -3721,6 +3725,8 @@ const hasC4=tm=>!!(G.c4&&G.c4[tm]);
 function buyC4(tm){
   G.c4=G.c4||[0,0,0,0,0];
   if(G.c4[tm]||G.cr[tm]<C4_COST||(G.lv[tm]||1)<6)return false;
+  /* v205 : invité en ligne = l'achat est fait par l'hôte (commande c4) */
+  if(DG.on&&DG.role==='guest'&&tm===0){dQueueSend({c:'c4'});return true}
   G.cr[tm]-=C4_COST;G.c4[tm]=1;return true;
 }
 const apdOn=b=>b.type==='apdlab'&&b.prog>=1&&!b.dead&&!defOff(b.team);
@@ -5269,7 +5275,7 @@ function panelSig(){
   const sel=G.sel.map(s=>s.id+(s.k==='b'?':'+s.q.length+(s.prog>=1?'r':'c')+(s.mis?'m':''):s.cargo?':'+s.cargo.length:'')+(s.hold?'h':'')+(s.form?'f':'')+(s.jf?'j':'')+(s.order&&s.order.t==='esc'?'e':'')+(s.disg?'d':'')).join(',');
   const aff=THR.map(c=>G.cr[0]>=c?1:0).join('');
   const apc=G.units.some(u=>u.team===0&&u.type==='apc')?1:0;
-  return [G.sel.map(x=>x.type==='nlaunch'?(x.nb?'N':Math.ceil((x.nt||0)/5)):'').join('')+(G.nmode?'n':''),G.tab,sel,own,aff,G.place?G.place.type:'',G.amode,G.rmode,G.wmode,G.mmode,G.bmode,G.rpmode,G.lv[0],G.res?1:0,G.inv[0],apc,G.lmode,G.cfm,G.blds.filter(b=>b.team===0&&b.conn).length,G.fmenu,G.smode,G.dpmode,G.sats.filter(z=>z.team===0).length+'s'+(G.ssel?G.sats.indexOf(G.ssel):'-'),G.kmode,G.emode,G.sel.map(x=>x.cargo?x.cargo.length:'').join(''),G.fort[0]+'.'+G.defu[0],hasC4(0)?1:0,G.sel.map(x=>(x.fast?1:0)+'.'+(x.rl>0?Math.ceil(x.rl/10):0)+'.'+(x.abm==null?'':x.abm)+'.'+(x.abt?Math.ceil(x.abt/10):0)+(x.er>0?'e':'')+(x.crate||'')+(x.tc?'t'+x.tc.length:'')).join(''),G.kits[0].aa+'.'+G.kits[0].pat,G.roofmode?1:0,G.sel.some(u=>u.type==='chinook'&&u.crate&&roofHostFor(u))?1:0,G.sel.map(x=>x.city?x.team+'.'+roofsOf(x).length:'').join('')].join('|');
+  return [G.sel.map(x=>x.type==='nlaunch'?(x.nb?'N':Math.ceil((x.nt||0)/5)):'').join('')+(G.nmode?'n':''),G.tab,sel,own,aff,G.place?G.place.type:'',G.amode,G.rmode,G.wmode,G.mmode,G.bmode,G.rpmode,G.lv[0],G.res?1:0,G.inv[0],apc,G.lmode,G.cfm,G.blds.filter(b=>b.team===0&&b.conn).length,G.fmenu,G.smode,G.dpmode,G.sats.filter(z=>z.team===0).length+'s'+(G.ssel?G.sats.indexOf(G.ssel):'-'),G.kmode,G.emode,G.sel.map(x=>x.cargo?x.cargo.length:'').join(''),G.fort[0]+'.'+G.defu[0],hasC4(0)?1:0,Object.keys(G.fastT&&G.fastT[0]||{}).join(''),G.sel.map(x=>(x.fast?1:0)+'.'+(x.rl>0?Math.ceil(x.rl/10):0)+'.'+(x.abm==null?'':x.abm)+'.'+(x.abt?Math.ceil(x.abt/10):0)+(x.er>0?'e':'')+(x.crate||'')+(x.tc?'t'+x.tc.length:'')).join(''),G.kits[0].aa+'.'+G.kits[0].pat,G.roofmode?1:0,G.sel.some(u=>u.type==='chinook'&&u.crate&&roofHostFor(u))?1:0,G.sel.map(x=>x.city?x.team+'.'+roofsOf(x).length:'').join('')].join('|');
 }
 function buildPanel(){
   const row=$('row');row.innerHTML='';
@@ -10641,7 +10647,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=189;
+const DUEL_VER=190;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -10795,7 +10801,7 @@ function dHostSnap(P){
   if(P.seq<=5||TK%25===0)S.all=[...present];
   const rs=G.resP&&G.resP[T];
   S.cr=Math.round(G.cr[T]);S.lv=G.lv[T];S.pu=Math.floor((G.pu||[])[T]||0);S.iv=G.inv[T]||0;{const lm=G.lm.filter(m=>m.team===T).map(m=>[Math.round(m.x),Math.round(m.y)]),h=lm.length+':'+lm.reduce((a,m)=>a+m[0]*3+m[1],0);if(h!==P.lmh){S.lmn=lm;P.lmh=h}}S.pw=G.pw[T]?[G.pw[T].p,G.pw[T].c]:[0,0];S.res=rs?[rs.to,r1(rs.p),rs.dur]:null;
-  S.ak=P.nextC-1;S.apd=G.apd[T]?1:0;if(G.fort)S.fort=G.fort[T]?1:0;S.du=G.defu[T]?1:0;
+  S.ak=P.nextC-1;S.apd=G.apd[T]?1:0;if(G.fort)S.fort=G.fort[T]?1:0;S.du=G.defu[T]?1:0;S.c4=hasC4(T)?1:0;{const f=G.fastT&&G.fastT[T],k=f?Object.keys(f).filter(x=>f[x]):[];if(k.length)S.ft=k}
   const now=G.t;P.dead=P.dead.filter(d=>now-d[2]<1.6);if(P.dead.length)S.x=P.dead.map(d=>[d[0],d[1]]);
   if(P.booms.length){S.bm=P.booms.splice(0,24)}
   if(P.fires.length){S.fi=P.fires.splice(0,6)}
@@ -10887,6 +10893,9 @@ function dHostCmd(c,P){
     case 'ds':{for(const i of (c.ids||[]).slice(0,300)){const e=dMine(i,T);if(e&&!e.city)quietDestroy(e)}break}
     case 'lv':{dHostLevel(T);break}
     case 'du':{buyDefu(T);break}
+    case 'fo':{if((G.lv[T]||1)>=6)buyFort(T);break}
+    case 'c4':{buyC4(T);break}
+    case 'fa':{if(MILB.includes(c.t)&&(G.lv[T]||1)>=6&&G.blds.some(b=>b.team===T&&b.type===c.t&&!b.dead&&b.prog>=1))buyFast({team:T,type:c.t});break}
     case 'bm':{const b=dMine(c.i,T);if(b&&b.k==='b'&&b.type==='silo'&&b.mis&&!defOff(b.team)&&b.prog>=1&&isFinite(c.x)&&isFinite(c.y)){const x=Math.max(0,Math.min(WW,c.x)),y=Math.max(0,Math.min(WH,c.y));b.mis=0;G.ms.push({x0:b.x,y0:b.y,x1:x,y1:y,t:0,dur:clamp(dist(b.x,b.y,x,y)/330,4,13),team:b.team,lt:0,bal:1})}break}
     case 'lmn':{if(G.inv[T]>0&&isFinite(c.x)&&isFinite(c.y)){const [tx,ty]=tileOf(c.x,c.y);if(!G.blk[ty*MW+tx]){G.lm.push({x:c.x,y:c.y,team:T});G.inv[T]--}}break}
     case 'bq':{bzqHost(c,T);break}
@@ -11101,7 +11110,7 @@ function dGuestApply(S){
   if(S.ak!=null){DG.ak=S.ak;DG.unack=DG.unack.filter(u=>u.c.q>S.ak)}
   G.cr[0]=S.cr;G.lv[0]=S.lv;if(S.pu!=null){if(!G.pu)G.pu=[0,0,0,0,0];G.pu[0]=S.pu}if(S.iv!=null)G.inv[0]=S.iv;if(S.lmn)G.lm=G.lm.filter(m=>m.team!==0).concat(S.lmn.map(a=>({x:a[0],y:a[1],team:0})));if(S.pw)G.pw[0]={p:S.pw[0],c:S.pw[1]};
   G.res=S.res?{to:S.res[0],p:S.res[1],dur:S.res[2]}:null;
-  G.apd[0]=!!S.apd;if(G.fort)G.fort[0]=S.fort?1:0;G.defu[0]=S.du?1:0;
+  G.apd[0]=!!S.apd;if(G.fort)G.fort[0]=S.fort?1:0;G.defu[0]=S.du?1:0;G.c4=G.c4||[0,0,0,0,0];G.c4[0]=S.c4?1:0;if(G.fastT){const o={};for(const k of S.ft||[])o[k]=1;G.fastT[0]=o}
   G.off=G.pw[0].c>G.pw[0].p;
   if(Math.abs(G.t-S.t)>1)G.t=S.t;
   for(const r of S.e){
@@ -17858,7 +17867,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v204';
+const GAME_VER='v205';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
