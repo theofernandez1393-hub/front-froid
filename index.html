@@ -5467,7 +5467,7 @@ function showOverlay(kind){
   card.innerHTML=head+`<div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:12px 0 0;gap:6px"><button class="btn${GFX.season==='winter'?' act':''}" data-se="winter"><span class="n">Hiver</span><small>Neige</small></button><button class="btn${GFX.season==='summer'?' act':''}" data-se="summer"><span class="n">Été</span><small>Herbe</small></button><button class="btn${GFX.season==='desert'?' act':''}" data-se="desert"><span class="n">Désert</span><small>5 villes</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr;margin:6px 0 0;gap:6px"><button class="btn${GFX.q==='high'?' act':''}" data-q="high"><span class="n">Élevée</span><small>Qualité</small></button><button class="btn${GFX.q==='eco'?' act':''}" data-q="eco"><span class="n">Éco</span><small>Fluide</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:8px 0 0"><button class="btn${teamMode==='classic'?' act':''}" data-m="classic"><span class="n">Classique</span><small>Tous contre vous</small></button><button class="btn${teamMode==='rand'?' act':''}" data-m="rand"><span class="n">Aléatoire</span><small>Équipes au hasard</small></button><button class="btn${teamMode==='cust'?' act':''}" data-m="cust"><span class="n">Personnalisée</span><small>Joueurs, équipes, départs</small></button></div><div id="custP"></div><div class="diff"><button class="btn" data-d="0"><span class="n">Facile</span></button><button class="btn" data-d="1"><span class="n">Normal</span></button><button class="btn" data-d="2"><span class="n">Difficile</span></button></div>`
    +`<div class="help"><div><b>Niveaux</b> : construisez tous les types de bâtiments, puis payez le niveau suivant (3 000, 5 000, 8 000, 12 000, 18 000, 65 000). Niveau 2 : mine, usine d'armement (mines, drones), char lourd, centrale nucléaire, antichar Javelin (portée +25 % sur l'aviation). Niveau 3 : bulldozer (murs, portails, arbres), puits, raffinerie, garage, hôpital (médecins, ambulances), snipers. Niveau 4 (8 000) : aéroport, avions de chasse (vol 2 min, rechargement 3 min ; ils attaquent aussi en vol les avions de chasse, Chinook, TB2 et hélicoptères de combat), Patriot. Niveau 5 (12 000) : brouilleur anti-drone, service secret (satellite). Niveau 6 (18 000) : silo et missile balistique (4 000, interceptable par les Patriot). Niveau 7 (65 000, dernier niveau) : lanceur balistique mobile, laser antidrone, bombardier furtif, satellite global et <b>lanceur de fusée nucléaire</b> ($20 000, consomme 2 000 ⚡ et ne se construit qu'avec 2 000 ⚡ libres, soit environ 2 centrales nucléaires). Il charge 1 bombe toutes les 5 min s'il est alimenté. La bombe n'est pas interceptable et rase tout sur environ 17 cases, y compris vos propres unités : touchez Lancer ☢, puis la cible (carte ou minicarte).</div>
    <div><b>Formations</b> : sélectionnez au moins 2 unités puis « Formation » (ligne, rectangle, carré, triangle, V). Toutes les unités militaires au sol, les hélicoptères, Chinook, TB2 et les navires (chaque groupe à part). Elles se déplacent groupées jusqu'à « Briser ». <b>Construire</b> : sélectionnez un ou plusieurs bulldozers, la barre de construction s'ouvre.</div>
-   <div><b>Niveau</b> : touchez la case Niveau en haut. <b>Ralliement</b> : sélectionnez le(s) bâtiment(s), puis appui long 1 s sur le terrain. <b>Minicarte</b> : double-tap pour l'agrandir ou la réduire. <b>Escorter</b> (deux bonhommes) : touchez l'unité à protéger ; l'escorte se place autour (1 : devant ; 2 : devant et derrière ; 3 : deux devant, un derrière ; 4 : aux quatre coins ; plus : en carré), la suit, attaque les menaces proches et riposte si elle est visée, même de loin. <b>Bunker</b> : posé par un bulldozer, 10 fantassins à l'abri ; sous 30 % de vie, les occupants deviennent vulnérables. <b>Bulldozer</b> : « Retirer » supprime les conduites ; un simple appui hors tracé le désélectionne. <b>Silos</b> : sélectionnez-les tous (double-tap), chaque missile acheté va dans un silo libre, chaque « Lancer » tire un missile.</div>
+   <div><b>Niveau</b> : touchez la case Niveau en haut. <b>Ralliement</b> : sélectionnez le(s) bâtiment(s), puis appui long 1 s sur le terrain. <b>Minicarte</b> : double-tap pour l'agrandir ou la réduire. <b>Escorter</b> (deux bonhommes) : touchez l'unité à protéger ; l'escorte se place autour (1 : devant ; 2 : devant et derrière ; 3 : deux devant, un derrière ; 4 : aux quatre coins ; plus : en carré ; types différents alternés, un sur deux ou deux sur un), la suit, attaque les menaces proches et riposte si elle est visée, même de loin. <b>Bunker</b> : posé par un bulldozer, 10 fantassins à l'abri ; sous 30 % de vie, les occupants deviennent vulnérables. <b>Bulldozer</b> : « Retirer » supprime les conduites ; un simple appui hors tracé le désélectionne. <b>Silos</b> : sélectionnez-les tous (double-tap), chaque missile acheté va dans un silo libre, chaque « Lancer » tire un missile.</div>
    <div><b>Sélection</b> : double-touchez une unité ou un bâtiment pour sélectionner tous ceux du même type à l'écran ; la production est alors répartie entre les bâtiments. <b>Niveau 5</b> : <b>tourelle Gatling</b> ($1 600, 20 ⚡, fragile) : cadence très élevée contre avions, hélicoptères, drones et infanterie, mais très imprécise sur les drones kamikazes ; elle peut aussi faire exploser en vol les roquettes ennemies (précision moyenne) ; elle ne tire pas plus de 5 s d'affilée puis refroidit 2,4 s (jauge au-dessus). Usine d'armement lourd (lance-roquettes : salve de 12 roquettes tirées une à une, recharge 1 min 30). <b>Niveau 6</b> : renfort +50 % des murs, portails et tourelles, portée +35 % et résistance +10 % des tourelles Gatling et des Patriot ($${money(DEFU_COST)}, sélectionnez l'une de ces défenses), production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin. <b>Niveau 7</b> : lanceur balistique mobile (camion 8×8 : il dresse son missile à la verticale, tire un missile balistique à très longue portée interceptable par les Patriot, recharge 2 min). Les drones ne sont interceptés que par le laser antidrone, les drones intercepteurs et la tourelle Gatling (très imprécise sur les drones kamikazes) ; aucune autre unité ne peut les prendre pour cible ; les brouilleurs mobiles neutralisent les drones radio (pas les FPV à fibre). Les Patriot n'attaquent que l'aviation et interceptent les missiles balistiques (2 tirs par missile, 4 en réserve, recharge 2 min) ; ni drones, ni roquettes, ni obus.</div>
    <div><b>Murs</b> : un mur se construit en sacs de sable (400 PV). Sélectionnez-le puis <b>Renforcer</b> ($80 par mur) pour le transformer en mur de béton (800 PV) ; le portail a les mêmes PV et se renforce de la même façon ; le bouton <b>Tous les murs</b> renforce toute l'enceinte d'un coup.</div>
    <div><b>Carte</b> : touchez la vignette Carte du menu pour voir les aperçus et choisir la carte et sa taille (grande 250, moyenne 200, petite 150 cases). Ormuz et Îles en croissant n’ont pas de ville. Cénotes, Côtière, Lac fantôme, Rivières, Vallée et Deux îles : un bourg (banque, Sodyum) et des villages éparpillés, sans routes ni gratte-ciel, posés en miroir (mêmes bâtiments aux mêmes places pour les joueurs 1 et 2 ; Deux îles : un bourg sur chaque île). Îles en croissant et Lac fantôme : tout le plutonium est au centre ; l’île du centre des Îles en croissant se rejoint en barge, qui embarque aussi les moissonneuses. Rivières et canaux sont en miroir : le joueur 1 (sud-ouest) a le même terrain que le joueur 2, et les mêmes gisements aux mêmes places ; un ou deux gués par rivière (un par tronçon sur Rivières). En mer il n’y a pas de gué : on passe en bateau ou par les airs. Dans la ville : la banque, et la Proeftuinstraat (atelier Sodyum avec la camionnette MAN, l’usine chimique en face), à même distance des joueurs 1 et 2. </div>
@@ -10647,7 +10647,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=193;
+const DUEL_VER=194;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -11630,7 +11630,7 @@ const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of buil
 
    <div><b>Formations</b>: select at least 2 units, then “Formation” (line, rectangle, square, triangle, V). All military ground units, helicopters, Chinooks, TB2s and ships (each group on its own). They move together until you press “Break”. <b>Build</b>: select one or more bulldozers and the build bar opens.</div>
 
-   <div><b>Level</b>: tap the Level box at the top. <b>Rally point</b>: select the building(s), then long-press the ground for 1 s. <b>Minimap</b>: double-tap to enlarge or shrink it. <b>Escort</b> (two little men): tap the unit to protect; the escort takes up positions around it (1: in front; 2: front and back; 3: two in front, one behind; 4: the four corners; more: a square), follows it, attacks nearby threats and returns fire if it is targeted, even from afar. <b>Bunker</b>: placed by a bulldozer, shelters 10 infantry; below 30% health the occupants become vulnerable. <b>Bulldozer</b>: “Remove” deletes pipelines; a simple tap outside the drawn line deselects it. <b>Silos</b>: select them all (double-tap), each missile you buy goes into a free silo, each “Launch” fires one missile.</div>
+   <div><b>Level</b>: tap the Level box at the top. <b>Rally point</b>: select the building(s), then long-press the ground for 1 s. <b>Minimap</b>: double-tap to enlarge or shrink it. <b>Escort</b> (two little men): tap the unit to protect; the escort takes up positions around it (1: in front; 2: front and back; 3: two in front, one behind; 4: the four corners; more: a square; different types alternate, every other one or two to one), follows it, attacks nearby threats and returns fire if it is targeted, even from afar. <b>Bunker</b>: placed by a bulldozer, shelters 10 infantry; below 30% health the occupants become vulnerable. <b>Bulldozer</b>: “Remove” deletes pipelines; a simple tap outside the drawn line deselects it. <b>Silos</b>: select them all (double-tap), each missile you buy goes into a free silo, each “Launch” fires one missile.</div>
 
    <div><b>Selection</b>: double-tap a unit or building to select all of the same type on screen; production is then split between the buildings. <b>Level 5</b>: <b>Gatling turret</b> ($1,600, 20 ⚡, fragile): very high rate of fire against planes, helicopters, drones and infantry, but very inaccurate against kamikaze drones; it can also blow up enemy rockets in flight (average accuracy); it fires no more than 5 s in a row, then cools down for 2.4 s (gauge above it). Heavy armaments factory (rocket launcher: salvo of 12 rockets fired one by one, 1 min 30 reload). <b>Level 6</b>: +50% reinforcement for walls, gates and turrets, +35% range and +10% durability for Gatling turrets and Patriots ($${money(DEFU_COST)}, select one of these defenses), +50% production per military building, secret service: hackers hack from twice as far away. <b>Level 7</b>: mobile ballistic launcher (8×8 truck: it raises its missile vertically and fires a very long-range ballistic missile that Patriots can intercept, 2 min reload). Drones can only be intercepted by the anti-drone laser, interceptor drones and the Gatling turret (very inaccurate against kamikaze drones); no other unit can target them; mobile jammers neutralize radio drones (not fiber-optic FPVs). Patriots only attack aircraft and intercept ballistic missiles (2 shots per missile, 4 in reserve, 2 min reload); no drones, rockets or shells.</div>
 
@@ -17867,7 +17867,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v208';
+const GAME_VER='v209';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -20800,18 +20800,37 @@ function escWalk(x,y,u){
   for(let r=8;r<=56;r+=8)for(let k=0;k<8;k++){const a=k*Math.PI/4,q={x:x+Math.cos(a)*r,y:y+Math.sin(a)*r};if(walk(q.x,q.y,u.team))return q}
   return null;
 }
+/* v209 : types mélangés répartis harmonieusement autour de l'unité protégée (un sur deux, deux sur un…) :
+   places rangées par angle autour de l'escorté, suite des types étalée régulièrement (chaque type à intervalles égaux),
+   la rotation de cette suite qui fait le moins de chemin est gardée ; dans un type, chaque unité prend la place la plus proche. */
+function escTypeSeq(L){
+  const cnt={};for(const u of L)cnt[u.type]=(cnt[u.type]||0)+1;
+  const it=[];for(const t in cnt)for(let k=0;k<cnt[t];k++)it.push([(k+.5)/cnt[t],-cnt[t],t]);
+  it.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[2]<b[2]?-1:1));
+  return it.map(x=>x[2]);
+}
+function escAssign(L,W,off){
+  const n=L.length,map={};
+  const ord=off.map((o,j)=>[Math.atan2(o[1],o[0]),j]).map(([a,j])=>[(a+Math.PI*2)%(Math.PI*2),j]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const greedy=(us,sl)=>{const pr=[];us.forEach(m=>sl.forEach(j=>pr.push([dist(m.x,m.y,W[j].x,W[j].y),m.id,j])));pr.sort((a,b)=>a[0]-b[0]);
+    const du=new Set(),dp=new Set(),r={};let c=0;for(const [d,id,j] of pr){if(du.has(id)||dp.has(j))continue;du.add(id);dp.add(j);r[id]=j;c+=d}return [r,c]};
+  const types=new Set(L.map(u=>u.type));
+  if(types.size<2){return greedy(L,ord)[0]}
+  const seq=escTypeSeq(L);let best=null;
+  for(let r=0;r<n;r++){
+    let tot=0;const m={};
+    for(const t of types){const sl=[];for(let i=0;i<n;i++)if(seq[(i+r)%n]===t)sl.push(ord[i]);const [g,c]=greedy(L.filter(u=>u.type===t),sl);Object.assign(m,g);tot+=c}
+    if(!best||tot<best[0])best=[tot,m];
+  }
+  return best[1];
+}
 function escSlotOf(u,p){
   const L=escMembers(p);if(!L.includes(u))return null;
   const n=L.length,key=L.map(x=>x.id).join(',');
   const ur=Math.max(...L.map(x=>x.r||8)),off=escSlots(p,n,ur),a=p.a||0,c=Math.cos(a),s=Math.sin(a);
   const W=off.map(o=>({x:p.x+c*o[0]-s*o[1],y:p.y+s*o[0]+c*o[1]}));
   let A=p._esA;
-  if(!A||A.key!==key){
-    const pairs=[];L.forEach((m,i)=>W.forEach((q,j)=>pairs.push([dist(m.x,m.y,q.x,q.y),m.id,j])));pairs.sort((x,y)=>x[0]-y[0]);
-    const map={},du=new Set(),dp=new Set();
-    for(const [,id,j] of pairs){if(du.has(id)||dp.has(j))continue;du.add(id);dp.add(j);map[id]=j}
-    A=p._esA={key,map};
-  }
+  if(!A||A.key!==key){A=p._esA={key,map:escAssign(L,W,off)}}
   const q=W[A.map[u.id]];return q?escWalk(q.x,q.y,u):null;
 }
 escStep=function(u,dt){
