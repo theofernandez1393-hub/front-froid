@@ -3297,7 +3297,7 @@ Object.assign(UT,{
   ugv:{n:'Robot terrestre',hp:240,sp:60,r:9,rng:140,dmg:7,cd:.3,cost:350,t:6,sight:170,mulB:.4,mulV:.5,by:'factory',lv:3},
   ifv:{n:'VCI blindé',hp:560,sp:66,r:12,rng:165,dmg:16,cd:.45,cost:950,t:12,sight:190,mulB:.6,mulV:.8,mulI:1.2,by:'factory',lv:3,cap:6},
   bomber:{n:'Bombardier furtif',hp:900,sp:200,r:16,cost:9000,t:45,sight:300,by:'airport',lv:7},
-  kodiak:{n:'Char du génie',hp:850,sp:40,r:14,cost:1600,t:14,sight:200,by:'factory',lv:6}
+  kodiak:{n:'Char du génie',hp:780,sp:40,r:14,cost:1600,t:14,sight:200,by:'factory',lv:6}
 });
 BT.factory.makes.push('gepard','ugv','ifv','kodiak');
 BT.heavyfac.makes.push('caesar','laser');
@@ -10639,7 +10639,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=179;
+const DUEL_VER=180;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17780,7 +17780,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v189';
+const GAME_VER='v190';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
