@@ -10647,7 +10647,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=197;
+const DUEL_VER=198;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -14589,7 +14589,7 @@ function bzTick(dt){
   bzT-=dt;if(bzT>0)return;bzT=.5;
   for(const b of G.blds){if(!b.bz||b.prog>=1||b.dead)continue;if(!G.units.some(u=>u.type==='doz'&&!u.dead&&u.bt===b))bzAssign(b,false)}
 }
-const BZ_MUL=tm=>tm?G.pm*(G.lv[tm]>=6?1.4:1):1;
+const BZ_MUL=tm=>(tm&&!G.duel)?G.pm*(G.lv[tm]>=6?1.4:1):1;
 {const ud=updDoz;updDoz=function(u,dt){
   const o=u.order;
   /* ordre « aider ce chantier » (joueur, invité) */
@@ -17868,7 +17868,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v213';
+const GAME_VER='v214';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
