@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v226';
+const GAME_VER='v227';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -21870,7 +21870,7 @@ const R2W=(a,f,r)=>{const ca=Math.cos(a),sa=Math.sin(a);return [f*ca-r*sa,f*sa+r
 const R2P=(a,f,r,z)=>{const w=R2W(a,f,r);return P3(w[0],w[1],z)};
 const r2area=p=>{let s=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];s+=p[i][0]*q[1]-q[0]*p[i][1]}return s/2};
 /* teintes selon la saison (base, camouflage clair, camouflage sombre) */
-const r2pal=()=>{const s=G&&G.season;if(WIN())return ['#c9cdc6','#e8ebe6','#5d6256'];if(s==='desert')return ['#a6926a','#c4b38c','#6c6045'];return ['#57643f','#8f8258','#2a2d22']};
+const r2pal=()=>{const s=G&&G.season;if(R2PN)return r2palN(s);if(WIN())return ['#c9cdc6','#e8ebe6','#5d6256'];if(s==='desert')return ['#a6926a','#c4b38c','#6c6045'];return ['#57643f','#8f8258','#2a2d22']};
 /* taches de camouflage dans le repère du véhicule, tirées une fois par modèle */
 const R2CAMO={};
 const r2camo=(key,L,W)=>{if(R2CAMO[key])return R2CAMO[key];let s=0;for(const ch of key)s=(s*31+ch.charCodeAt(0))%100000;const rnd=()=>{s=(s*16807+11)%2147483647;return (s%10000)/10000};
@@ -22668,6 +22668,174 @@ Object.assign(R2EXT,{harv:[20,6],rep:[20,6],doz:[18,4],ambulance:[17,6],jammer:[
 Object.assign(R2LIVE,{harv:1,ambulance:1,jammer:1,caesar:1,icbm:1,laser:1});
 Object.assign(R2KT,{harv:1.4,rep:1.4,doz:1.35,ambulance:1.4,jammer:1.45,mcv:1.3,swarm:1.4,caesar:1.3,icbm:1.05,laser:1.35});
 const R2SKIP={swarm:u=>u.disg||u.tge};
+/* ---------- v227 : Astrolog et Oreshnik d'après les photos de Theo, Skyranger 30 (OTAN) à la place du Gepard ---------- */
+let R2PN=0;
+const r2palN=s=>{if(WIN())return ['#c9cdc6','#e8ebe6','#5d6256'];if(s==='desert')return ['#ab986e','#8a7250','#5e523b'];return ['#55643d','#6e5a3e','#24271f']};
+/* face plane quelconque à 4 coins [f,r,z] */
+const r2q=(a,P,c)=>r2poly(P.map(p=>R2P(a,p[0],p[1],p[2])),c);
+/* bavette rayée rouge et blanc */
+function r2flap(a,f,r,z0,z1,w){r2q(a,[[f,r-w/2,z0],[f,r+w/2,z0],[f,r+w/2,z1],[f,r-w/2,z1]],'#ecebe4');
+  if(R2D>0)for(let i=0;i<4;i++){const t0=i/4,t1=(i+.45)/4;r2q(a,[[f+.02,r-w/2,z0+(z1-z0)*t0],[f+.02,r-w/2,z0+(z1-z0)*t1],[f+.02,r+w/2,z0+(z1-z0)*(t1+.18)],[f+.02,r+w/2,z0+(z1-z0)*(t0+.18)]].map(p=>[p[0],p[1],Math.min(z1,p[2])]),'#c62828')}}
+/* rideau de cabine : 3 vitres, essuie-glaces */
+function r2wind3(a,f,W,z0,z1,c){const w=W-1.6;for(let i=0;i<3;i++){const r0=-w/2+i*w/3+.2,r1=-w/2+(i+1)*w/3-.2;r2q(a,[[f,r0,z0],[f,r1,z0],[f,r1,z1],[f,r0,z1]],c||'#2c4656')}
+  if(R2D>1)for(let i=0;i<3;i++){const r=-w/2+(i+.5)*w/3;r2ln(a,f+.04,r-1,z0+.3,f+.04,r+.4,z1-.4,'#15171a',.3)}}
+
+/* ---------- MZKT-7930 Astrolog (camion PC), d'après les photos ---------- */
+function r3Astro2(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=13,K2='#2a2d27';
+  r2shadow(a,r2sym([[27,6.6],[-26,7]]),5);
+  r2wheels(a,[17.6,10.6,-11.2,-18.2],13.6,3.2,2.9);r2frame(a,-25,24,6,2.8,1.2);
+  /* pare-chocs avant, phares, treuil, bavettes rayées */
+  r2box(a,26.2,0,1.6,W+.6,2.2,2.4,'#1e2019',{top:'#2b2e27'});
+  if(r2fvis(a,1)){for(const s of [-1,1]){for(const k of [0,1]){const p=R2P(a,27.05,s*(W/2-1.2-k*1.4),3.5);ctx.fillStyle='#f1ecc6';ctx.beginPath();ctx.arc(p[0],p[1],.5,0,7);ctx.fill()}
+      const p=R2P(a,27.05,s*(W/2-.6),3.6);ctx.fillStyle='#ff6a2e';ctx.fillRect(p[0]-.3,p[1]-.3,.6,.6)}
+    if(R2D>0)r2ln(a,27.1,-3,3.2,27.1,3,3.2,'#9aa0a3',.35);
+    for(const s of [-1,1])r2flap(a,26.9,s*(W/2-.9),.4,2.2,1.6)}
+  /* cabine : face avant droite, toit chanfreiné, 3 vitres, portière, rétroviseurs, phares de toit, antenne */
+  const cf=22.4,cL=7.6,cz0=3.6,ch=8.6,fr=cf+cL/2;
+  r2fr(a,[[cf-cL/2,-W/2],[fr,-W/2],[fr,W/2],[cf-cL/2,W/2]],cz0,[[cf-cL/2,-W/2+.4],[fr-.9,-W/2+.4],[fr-.9,W/2-.4],[cf-cL/2,W/2-.4]],cz0+ch,C,{camo:'astro',cl:30,cw:14,edge:'rgba(0,0,0,.3)'});
+  if(r2fvis(a,1)){r2wind3(a,fr+.03,W,cz0+ch*.5,cz0+ch*.86);if(R2D>0){r2box(a,fr+.25,0,.5,W-3,cz0+1.4,1.6,'#3a3f33');for(let i=0;i<4;i++)r2ln(a,fr+.55,-3+i*2,cz0+2.1,fr+.55,-3+i*2+1.2,cz0+2.1,'#7d8288',.5)}}
+  for(const s of [-1,1]){if(r2vis(a,s)){const r=s*(W/2+.03);r2faceS(a,fr-4.4,fr-1.2,r,cz0+ch*.5,cz0+ch*.84,'#2c4656');if(R2D>1){r2ln(a,fr-5,r,cz0+.4,fr-5,r,cz0+ch-.4,'rgba(0,0,0,.35)',.3);r2ln(a,fr-.6,r,cz0+.4,fr-.6,r,cz0+ch-.4,'rgba(0,0,0,.35)',.3)}}
+    if(R2D>0){r2ln(a,fr-1,s*(W/2),cz0+ch*.8,fr+.2,s*(W/2+1.5),cz0+ch*.8,'#20231e',.35);r2box(a,fr+.2,s*(W/2+1.6),.4,.9,cz0+ch*.55,1.8,'#1d2023')}}
+  if(R2D>0){for(const s of [-1,1]){r2box(a,fr-1.6,s*(W/2-1.4),1,1,cz0+ch,.9,'#24271f');const p=R2P(a,fr-1.05,s*(W/2-1.4),cz0+ch+.45);ctx.fillStyle='#d9d4b4';ctx.beginPath();ctx.arc(p[0],p[1],.35,0,7);ctx.fill()}
+    r2box(a,fr-2.6,0,1,1,cz0+ch,.8,'#24271f');r2ant(a,fr-2.6,0,cz0+ch+.8,16,2)}
+  /* compartiment moteur derrière la cabine : panneaux, échelle rouge */
+  r2box(a,15.6,0,6,W,3.6,8.8,sh(C,.96),{camo:'astrom',cl:20,cw:14,edge:'rgba(0,0,0,.3)'},.2);
+  for(const s of [-1,1])if(r2vis(a,s)&&R2D>0){const r=s*(W/2+.03);r2faceS(a,13,15.4,r,5,10.8,sh(C,.85));r2faceS(a,15.8,18.2,r,5,10.8,sh(C,.85));
+    if(s<0||R2D>1){r2ln(a,12.9,r+s*.2,4,12.9,r+s*.2,12.4,'#b33a2e',.4);r2ln(a,12,r+s*.2,4,12,r+s*.2,12.4,'#b33a2e',.4);for(let i=0;i<6;i++)r2ln(a,12,r+s*.2,4.6+i*1.3,12.9,r+s*.2,4.6+i*1.3,'#b33a2e',.3)}
+    const p=R2P(a,17,r,6.2);ctx.fillStyle='#e8e4d6';ctx.beginPath();ctx.arc(p[0],p[1],.45,0,7);ctx.fill()}
+  /* abri de commandement : toit en bâtière à lucarnes, main courante, grille */
+  const k0=-13.6,k1=12.4,kz=4.2,kh=7.2,kr=1.6,kL=k1-k0;
+  r2box(a,(k0+k1)/2,0,kL,W,kz,kh,C,{camo:'astrok',cl:30,cw:14,edge:'rgba(0,0,0,.3)',notop:1});
+  r2fr(a,[[k0,-W/2],[k1,-W/2],[k1,W/2],[k0,W/2]],kz+kh,[[k0+.4,-W/2+kr],[k1-.4,-W/2+kr],[k1-.4,W/2-kr],[k0+.4,W/2-kr]],kz+kh+1.3,sh(C,1.02),{camo:'astrok2',cl:30,cw:10,edge:'rgba(0,0,0,.3)'});
+  if(R2D>0)for(const s of [-1,1])for(const fc of [k0+6,k0+12.5,k0+19]){const z1=kz+kh,z2=kz+kh+1.3;r2q(a,[[fc-1.4,s*(W/2-.5),z1+.4],[fc+1.4,s*(W/2-.5),z1+.4],[fc+1.4,s*(W/2-kr+.5),z2-.4],[fc-1.4,s*(W/2-kr+.5),z2-.4]],WIN()?'#c8d2d8':'#9fb3bd')}
+  for(const s of [-1,1])if(r2vis(a,s)){const r=s*(W/2+.03);if(R2D>0){r2faceS(a,k0+2,k0+4.4,r,kz+1,kz+5.4,sh(C,.8));r2faceS(a,k0+8,k0+11,r,kz+3,kz+5,'#1e2220');
+      r2ln(a,k0+1,r+s*.15,kz+3.4,k1-2,r+s*.15,kz+3.4,'#c8ccc4',.35);r2ln(a,k0+1,r+s*.15,kz+2.7,k1-2,r+s*.15,kz+2.7,'#c8ccc4',.35)}
+    if(R2D>1){for(let i=0;i<5;i++)r2ln(a,k0+8.2+i*.6,r,kz+3.1,k0+8.2+i*.6,r,kz+4.9,'#3a3f36',.2);r2ln(a,k1-.6,r,kz+.2,k1-.6,r,kz+kh-.2,'rgba(0,0,0,.3)',.3)}}
+  /* bâches et filet roulés sur le toit, antennes, coffret électrogène */
+  const zt=kz+kh+1.3;r2box(a,-2,0,16,W-2*kr-1.4,zt,1.1,WIN()?'#e3e0d6':'#b9ad86',{edge:'rgba(0,0,0,.25)'},.4);r2box(a,6,-1.4,6,3,zt+1,1,'#4d5a3a',{},.4);
+  if(R2D>1){r2ant(a,-11,3,zt,14,3);r2ant(a,9,-3,zt,12,2)}
+  r2box(a,-6,-W/2-1,6,2,2.6,3,'#30342c',{edge:'rgba(0,0,0,.3)'});
+  /* plate-forme arrière : ridelles grillagées et caisses */
+  r2box(a,-19.6,0,11,W,4.2,1,sh(C,.85),{edge:'rgba(0,0,0,.3)'});
+  r2box(a,-19,-2.6,9,4.6,5.2,3,'#8a7d51',{edge:'rgba(0,0,0,.35)'},.15);r2box(a,-19,2.6,9,4.6,5.2,3,'#8a7d51',{edge:'rgba(0,0,0,.35)'},.15);
+  r2box(a,-19.5,0,8,9,8.2,1.4,'#958758',{edge:'rgba(0,0,0,.35)'},.15);
+  for(const s of [-1,1]){r2box(a,-19.6,s*(W/2-.2),11,.4,5.2,4.4,sh(C,.9),{edge:'rgba(0,0,0,.25)'});if(R2D>0&&r2vis(a,s))for(let i=0;i<9;i++)r2ln(a,-24.6+i*1.25,s*(W/2+.03),5.4,-24.6+i*1.25,s*(W/2+.03),9.4,'rgba(0,0,0,.32)',.25)}
+  if(r2fvis(a,-1)&&R2D>0){r2faceF(a,-25.15,-W/2+.2,W/2-.2,5.2,7.6,sh(C,.8));for(const s of [-1,1]){const p=R2P(a,-25.2,s*(W/2-1),3.4);ctx.fillStyle='#b8302a';ctx.fillRect(p[0]-.5,p[1]-.4,1,.8)}}
+  r2mark(a,-2,4.4,zt+.02,6,1.6,tc)}
+
+/* ---------- Oreshnik sur MZKT-79221 (16×16), d'après les photos du Yars ---------- */
+function r3Ore2(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=14.4,er=u.er||0,th=er*Math.PI/2;
+  r2shadow(a,r2sym([[44,7],[-46,7.4]]),5);
+  const AX=[37,30.4,18.6,12,-7,-13.6,-27,-33.6];r2wheels(a,AX,14.6,3.3,3);r2frame(a,-45,42,7,3,1.4);
+  /* deux cabines séparées, compartiment moteur et calandre entre elles */
+  for(const s of [-1,1]){const rc=s*4.9,cw=4.6,f0=30.5,f1=42.4,z0=4,z1=12.2;
+    r2fr(a,[[f0,rc-cw/2],[f1,rc-cw/2],[f1,rc+cw/2],[f0,rc+cw/2]],z0,[[f0,rc-cw/2+.3],[f1-1.2,rc-cw/2+.3],[f1-1.2,rc+cw/2-.3],[f0,rc+cw/2-.3]],z1,C,{camo:'ore2c',cl:20,cw:10,edge:'rgba(0,0,0,.3)'});
+    if(r2fvis(a,1))r2q(a,[[f1+.03-.55,rc-cw/2+.5,z0+5],[f1+.03-.55,rc+cw/2-.5,z0+5],[f1-1.05,rc+cw/2-.5,z1-.6],[f1-1.05,rc-cw/2+.5,z1-.6]],'#2c4656');
+    if(r2vis(a,s)){const r=rc+s*(cw/2+.02);r2faceS(a,f1-4.4,f1-1.6,r,z0+5,z1-.8,'#2c4656');if(R2D>1){r2ln(a,f1-5,r,z0+.4,f1-5,r,z1-.4,'rgba(0,0,0,.35)',.3);for(let i=0;i<5;i++)r2ln(a,f0+1.2,r,z0+.6+i*1.1,f0+2.2,r,z0+.6+i*1.1,'#2a2d27',.3)}}
+    if(R2D>0){r2ln(a,f1-1,rc+s*(cw/2),z1-1.4,f1+.4,rc+s*(cw/2+1.3),z1-1.2,'#20231e',.35);r2box(a,f1+.4,rc+s*(cw/2+1.4),.4,.8,z1-3,1.6,'#1d2023')}}
+  r2box(a,36.4,0,11,5.2,4,6.2,sh(C,.9),{edge:'rgba(0,0,0,.3)'});
+  if(r2fvis(a,1)&&R2D>0){r2faceF(a,42.05,-2.4,2.4,5,9.6,'#16180f');for(let i=0;i<7;i++){const r=-2.1+i*.7;r2ln(a,42.1,r,5.2,42.1,r,9.4,sh(C,.85),.3)}
+    for(let i=0;i<3;i++){const r=1+i*1.2;r2ln(a,42.6,-r-3.4,5.2,42.6,-r-3.4,8.4,'#c62828',.85);r2ln(a,42.6,-r-3.4,8.4,42.6,-r-3.4,8.9,'#2a2a2a',.6)}}
+  r2box(a,42.9,0,1.2,W,2.6,2.2,'#1e2019',{top:'#2b2e27'});
+  if(r2fvis(a,1))for(const s of [-1,1]){const p=R2P(a,43.55,s*(W/2-1.4),3.7);ctx.fillStyle='#f1ecc6';ctx.beginPath();ctx.arc(p[0],p[1],.55,0,7);ctx.fill()}
+  /* caisse porteuse : compartiments latéraux, trappes, échelle */
+  r2box(a,-10.8,0,68.4,W,4.6,6.2,sh(C,.94),{camo:'ore2',cl:70,cw:16,edge:'rgba(0,0,0,.3)'},.2);
+  for(const s of [-1,1])if(r2vis(a,s)&&R2D>0){const r=s*(W/2+.03);for(let f=-44;f<=22;f+=8.2)r2ln(a,f,r,4.8,f,r,10.6,'rgba(0,0,0,.33)',.3);
+    for(let f=-41;f<20;f+=8.2)r2faceS(a,f,f+2,r,8,9.6,sh(C,.8));r2ln(a,-45,r,7.2,23.4,r,7.2,'rgba(0,0,0,.25)',.3);
+    for(let i=0;i<5;i++)r2ln(a,24.6,r+s*.2,5+i*1.3,25.6,r+s*.2,5+i*1.3,'#2b2e27',.3)}
+  if(r2fvis(a,-1)&&R2D>0)for(const s of [-1,1]){const p=R2P(a,-45.1,s*(W/2-1),5.4);ctx.fillStyle='#b8302a';ctx.fillRect(p[0]-.6,p[1]-.4,1.2,.8)}
+  for(const f of [-30,8])r2box(a,f,0,3,9,10.8,1.6,'#30352b');
+  r2LB();{const RL=((typeof FAC_UT!=='undefined'&&FAC_UT.ru&&FAC_UT.ru.icbm)||UT.icbm||{rl:30}).rl,K=(R2KT.icbm||1)*USC(u),W2=WIN();
+    /* béquilles et plaque d'appui arrière (sortent avant le tir) */
+    if(er>0){const e=Math.min(1,er*2);for(const f of [-40,22])for(const s of [-1,1]){const o=s*(W/2+.6+3*e);r2ln(a,f,s*(W/2-.6),4.2,f,o,-.6*e,'#2a2e28',1.2);r2box(a,f,o,2.6,1.8,-.8*e,.6,'#3a3f36')}
+      r2box(a,-46.5-1.5*e,0,2,W-2,-.4,4.4-3*e,'#2a2e27',{edge:'rgba(0,0,0,.4)'})}
+    /* conteneur du missile : se dresse autour de l'arrière (u.er) */
+    const pf=-44-2*er,pz=17.6-10*er,Lc=88,rad=5.3,ax=Math.cos(th),az=Math.sin(th),Pc=(s,o,r)=>R2P(a,pf+ax*Lc*s-az*o,r||0,pz+az*Lc*s+ax*o);
+    const P0=Pc(0,0),P1=Pc(1,0),dx=P1[0]-P0[0],dy=P1[1]-P0[1],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,ux=dx/dl,uy=dy/dl;
+    /* vérins d'érection */
+    for(const s of [-1,1]){const h0=R2P(a,-8,s*3.2,10.8),m=Pc(.42,-rad,s*2.4);ctx.strokeStyle='#30352e';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(h0[0],h0[1]);ctx.lineTo(m[0],m[1]);ctx.stroke();ctx.strokeStyle=W2?'#eef2f4':'#c9cdc4';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(h0[0],h0[1]);ctx.lineTo((h0[0]+m[0])/2,(h0[1]+m[1])/2);ctx.stroke()}
+    const fired=u.rl>0;
+    /* fond arrière */
+    ctx.fillStyle=sh(C,.55);ctx.beginPath();ctx.ellipse(P0[0],P0[1],rad,rad*.55+rad*.45*Math.abs(ux),Math.atan2(ny,nx),0,7);ctx.fill();
+    /* corps cylindrique avec dégradé (dessus éclairé) */
+    const sgn=ny>0?-1:1,g=ctx.createLinearGradient(P0[0]+nx*rad*sgn,P0[1]+ny*rad*sgn,P0[0]-nx*rad*sgn,P0[1]-ny*rad*sgn);g.addColorStop(0,sh(C,1.18));g.addColorStop(.45,sh(C,.98));g.addColorStop(1,sh(C,.6));
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(P0[0]+nx*rad,P0[1]+ny*rad);ctx.lineTo(P1[0]+nx*rad,P1[1]+ny*rad);ctx.lineTo(P1[0]-nx*rad,P1[1]-ny*rad);ctx.lineTo(P0[0]-nx*rad,P0[1]-ny*rad);ctx.closePath();ctx.fill();
+    if(R2D>0){/* cerclages, rail du dessus et ses ferrures, conduite latérale */
+      ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.45;ctx.beginPath();for(const k of [.06,.2,.34,.48,.62,.76,.9]){const Q=Pc(k,0);ctx.moveTo(Q[0]+nx*rad,Q[1]+ny*rad);ctx.lineTo(Q[0]-nx*rad,Q[1]-ny*rad)}ctx.stroke();
+      const T0=Pc(.04,rad*.95),T1=Pc(.8,rad*.95);ctx.strokeStyle=sh(C,.7);ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(T0[0],T0[1]);ctx.lineTo(T1[0],T1[1]);ctx.stroke();
+      if(R2D>1){ctx.fillStyle=sh(C,.62);for(let k=.06;k<.8;k+=.055){const Q=Pc(k,rad*1.05);ctx.fillRect(Q[0]-.9,Q[1]-.9,1.8,1.8)}}
+      const S0=Pc(.05,-rad*.3,(ny>0?1:-1)*0),S1=Pc(.85,-rad*.3);ctx.strokeStyle=sh(C,.78);ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(S0[0]+nx*rad*.15,S0[1]+ny*rad*.15);ctx.lineTo(S1[0]+nx*rad*.15,S1[1]+ny*rad*.15);ctx.stroke();
+      /* caisson à grille près de l'avant */
+      const G0=Pc(.7,rad*.2,0),G1=Pc(.82,rad*.2,0);ctx.fillStyle=sh(C,.82);ctx.beginPath();ctx.moveTo(G0[0]-nx*1.5,G0[1]-ny*1.5);ctx.lineTo(G1[0]-nx*1.5,G1[1]-ny*1.5);ctx.lineTo(G1[0]+nx*4.5,G1[1]+ny*4.5);ctx.lineTo(G0[0]+nx*4.5,G0[1]+ny*4.5);ctx.closePath();ctx.fill();
+      if(R2D>1){ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=.25;ctx.beginPath();for(let i=1;i<6;i++){const t=i/6,x=G0[0]+(G1[0]-G0[0])*t,y=G0[1]+(G1[1]-G0[1])*t;ctx.moveTo(x-nx*1.4,y-ny*1.4);ctx.lineTo(x+nx*4.4,y+ny*4.4)}ctx.stroke()}}
+    /* avant : dôme de protection (chargé) ou bouche ouverte (tiré) */
+    const ang=Math.atan2(uy,ux);
+    if(!fired){const g2=ctx.createRadialGradient(P1[0]+ux*rad*.3-nx*rad*.3*sgn,P1[1]+uy*rad*.3-ny*rad*.3*sgn,0,P1[0],P1[1],rad*1.1);g2.addColorStop(0,sh(C,1.22));g2.addColorStop(1,sh(C,.7));
+      ctx.fillStyle=g2;ctx.beginPath();ctx.ellipse(P1[0],P1[1],rad*.85,rad,ang,-Math.PI/2,Math.PI/2);ctx.fill();
+      ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(P1[0]+nx*rad,P1[1]+ny*rad);ctx.lineTo(P1[0]-nx*rad,P1[1]-ny*rad);ctx.stroke();
+      if(er>=1){ctx.strokeStyle='rgba(255,106,87,'+(.5+.5*Math.sin(G.t*6))+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(P1[0]+ux*rad,P1[1]+uy*rad,rad*1.4,0,7);ctx.stroke()}}
+    else{ctx.fillStyle=sh(C,.85);ctx.beginPath();ctx.ellipse(P1[0],P1[1],rad*(.2+.6*Math.abs(uy)),rad,ang,0,7);ctx.fill();ctx.fillStyle='#16180f';ctx.beginPath();ctx.ellipse(P1[0],P1[1],rad*(.15+.5*Math.abs(uy)),rad*.8,ang,0,7);ctx.fill()}
+    /* gyrophares des cabines pendant la mise en batterie */
+    const on=er>0&&er<1||u.rl>RL-4;for(const s of [-1,1]){const p=R2P(a,38,s*4.9,12.6),bl=on&&((G.t*6+(s>0?.5:0))%1<.5);ctx.fillStyle=bl?'#ffb347':'#7a5a20';ctx.beginPath();ctx.arc(p[0],p[1],.7,0,7);ctx.fill();
+      if(bl){ctx.fillStyle='rgba(255,170,60,.3)';ctx.beginPath();ctx.arc(p[0],p[1],2,0,7);ctx.fill()}}
+    /* tir : éjection à froid en haut du conteneur, nuage au sol */
+    if(u.rl>RL-.6){const t=RL-u.rl,Tp=Pc(1,0);ctx.globalCompositeOperation='lighter';const rr=10+t*30,g3=ctx.createRadialGradient(Tp[0],Tp[1],0,Tp[0],Tp[1],rr);g3.addColorStop(0,'rgba(255,250,220,.95)');g3.addColorStop(.35,'rgba(255,170,60,.75)');g3.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=g3;ctx.beginPath();ctx.arc(Tp[0],Tp[1],rr,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
+    if(u.rl>RL-3&&!LOD()&&Math.random()<.85&&typeof pAdd==='function'){const top=Pc(1,0),gf=pf+ax*Lc,ztop=pz+az*Lc,base=R2W(a,pf,0),tw=R2W(a,gf,0);
+      for(let i=0;i<2;i++){const an=Math.random()*6.283;pAdd({s:W2?'sw':'sd',x:u.x+base[0]*K+Math.cos(an)*rnd(4,18),y:u.y+base[1]*K+Math.sin(an)*rnd(3,12),z:2,vz:rnd(2,10),vx:Math.cos(an)*rnd(16,40),vy:Math.sin(an)*rnd(10,24),r:7,gr:16,a:.55,life:2.8+Math.random(),dr:.7,w:.7})}
+      if(u.rl>RL-1.2)pAdd({s:'sg',x:u.x+tw[0]*K+rnd(-3,3),y:u.y+tw[1]*K+rnd(-3,3),z:ztop*K,vz:rnd(4,14),vx:rnd(-8,8),vy:rnd(-6,6),r:6,gr:12,a:.5,life:2,dr:.6,w:.8})}
+  }r2LE();
+  r2mark(a,36.4,0,10.22,1.4,3,tc)}
+
+/* ---------- Boxer Skyranger 30 (OTAN, remplace le Gepard) ---------- */
+function r3Skyr(u,tc){const a=u.a,ta=u.ta==null?u.a:u.ta,pal=r2pal(),C=pal[0];
+  r2shadow(a,r2sym([[19,4.8],[15,6.6],[-17.5,6.8]]),4);
+  r2wheels(a,[11.6,5,-5.4,-12],13.4,3.1,2.7);
+  /* caisse basse (nez en coin), glacis long, flancs rentrants */
+  const L0=r2sym([[15.6,4.2],[13.4,6.2],[-17.2,6.2]]),L1=r2sym([[18.4,4.4],[15.8,6.6],[-17.4,6.6]]);
+  r2fr(a,L0,2.4,L1,6.4,sh(C,.92),{camo:'boxl',cl:38,cw:14,edge:'rgba(0,0,0,.3)',notop:1});
+  const U1=r2sym([[4.2,4.6],[3.2,5.6],[-17,5.6]]);
+  r2fr(a,L1,6.4,U1,10.6,C,{camo:'boxu',cl:38,cw:14,edge:'rgba(0,0,0,.3)'});
+  /* arches de roues anguleuses, ouïes noires, rivets */
+  for(const s of [-1,1])if(r2vis(a,s)&&R2D>0){const r=s*6.62;
+    for(const f of [11.6,5,-5.4,-12]){ctx.strokeStyle=sh(C,.62);ctx.lineWidth=.55;ctx.beginPath();const p0=R2P(a,f-4.4,r,2.6),p1=R2P(a,f-3,r,6.1),p2=R2P(a,f+3,r,6.1),p3=R2P(a,f+4.4,r,2.6);ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.lineTo(p3[0],p3[1]);ctx.stroke()}
+    r2q(a,[[-1,s*6.2,8.2],[7,s*6.2,8.2],[7,s*5.95,9.2],[-1,s*5.95,9.2]],'#17191a');
+    if(R2D>1){for(let i=0;i<8;i++)r2ln(a,-.6+i*1,s*6.15,8.3,-.6+i*1,s*5.95,9.1,'#3a3f3a',.25);for(let f=-16;f<14;f+=3.4){const p=R2P(a,f,r,6.6);ctx.fillStyle=sh(C,.7);ctx.fillRect(p[0]-.2,p[1]-.2,.4,.4)}}}
+  if(r2fvis(a,1)&&R2D>0){for(const s of [-1,1]){r2q(a,[[17.4,s*3.6,6.7],[17.4,s*5.2,6.7],[17,s*5.2,7.3],[17,s*3.6,7.3]],'#d9dccf');const p=R2P(a,17.6,s*5.6,6.3);ctx.fillStyle='#ff8a2e';ctx.fillRect(p[0]-.3,p[1]-.3,.6,.6)}
+    r2box(a,19,0,.6,5,2.8,.6,'#22251f')}
+  /* trappe du pilote, caissons arrière */
+  if(R2D>0){r2box(a,6.6,3.1,2.4,2.4,9.6,.5,sh(C,.85),{},.3);r2box(a,6.6,-2.8,3.6,.8,9.8,.4,'#1a1c1d')}
+  r2box(a,-14.2,3.6,5.4,3.6,10.6,3.2,sh(C,.95),{edge:'rgba(0,0,0,.3)'},.2);r2box(a,-14.6,-3.8,4,3,10.6,2.2,sh(C,.9),{edge:'rgba(0,0,0,.3)'},.2);
+  if(R2D>1)r2ant(a,-16.4,-4.6,10.6,12,2);
+  r2mark(a,-9,0,10.62,1.4,5.6,tc);
+  /* tourelle Skyranger : caisse à pans, canon de 30 mm dans un carénage, tête optronique */
+  r2TB(a,-3.4,0);{const T0=r2sym([[5.8,3.4],[4.4,5.4],[-6.6,5.4],[-7.6,3.8]]),T1=r2sym([[4.8,3],[3.6,4.8],[-6.2,4.8],[-7,3.4]]);
+    vcy(ta,0,0,4.6,10.6,.4,'#2a2d27',{nosnow:1});
+    r2fr(ta,T0,10.8,T1,13.4,sh(C,1.03),{camo:'skyt',cl:16,cw:12,edge:'rgba(0,0,0,.35)'});
+    if(R2D>0){for(const s of [-1,1]){r2q(ta,[[5.3,s*3.6,11.6],[4.3,s*5.1,11.6],[4,s*5,12.6],[5,s*3.5,12.6]],'#1b1d1e');}
+      r2box(ta,-3,5.6,4,.8,11.2,1.8,sh(C,.85));r2box(ta,-3,-5.6,4,.8,11.2,1.8,sh(C,.85))}
+    /* carénage et canon (élévation fixe) */
+    const rg=-2.6,c0=Math.cos(.6),s0g=Math.sin(.6);
+    r2gun(ta,2.2,rg,12.4,7.6,3.4,sh(C,.95),[],7.6*s0g/c0);
+    r2gun(ta,9.6,rg,17.6,4.6,2.1,sh(C,.85),[],4.6*s0g/c0);
+    r2gun(ta,14,rg,20.8,7.4,.8,'#2a2d28',[[6.4,1,.8,'#1d1f1b']],7.4*s0g/c0);
+    /* tête optronique sur mât, côté droit */
+    r2box(ta,-3.4,2.6,1.2,1.2,13.4,2,'#33372f');r2box(ta,-3,2.6,3.6,3.2,15.2,2.6,sh(C,.9),{edge:'rgba(0,0,0,.35)'},.2);
+    if(r2fvis(ta,1)){r2q(ta,[[-1.15,1.5,15.7],[-1.15,2.4,15.7],[-1.15,2.4,16.6],[-1.15,1.5,16.6]],'#14181c');r2q(ta,[[-1.15,2.8,15.9],[-1.15,3.7,15.9],[-1.15,3.7,17.1],[-1.15,2.8,17.1]],'#24323e')}
+    if(R2D>1)r2ant(ta,-6.4,-3.6,13.4,9,1.5);
+    r2LB();{const d=G.t-(u.lf==null?-9:u.lf);if(d<.12){const m=R2P(ta,14+7.4,rg,20.8+7.4*s0g/c0);ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(m[0],m[1],0,m[0],m[1],4.5);g.addColorStop(0,'rgba(255,240,190,.95)');g.addColorStop(.4,'rgba(255,170,70,.6)');g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(m[0],m[1],4.5,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}}r2LE();
+  }r2TE()}
+
+Object.assign(RU2,{mcv:r3Astro2,icbm:r3Ore2});
+Object.assign(R2EXT,{mcv:[29,8],icbm:[50,4],ngepard:[21,26]});
+Object.assign(R2KT,{mcv:1.15,icbm:1,ngepard:1.1});
+R2LIVE.ngepard=1;
+/* Gepard de l'OTAN dessiné en Skyranger 30, même cache que les modèles russes */
+try{if(UT.gepard)UT.gepard.n='Skyranger 30'}catch(e){}
+{const o=drawUnit;drawUnit=function(u){
+  if(!u||u.type!=='gepard'||(typeof isRuU==='function'&&isRuU(u)))return o.apply(this,arguments);
+  const sv=VEH3.gepard,K=R2KT.ngepard;R2D=(NOLOD||(HIQ()&&G.cam.z>=1))?2:(G.cam.z>=.7?1:0);
+  VEH3.gepard=(uu,tc)=>{const p0=R2PN;R2PN=1;try{if(!NOLOD&&R2CACHE){r2drawCached('ngepard',r3Skyr,uu,tc,K);return}R2CT='ngepard';ctx.save();ctx.scale(K,K);try{r3Skyr(uu,tc)}finally{ctx.restore()}}finally{R2PN=p0}};
+  const r0=R2ON;R2ON=!LOD();try{return o.apply(this,arguments)}finally{R2ON=r0;VEH3.gepard=sv}}}
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
