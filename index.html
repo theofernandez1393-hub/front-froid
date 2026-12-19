@@ -22468,7 +22468,7 @@ function r2kung(a,f0,f1,W,z0,h,C,o){o=o||{};const f=(f0+f1)/2,L=f1-f0;r2box(a,f,
   if(r2fvis(a,-1)&&R2D>0){r2faceF(a,f0-.03,-1.3,1.3,z0+.3,z0+h*.85,sh(C,.7));if(o.ladder)for(let i=0;i<5;i++)r2ln(a,f0-.4,1.8,z0+.6+i*h/5.5,f0-.4,3,z0+.6+i*h/5.5,'#2b2e28',.35)}
   if(R2D>1&&o.vents)for(let i=0;i<o.vents;i++)r2box(a,f0+2+i*3,o.vr||-W/4,1.6,1.6,z0+h,.5,sh(C,.8))}
 /* gyrophare (partie animée) */
-const r2beacon=(a,f,r,z,c1,c2,sp)=>{const on=((G?G.t:0)*(sp||4)|0)%2;const p=R2P(a,f,r,z);ctx.fillStyle=on?c1:c2;ctx.beginPath();ctx.arc(p[0],p[1],.75,0,7);ctx.fill();if(on){ctx.fillStyle='rgba(255,210,120,.18)';ctx.beginPath();ctx.arc(p[0],p[1],2.6,0,7);ctx.fill()}};
+const r2beacon=(a,f,r,z,c1,c2,sp)=>{const on=((G?G.t:0)*(sp||4)|0)%2;const p=R2P(a,f,r,z);ctx.fillStyle=on?c1:c2;ctx.beginPath();ctx.arc(p[0],p[1],.75,0,7);ctx.fill();if(on){ctx.fillStyle='rgba(255,210,120,.16)';ctx.beginPath();ctx.arc(p[0],p[1],1.5,0,7);ctx.fill()}};
 /* croix rouge sur fond blanc posée sur un plan horizontal */
 const r2cross=(a,f,r,z,k)=>{r2box(a,f,r,3.2*k,3.2*k,z,.04,'#ecece6');r2box(a,f,r,2.6*k,.8*k,z+.05,.03,'#c62828');r2box(a,f,r,.8*k,2.6*k,z+.05,.03,'#c62828')};
 
@@ -22488,8 +22488,11 @@ function r3Ural(u,tc,kind){const a=u.a,pal=r2pal(),C=pal[0],W=11.5;
     r2box(a,-13.4,-3,2.8,2.6,10.4,.9,'#4fc46f');r2box(a,-13.4,-3,.9,2.6,11.3,.05,'#4fc46f');
     r2mark(a,-8,-2.2,10.42,1.3,4,tc)}
   else{/* benne basculante, rideau de protection au-dessus de la cabine */
-    const z0=3.8,h=4.6;r2box(a,-6.2,0,16.4,W+.6,z0,h,sh(C,.95),{camo:'uralk',edge:'rgba(0,0,0,.3)',top:'#24271f'});
-    r2box(a,-6.2,0,15.4,W-.6,z0+.2,.05,'#1e211b');
+    const z0=3.8,h=4.6,BL=16.4,BW=W+.6,t=.7;r2box(a,-6.2,0,BL,BW,z0,.5,sh(C,.6),{top:sh(C,.55)});
+    /* parois : on dessine d'abord celles du fond (cachées par l'avant) */
+    const walls=[[-6.2+BL/2-t/2,0,t,BW],[-6.2-BL/2+t/2,0,t,BW],[-6.2,-BW/2+t/2,BL,t],[-6.2,BW/2-t/2,BL,t]];
+    walls.sort((A,B)=>{const wa=R2W(a,A[0],A[1]),wb=R2W(a,B[0],B[1]);return (wa[0]*KX+wa[1]*KY)-(wb[0]*KX+wb[1]*KY)});
+    for(const w of walls)r2box(a,w[0],w[1],w[2],w[3],z0,h,sh(C,.95),{camo:'uralk',cl:18,cw:14,edge:'rgba(0,0,0,.3)'});
     if(R2D>1)for(const s of [-1,1])if(r2vis(a,s))for(let i=0;i<5;i++)r2ln(a,-13.6+i*3.7,s*(W/2+.33),z0+.2,-13.6+i*3.7,s*(W/2+.33),z0+h-.2,'rgba(0,0,0,.3)',.35);
     r2box(a,2.2,0,1.4,W+.6,z0+h-.4,.6,sh(C,.9));
     r2LB();{const f=Math.max(0,Math.min(1,(u.load||0)/((UT.harv&&UT.harv.cap)||1)));if(f>0){const zz=z0+.3+f*(h-.6);r2box(a,-6.2,0,15,W-1,z0+.2,zz-z0-.2,'#c9a23a',{top:WIN()?'#f0d070':'#e6b53c'});
@@ -22663,7 +22666,7 @@ function r3Zadira(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=13;
 Object.assign(RU2,{harv:r3Ural,rep:(u,tc)=>r3Ural(u,tc,'rep'),doz:r3Chetra,ambulance:r3Ambu,jammer:r3Tigr,mcv:r3Astrolog,swarm:r3KamazLancet,caesar:r3Malva,icbm:r3Oreshnik,laser:r3Zadira});
 Object.assign(R2EXT,{harv:[20,6],rep:[20,6],doz:[18,4],ambulance:[17,6],jammer:[16,14],mcv:[25,8],swarm:[19,6],caesar:[25,40],icbm:[44,70],laser:[23,10]});
 Object.assign(R2LIVE,{harv:1,ambulance:1,jammer:1,caesar:1,icbm:1,laser:1});
-Object.assign(R2KT,{harv:1,rep:1,doz:1.05,ambulance:1,jammer:1,mcv:1.05,swarm:1,caesar:1.05,icbm:1,laser:1});
+Object.assign(R2KT,{harv:1.4,rep:1.4,doz:1.35,ambulance:1.4,jammer:1.45,mcv:1.3,swarm:1.4,caesar:1.3,icbm:1.05,laser:1.35});
 const R2SKIP={swarm:u=>u.disg||u.tge};
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
