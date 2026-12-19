@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v225';
+const GAME_VER='v226';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -22432,6 +22432,239 @@ function r2drawCached(type,fn,u,tc,K){const ex=R2EXT[type]||[24,24],sea=(G&&G.se
   if(R2LIVE[type]){ctx.save();ctx.scale(K,K);r2run(type,fn,u,tc,'l');ctx.restore()}}
 const R2LIVE={gepard:1,kodiak:1};
 const R2KT={apc:1.35,ifv:1.25,ugv:1.15,aa:1.15,gepard:1.15};
+/* ---------- v226 : camions et véhicules à roues russes détaillés ---------- */
+const r2fvis=(a,sf)=>{const n=R2W(a,sf,0);return n[0]*KX+n[1]*KY>0};
+const r2flit=(a,sf)=>{const n=R2W(a,sf,0);return n[0]*-.6+n[1]*-.8};
+function r2faceF(a,f,r0,r1,z0,z1,c){r2poly([R2P(a,f,r0,z0),R2P(a,f,r1,z0),R2P(a,f,r1,z1),R2P(a,f,r0,z1)],c)}
+function r2faceS(a,f0,f1,r,z0,z1,c){r2poly([R2P(a,f0,r,z0),R2P(a,f1,r,z0),R2P(a,f1,r,z1),R2P(a,f0,r,z1)],c)}
+/* châssis (longerons) */
+const r2frame=(a,f0,f1,w,z,h)=>{r2box(a,(f0+f1)/2,0,f1-f0,w,z,h||1,'#24271f',{top:'#2e3229'})};
+/* cabine avancée : face avant inclinée de sl, pare-brise (o.split = 2 vitres), vitres de portière, rétroviseurs, pare-soleil */
+function r2cab(a,f,L,W,z0,h,C,o){o=o||{};const sl=o.sl==null?1.4:o.sl,fr=f+L/2;
+  const B=[[f-L/2,-W/2],[fr,-W/2],[fr,W/2],[f-L/2,W/2]],T=[[f-L/2+.2,-W/2+.35],[fr-sl,-W/2+.35],[fr-sl,W/2-.35],[f-L/2+.2,W/2-.35]];
+  r2fr(a,B,z0,T,z0+h,C,{camo:o.camo,cl:o.cl||30,cw:o.cw||14,edge:'rgba(0,0,0,.3)'});
+  const zg0=z0+h*(o.g0||.46),zg1=z0+h*(o.g1||.9),fa=fr-sl*(zg0-z0)/h,fb=fr-sl*(zg1-z0)/h;
+  if(r2fvis(a,1)){const n=o.split?2:1,w=W-1.8;for(let i=0;i<n;i++){const r0=-w/2+i*w/n+(n>1&&i?.25:0),r1=-w/2+(i+1)*w/n-(n>1&&!i?.25:0);
+      r2poly([R2P(a,fa+.03,r0,zg0),R2P(a,fa+.03,r1,zg0),R2P(a,fb+.03,r1,zg1),R2P(a,fb+.03,r0,zg1)],o.armor?'#24343e':'#2c4656')}
+    if(R2D>1){r2ln(a,fb+.06,-w/2+.5,zg1-.25,fb+.06,w/2-.5,zg1-.25,'rgba(215,238,255,.35)',.35);if(o.grille)for(let i=0;i<5;i++)r2ln(a,fr+.04,-W/2+1.5+i*(W-3)/4,z0+.4,fr+.04,-W/2+1.5+i*(W-3)/4,z0+h*.32,'rgba(0,0,0,.45)',.4)}
+    if(R2D>0)for(const s of [-1,1]){const p=R2P(a,fr+.05,s*(W/2-1),z0+h*.22);ctx.fillStyle='#e2dcb8';ctx.beginPath();ctx.arc(p[0],p[1],.5,0,7);ctx.fill()}}
+  for(const s of [-1,1]){if(r2vis(a,s)){const r=s*(W/2-.15);r2faceS(a,fr-sl*.75-(o.dw||3.4),fr-sl*.75-.4,r,zg0,zg1,o.armor?'#24343e':'#2c4656');
+      if(R2D>1){r2ln(a,fr-sl*.75-(o.dw||3.4)-.5,r,z0+.4,fr-sl*.75-(o.dw||3.4)-.5,r,zg1,'rgba(0,0,0,.35)',.3)}}
+    if(R2D>0&&!o.armor){r2ln(a,fr-.8,s*(W/2),zg1-.4,fr+.4,s*(W/2+1.4),zg1-.2,'#20231e',.35);r2box(a,fr+.4,s*(W/2+1.5),.4,.8,zg1-1.6,1.6,'#1d2023')}}
+  if(o.visor)r2box(a,fr-sl-.2,0,1,W-.8,z0+h-.1,.25,sh(C,.8));
+  return z0+h}
+/* capot moteur avant (camion à museau, type Oural) avec calandre */
+function r2hood(a,f0,f1,W,z0,h,C,o){o=o||{};const B=[[f0,-W/2],[f1,-W/2],[f1,W/2],[f0,W/2]],T=[[f0,-W/2+.5],[f1-.6,-W/2+.7],[f1-.6,W/2-.7],[f0,W/2-.5]];
+  r2fr(a,B,z0,T,z0+h,C,{camo:o.camo,cl:30,cw:14,edge:'rgba(0,0,0,.28)'});
+  if(r2fvis(a,1)){r2faceF(a,f1+.03,-W/2+1,W/2-1,z0+.5,z0+h-.4,'#1b1d18');if(R2D>0)for(let i=0;i<7;i++){const r=-W/2+1.4+i*(W-2.8)/6;r2ln(a,f1+.06,r,z0+.6,f1+.06,r,z0+h-.5,sh(C,.9),.4)}}
+  if(R2D>1){for(let i=0;i<4;i++)r2ln(a,f0+1+i*1.2,-W/2+1,z0+h+.02,f0+1+i*1.2,-W/2+2.6,z0+h+.02,'rgba(0,0,0,.35)',.3);for(let i=0;i<4;i++)r2ln(a,f0+1+i*1.2,W/2-2.6,z0+h+.02,f0+1+i*1.2,W/2-1,z0+h+.02,'rgba(0,0,0,.35)',.3)}}
+/* ailes au-dessus des roues avant */
+const r2fender=(a,f,W,z,L,C)=>{for(const s of [-1,1])r2box(a,f,s*(W/2-1.4),L,3,z,.6,sh(C,.88),{edge:'rgba(0,0,0,.3)'},.3)};
+/* abri (kung) : caisse avec portes, hublots, ouïes */
+function r2kung(a,f0,f1,W,z0,h,C,o){o=o||{};const f=(f0+f1)/2,L=f1-f0;r2box(a,f,0,L,W,z0,h,C,{camo:o.camo,cl:30,cw:14,edge:'rgba(0,0,0,.3)'},.15);
+  for(const s of [-1,1])if(r2vis(a,s)){const r=s*W/2+s*.03;if(R2D>0){for(const k of (o.win||[.25,.62])){const fc=f0+L*k;r2faceS(a,fc-.8,fc+.8,r,z0+h*.55,z0+h*.8,'#2a3c48')}
+      r2faceS(a,f0+L*(o.door||.42)-1.1,f0+L*(o.door||.42)+1.1,r,z0+.4,z0+h*.82,sh(C,.72))}
+    if(R2D>1)for(const k of [.1,.9])r2ln(a,f0+L*k,r,z0+.2,f0+L*k,r,z0+h-.2,'rgba(0,0,0,.3)',.3)}
+  if(r2fvis(a,-1)&&R2D>0){r2faceF(a,f0-.03,-1.3,1.3,z0+.3,z0+h*.85,sh(C,.7));if(o.ladder)for(let i=0;i<5;i++)r2ln(a,f0-.4,1.8,z0+.6+i*h/5.5,f0-.4,3,z0+.6+i*h/5.5,'#2b2e28',.35)}
+  if(R2D>1&&o.vents)for(let i=0;i<o.vents;i++)r2box(a,f0+2+i*3,o.vr||-W/4,1.6,1.6,z0+h,.5,sh(C,.8))}
+/* gyrophare (partie animée) */
+const r2beacon=(a,f,r,z,c1,c2,sp)=>{const on=((G?G.t:0)*(sp||4)|0)%2;const p=R2P(a,f,r,z);ctx.fillStyle=on?c1:c2;ctx.beginPath();ctx.arc(p[0],p[1],.75,0,7);ctx.fill();if(on){ctx.fillStyle='rgba(255,210,120,.18)';ctx.beginPath();ctx.arc(p[0],p[1],2.6,0,7);ctx.fill()}};
+/* croix rouge sur fond blanc posée sur un plan horizontal */
+const r2cross=(a,f,r,z,k)=>{r2box(a,f,r,3.2*k,3.2*k,z,.04,'#ecece6');r2box(a,f,r,2.6*k,.8*k,z+.05,.03,'#c62828');r2box(a,f,r,.8*k,2.6*k,z+.05,.03,'#c62828')};
+
+/* ---------- Oural-4320 benne (moissonneuse) ---------- */
+function r3Ural(u,tc,kind){const a=u.a,pal=r2pal(),C=pal[0],W=11.5;
+  r2shadow(a,r2sym([[16,5.5],[-15,6.2]]),4);
+  r2wheels(a,[10.5,-5.5,-10.4],12.6,2.6,2.5);r2frame(a,-15,15,5.6,2.4,1.1);
+  r2fender(a,10.5,12.8,5.4,6.4,C);
+  /* pare-chocs, capot, cabine */
+  r2box(a,16.2,0,1,11.6,2.4,1.2,'#2a2d27');
+  r2hood(a,9,15.8,7.6,3.2,3.4,C,{camo:'ural'});
+  r2cab(a,6.4,5.6,W,3.4,6,C,{sl:.6,split:1,camo:'ural',dw:3});
+  r2box(a,2.6,0,1,9,3.2,4.4,'#2b2e27');
+  if(kind==='rep'){/* atelier MTO : abri à portes, échelle, grue et bras */
+    r2kung(a,-15,2,W+.4,3.6,6.8,C,{camo:'uralk',ladder:1,vents:3,vr:-2.4,win:[.2,.7],door:.45});
+    if(R2D>0){r2box(a,-3,3.2,10,1.2,10.4,.6,'#d0a52a');r2box(a,-3,3.2,1.6,1.6,10.4,1.4,'#b88e1e');r2ln(a,-3,3.2,11.8,4,3.2,13.4,'#d0a52a',1);r2ln(a,4,3.2,13.4,4.6,3.2,9.6,'#2b2b2b',.3)}
+    r2box(a,-13.4,-3,2.8,2.6,10.4,.9,'#4fc46f');r2box(a,-13.4,-3,.9,2.6,11.3,.05,'#4fc46f');
+    r2mark(a,-8,-2.2,10.42,1.3,4,tc)}
+  else{/* benne basculante, rideau de protection au-dessus de la cabine */
+    const z0=3.8,h=4.6;r2box(a,-6.2,0,16.4,W+.6,z0,h,sh(C,.95),{camo:'uralk',edge:'rgba(0,0,0,.3)',top:'#24271f'});
+    r2box(a,-6.2,0,15.4,W-.6,z0+.2,.05,'#1e211b');
+    if(R2D>1)for(const s of [-1,1])if(r2vis(a,s))for(let i=0;i<5;i++)r2ln(a,-13.6+i*3.7,s*(W/2+.33),z0+.2,-13.6+i*3.7,s*(W/2+.33),z0+h-.2,'rgba(0,0,0,.3)',.35);
+    r2box(a,2.2,0,1.4,W+.6,z0+h-.4,.6,sh(C,.9));
+    r2LB();{const f=Math.max(0,Math.min(1,(u.load||0)/((UT.harv&&UT.harv.cap)||1)));if(f>0){const zz=z0+.3+f*(h-.6);r2box(a,-6.2,0,15,W-1,z0+.2,zz-z0-.2,'#c9a23a',{top:WIN()?'#f0d070':'#e6b53c'});
+      if(R2D>0){ctx.fillStyle='rgba(120,80,20,.5)';for(let i=0;i<6;i++){const p=R2P(a,-12+i*2.3,(i%2?2:-2.2),zz+.05);ctx.beginPath();ctx.arc(p[0],p[1],.7,0,7);ctx.fill()}}}
+      r2beacon(a,6.6,0,9.7,'#ffb347','#7a4a10',3)}r2LE();
+    r2mark(a,6.4,0,9.42,2.4,1.2,tc)}
+  if(R2D>1){r2ln(a,8,4.6,9.4,8,4.6,16,'rgba(20,22,20,.7)',.4)}}
+
+/* ---------- Chetra T-35 (bulldozer chenillé) ---------- */
+function r3Chetra(u,tc){const a=u.a,Y=WIN()?'#d9c27a':'#d4a024',L=24,W=17,tw=4;
+  r2shadow(a,r2sym([[L/2+5,W/2+1],[-L/2-3,W/2]]),3);
+  r2tracks(u,a,L,W,tw,3.6,null,'#2b2e27',6);const rw=W/2-tw;
+  /* lame et bras de poussée */
+  for(const s of [-1,1])r2box(a,L/2+1,s*(W/2-2),6,1.6,1.4,1.8,'#2b2e27');
+  r2fr(a,[[L/2+3.4,-W/2-1],[L/2+5,-W/2-1],[L/2+5,W/2+1],[L/2+3.4,W/2+1]],-.3,[[L/2+3.2,-W/2-1],[L/2+4,-W/2-1],[L/2+4,W/2+1],[L/2+3.2,W/2+1]],5.6,'#c79a22',{edge:'rgba(0,0,0,.35)'});
+  r2box(a,L/2+5,0,.5,W+1.6,-.5,.7,'#5d6056');
+  /* capot moteur avant, cabine ROPS vitrée, réservoir */
+  r2box(a,4.5,0,13,rw*2+1.2,3.6,4.4,Y,{edge:'rgba(0,0,0,.3)'},.3);
+  if(R2D>0){for(let i=0;i<6;i++)r2ln(a,1.2+i*1.3,-rw+1,8.02,1.2+i*1.3,-rw+3,8.02,'rgba(0,0,0,.45)',.35);r2box(a,9,2.6,1.2,1.2,8,4,'#1e1f1c');r2box(a,6.6,-2.6,2.2,2.2,8,.8,'#2d2f2b')}
+  r2box(a,-6,0,7.6,rw*2+3,3.6,2.4,Y,{edge:'rgba(0,0,0,.3)'});
+  r2box(a,-6.4,0,6.4,rw*2+2.4,6,6.2,'#2e3b44',{top:Y,side:'rgba(46,70,86,.8)',edge:'#1d2023'},.2);
+  for(const f of [-9.5,-3.3])for(const s of [-1,1])r2ln(a,f,s*(rw+1.1),6,f,s*(rw+1),12.2,Y,.7);
+  /* ripper arrière, bandes noires */
+  r2box(a,-L/2-1.6,0,2,8,1.4,2.4,'#2b2e27');r2ln(a,-L/2-2.6,0,3.6,-L/2-3.6,0,-.4,'#1a1b18',1.3);
+  if(R2D>0)for(let i=0;i<4;i++)r2ln(a,L/2+3.5,-W/2+.5+i*1.2,4.8,L/2+3.5,-W/2+1+i*1.2,5.5,'#1d1d1a',.45);
+  r2mark(a,-6.4,0,12.22,1.4,4,tc)}
+
+/* ---------- ambulance blindée 6×6 ---------- */
+function r3Ambu(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=11.4;
+  r2shadow(a,r2sym([[14,5.4],[-13,6]]),4);
+  r2wheels(a,[8.4,-3.2,-8.8],12.4,2.4,2.3);r2frame(a,-12,12,5,2.4,1);
+  const B=r2sym([[13.6,3.2],[11.4,5.7],[-12.6,5.7]]),T=r2sym([[9.6,3.6],[8.6,4.9],[-12.2,4.9]]);
+  r2fr(a,B,2.6,B,4.2,sh(C,.85),{notop:1});r2fr(a,B,4.2,T,7,C,{camo:'ambu',cl:28,cw:12,edge:'rgba(0,0,0,.3)'});
+  /* vitres blindées du poste de conduite */
+  if(r2fvis(a,1)&&R2D>0)for(const s of [-1,1])r2poly([R2P(a,12.9,s*.4,4.8),R2P(a,12.9,s*2.8,4.8),R2P(a,10.6,s*2.6,6.6),R2P(a,10.6,s*.4,6.6)],'#24343e');
+  /* compartiment sanitaire haut */
+  r2box(a,-3,0,17,W-1.2,7,3.2,C,{camo:'ambu',cl:28,cw:12,edge:'rgba(0,0,0,.3)'},.3);
+  r2cross(a,-3,0,10.25,1.3);
+  for(const s of [-1,1])if(r2vis(a,s)){r2faceS(a,-6,-2,s*(W/2-.55),7.6,9.6,'#ecece6');r2faceS(a,-4.6,-3.4,s*(W/2-.5),7.8,9.4,'#c62828');r2faceS(a,-5.6,-2.4,s*(W/2-.5),8.3,8.9,'#c62828');
+    if(R2D>0)r2faceS(a,2.5,5.6,s*(W/2-.55),7.5,9.4,'#24343e')}
+  if(r2fvis(a,-1)&&R2D>0)r2faceF(a,-12.7,-2,2,3,9.5,sh(C,.7));
+  if(R2D>1){r2ant(a,-10,4,10.2,10,3);r2box(a,-9,-3.2,2.4,1.6,10.2,.6,'#3b4035')}
+  r2LB();r2beacon(a,7.6,-1.6,7.6,'#42a8ff','#1d4a78',5);r2beacon(a,7.6,1.6,7.6,'#ff6a57','#7a2a22',5);r2LE();
+  r2mark(a,-10,0,10.22,1.2,3.6,tc)}
+
+/* ---------- Tigr (brouilleur) ---------- */
+function r3Tigr(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=11;
+  r2shadow(a,r2sym([[13.5,5.2],[-12.5,5.6]]),4);
+  r2wheels(a,[7.8,-6.4],12.2,2.5,2.4);r2frame(a,-11,12,5,2.4,1);
+  /* capot long, caisse blindée, pare-brise incliné */
+  r2box(a,13.6,0,.9,10.4,2.6,1.6,'#22251f');
+  r2hood(a,6.5,13.2,10,3,3.2,C,{camo:'tigr'});
+  const B=[[-12.4,-W/2],[6.6,-W/2],[6.6,W/2],[-12.4,W/2]],T=[[-12.1,-W/2+.6],[3.6,-W/2+.6],[3.6,W/2-.6],[-12.1,W/2-.6]];
+  r2fr(a,B,3,T,9.4,C,{camo:'tigr',cl:26,cw:12,edge:'rgba(0,0,0,.3)'});
+  if(r2fvis(a,1))r2poly([R2P(a,6.1,-W/2+1.2,6.6),R2P(a,6.1,W/2-1.2,6.6),R2P(a,4,W/2-1.2,9),R2P(a,4,-W/2+1.2,9)],'#24343e');
+  for(const s of [-1,1])if(r2vis(a,s)&&R2D>0){for(const f of [1,-3.6])r2faceS(a,f-1.6,f+1.6,s*(W/2-.4),6.4,8.6,'#24343e');r2ln(a,-1.2,s*(W/2-.1),3.4,-1.2,s*(W/2-.1),8.8,'rgba(0,0,0,.35)',.3)}
+  if(R2D>0)for(const s of [-1,1]){r2ln(a,5.6,s*(W/2),8.2,6.8,s*(W/2+1.2),8.4,'#20231e',.35);r2box(a,6.8,s*(W/2+1.3),.4,.8,7.2,1.4,'#1d2023')}
+  /* galerie de toit, coffres du brouilleur */
+  r2box(a,-4.4,0,14,W-1.6,9.4,.4,'#2b2e27');if(R2D>0)for(let i=0;i<5;i++)r2ln(a,-10.8+i*3.2,-W/2+1,9.85,-10.8+i*3.2,W/2-1,9.85,'#3e4238',.4);
+  r2box(a,-8,0,5,6,9.8,1.8,sh(C,.85),{edge:'rgba(0,0,0,.3)'});
+  /* tourelle d'antennes (tourne vers le drone) et mât télescopique */
+  r2LB();{const ja=u.ja==null?a:u.ja,dp=u.dp==null?1:u.dp,ext=G&&G.apd&&G.apd[u.team]?1:dp,w=R2W(a,-2,0);ctx.save();ctx.translate(w[0],w[1]);
+    vcy(ja,0,0,2,9.8,1,'#3a3f36',{nosnow:1});r2box(ja,.4,0,3,4.4,10.8,1.6,'#4b5242',{edge:'rgba(0,0,0,.35)'});
+    for(let i=0;i<4;i++){const r=-1.8+i*1.2;r2ln(ja,1.9,r,11.6,4.8,r,12.6,'#22251f',.6);r2ln(ja,4.8,r,12.6,5.1,r,12.7,'#c9ccc2',.8)}
+    const ws=WIN();for(const s of [-1,1]){const h=3+ext*9;r2ln(ja,-1.2,s*1.7,12.4,-1.2,s*1.7,12.4+h,'#30342c',.55);r2disc(ja,-1.2,s*1.7,12.4+h,.6,ws?'#e0e3e0':'#5b6450',8)}
+    ctx.restore()}r2LE();
+  r2mark(a,-11,0,9.82,1.2,3.4,tc)}
+
+/* ---------- MZKT-7930 Astrolog (camion PC) ---------- */
+function r3Astrolog(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=13.6;
+  r2shadow(a,r2sym([[21,6.4],[-21,7]]),5);
+  r2wheels(a,[15.4,9.8,-9.6,-15.2],14.4,2.8,2.8);r2frame(a,-20,18,6,2.8,1.2);
+  /* grande cabine avancée à 4 portes */
+  r2box(a,21,0,1,13,2.8,1.6,'#2a2d27');
+  r2cab(a,16.2,8.6,W,3.4,6.6,C,{sl:1.6,split:1,camo:'astro',dw:2.8,visor:1,grille:1});
+  if(R2D>0)for(const s of [-1,1])if(r2vis(a,s))r2faceS(a,13,15.4,s*(W/2-.15),6.7,9.2,'#2c4656');
+  /* abri de commandement, groupe électrogène, mâts couchés, antennes */
+  r2box(a,10.6,0,2.4,W-2,3.4,4.6,'#2b2e27');
+  r2kung(a,-20.6,9.4,W,4.2,7.8,C,{camo:'astrok',ladder:1,vents:3,vr:3.6,win:[.16,.5,.78],door:.34});
+  const zr=12;
+  if(R2D>0){for(const s of [-1,1]){r2box(a,-5,s*3.6,26,1.2,zr,.7,'#3c4136');for(let i=0;i<9;i++)r2ln(a,-17+i*3,s*3.6-.6,zr+.7,-15.5+i*3,s*3.6+.6,zr+.7,'#555a4e',.35)}
+    vcy(a,4.4,-3.6,1.8,zr,1,'#3a3f36',{nosnow:1});{const p=R2P(a,4.4,-3.6,zr+1.6);ctx.fillStyle='#b8bdb3';ctx.beginPath();ctx.ellipse(p[0],p[1],2.6,1.8,-.3,0,7);ctx.fill();ctx.strokeStyle='#555';ctx.lineWidth=.3;ctx.stroke()}
+    r2box(a,-15,0,4,3,zr,1.8,sh(C,.85));for(const f of [-19,7.5])r2ant(a,f,5.8,zr,13,3)}
+  r2box(a,-12.8,-W/2-1.1,5,2,2.6,3,'#30342c',{edge:'rgba(0,0,0,.3)'});
+  r2mark(a,1,0,zr+.02,1.4,4.4,tc)}
+
+/* ---------- KamAZ lance-Lancet (essaim) ---------- */
+function r3KamazLancet(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=11.6;
+  r2shadow(a,r2sym([[16,5.6],[-15,6.2]]),4);
+  r2wheels(a,[11.4,-5.6,-10.4],12.6,2.5,2.4);r2frame(a,-15,14,5.4,2.4,1.1);
+  r2box(a,15.6,0,1,11.4,2.4,1.2,'#2a2d27');
+  r2cab(a,11.8,6.8,W,3.2,6.8,C,{sl:1.9,split:1,camo:'kamaz',dw:3,visor:1,grille:1});
+  if(R2D>0)r2box(a,7.6,0,1.2,9,3.2,5,'#2b2e27');
+  /* plateau et 2 rangées de 4 conteneurs de lancement inclinés */
+  r2box(a,-4,0,21,W+.4,3.6,1,sh(C,.9),{edge:'rgba(0,0,0,.3)'});
+  const z0=4.6;for(let row=0;row<2;row++)for(let i=0;i<4;i++){const r=-4.2+i*2.8,f0=-13.6+row*.6,up=row*1.8;
+    r2fr(a,[[f0,r-1.2],[f0+11,r-1.2],[f0+11,r+1.2],[f0,r+1.2]],z0+up,[[f0,r-1.15],[f0+11,r-1.15],[f0+11,r+1.15],[f0,r+1.15]],z0+up+2.2+2.2*row,sh(C,1-.05*row),{edge:'rgba(0,0,0,.35)'});
+    if(R2D>0&&r2fvis(a,1))r2faceF(a,f0+11.05,r-.8,r+.8,z0+up+.4,z0+up+1.8+2*row,'#1b1d19')}
+  r2box(a,-11,0,2,W,z0,4.6,'#3a3f36');
+  if(R2D>1){r2ant(a,7.4,4.6,10,10,3)}
+  r2mark(a,11,0,10.02,1.2,4.4,tc)}
+
+/* ---------- 2S43 Malva (canon de 152 mm sur 8×8) ---------- */
+function r3Malva(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=13;
+  r2shadow(a,r2sym([[21,6],[-21,6.6]]),4);
+  r2wheels(a,[15.6,9.8,-7.6,-13.4],13.6,2.7,2.6);r2frame(a,-20,18,5.8,2.6,1.2);
+  /* cabine blindée anguleuse */
+  r2box(a,21,0,1,12.6,2.6,1.4,'#2a2d27');
+  const B=[[11.4,-W/2],[20.6,-W/2],[20.6,W/2],[11.4,W/2]],T=[[11.6,-W/2+.8],[18.6,-W/2+.8],[18.6,W/2-.8],[11.6,W/2-.8]];
+  r2fr(a,B,3.2,T,9.6,C,{camo:'malva',cl:42,cw:14,edge:'rgba(0,0,0,.3)'});
+  if(r2fvis(a,1))for(const s of [-1,1])r2poly([R2P(a,20.2,s*.5,6.2),R2P(a,20.2,s*(W/2-1.6),6.2),R2P(a,19,s*(W/2-1.6),8.6),R2P(a,19,s*.5,8.6)],'#24343e');
+  for(const s of [-1,1])if(r2vis(a,s)&&R2D>0)r2faceS(a,14,17,s*(W/2-.5),6.4,8.4,'#24343e');
+  if(R2D>0)r2box(a,13.4,0,3.6,4,9.6,.6,sh(C,.85));
+  /* plateau, coffres à munitions, soute du canon */
+  r2box(a,-4,0,30,W,3.4,2,sh(C,.92),{camo:'malva',cl:42,cw:14,edge:'rgba(0,0,0,.3)'});
+  for(const s of [-1,1])r2box(a,3.6,s*(W/2-1.6),8,3,5.4,2.4,sh(C,.95),{edge:'rgba(0,0,0,.3)'},.2);
+  /* bêches arrière (s'abaissent au tir) */
+  r2LB();{const dp=u.dep||0;for(const s of [-1,1]){r2box(a,-19.6-2.6*dp,s*4.4,3+2*dp,2.4,1.2-1.2*dp,2.2,'#2a2e27');if(dp>.05)r2ln(a,-18,s*4.4,4,-19.6-2.6*dp,s*4.4,1.4,'#3a3f36',.8)}
+    /* canon de 152 mm : affût, bouclier, tube et frein de bouche (azimut u.ga, recul) */
+    const ga=u.ga==null?a:u.ga,rec=u.fl!=null&&G.t-u.fl<.25?2.6:0,el=dp*2,w=R2W(a,-8,0);ctx.save();ctx.translate(w[0],w[1]);
+    vcy(ga,0,0,3.6,5.4,1,'#30342c',{nosnow:1});
+    r2box(ga,0,0,8,7,6.4,3.6,sh(C,1.02),{edge:'rgba(0,0,0,.3)'},.4);r2box(ga,4.4,0,1.2,6,6.6,3.4,sh(C,.9));
+    for(const s of [-1,1])r2box(ga,-1,s*3.2,6,.8,9.6,.6,'#2b2e27');
+    r2gun(ga,4.6-rec,0,8.6,31,1.25,'#3d4532',[[0,9,.5],[12,1,.35],[29,2,.9,'#22251f']],el);
+    ctx.restore();r2LE()}
+  r2mark(a,15,0,9.62,1.2,4.8,tc)}
+
+/* ---------- Oreshnik (lanceur à 8 essieux) ---------- */
+function r3Oreshnik(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=14,er=u.er||0,th=er*Math.PI/2;
+  r2shadow(a,r2sym([[41,6.6],[-40,7.4]]),5);
+  const AX=[33,25,16,7,-6,-15,-24,-33];r2wheels(a,AX,15,2.9,2.8);r2frame(a,-39,38,7,2.8,1.4);
+  /* deux cabines séparées à l'avant (moteur entre elles) */
+  for(const s of [-1,1]){ctx.save();const w=R2W(a,0,s*4.6);ctx.translate(w[0],w[1]);r2cab(a,36.4,7,4.6,3.6,6.6,C,{sl:1.2,camo:'ore',dw:2.6,g0:.5,g1:.88});ctx.restore()}
+  r2box(a,36.6,0,6,4,3.6,4.6,sh(C,.85),{edge:'rgba(0,0,0,.3)'});if(R2D>0)r2louv(a,34,39,-1.4,1.4,8.22,5);
+  /* plateau, berceau, coffres, garde-boue */
+  r2box(a,-3,0,70,W,3.8,1.6,sh(C,.9),{camo:'ore',cl:80,cw:16,edge:'rgba(0,0,0,.3)'});
+  for(const s of [-1,1]){r2box(a,0,s*(W/2-1),62,2,5.4,2,sh(C,.85));for(let i=0;i<6;i++)if(R2D>0)r2box(a,-30+i*11,s*(W/2+.1),4,.6,4.2,1.4,'#2b2e27')}
+  r2box(a,-37,0,3,W-2,5.4,4,sh(C,.8),{edge:'rgba(0,0,0,.3)'});
+  /* conteneur du missile (se relève : u.er) et vérins */
+  r2LB();{if(er>0)for(const s of [-1,1])r2box(a,-38.6,s*(W/2+1),2,2,-1.6*er,1.6+1.6*er,'#2a2e27');
+    const pf=-35,pz=8.6,Lc=66,rad=3.7,ca=Math.cos(th),sa=Math.sin(th),f1=pf+Lc*ca,z1=pz+Lc*sa;
+    const P0=R2P(a,pf,0,pz),P1=R2P(a,f1,0,z1);
+    ctx.strokeStyle=sh(C,.6);ctx.lineWidth=rad*2.2;ctx.beginPath();ctx.moveTo(P0[0],P0[1]);ctx.lineTo(P1[0],P1[1]);ctx.stroke();
+    ctx.strokeStyle=C;ctx.lineWidth=rad*1.7;ctx.beginPath();ctx.moveTo(P0[0]-.4,P0[1]-.6);ctx.lineTo(P1[0]-.4,P1[1]-.6);ctx.stroke();
+    if(R2D>1){ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=rad*.5;ctx.beginPath();ctx.moveTo(P0[0]-1.4,P0[1]-1.6);ctx.lineTo(P1[0]-1.4,P1[1]-1.6);ctx.stroke()}
+    for(const k of [.08,.3,.55,.8]){const A=R2P(a,pf+Lc*k*ca,0,pz+Lc*k*sa);ctx.fillStyle=sh(C,.75);ctx.beginPath();ctx.ellipse(A[0],A[1],rad*1.05,rad*(.35+.65*sa),Math.atan2(P1[1]-P0[1],P1[0]-P0[0])+Math.PI/2,0,7);ctx.fill()}
+    ctx.fillStyle=sh(C,.85);ctx.beginPath();ctx.arc(P1[0],P1[1],rad*.95,0,7);ctx.fill();ctx.fillStyle='#2a2e27';ctx.beginPath();ctx.arc(P1[0],P1[1],rad*.45,0,7);ctx.fill();
+    {const M=R2P(a,pf+Lc*.6*ca,0,pz+Lc*.6*sa);const zz=Math.max(0,pz+Lc*.6*sa*.4);const B=R2P(a,pf+Lc*.45,0,5.4);if(er>.02){ctx.strokeStyle='#30342c';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(B[0],B[1]);ctx.lineTo(M[0],M[1]);ctx.stroke()}}
+    }r2LE();
+  r2mark(a,36.6,0,8.22,1.4,3,tc)}
+
+/* ---------- Zadira (laser sur KamAZ 8×8) ---------- */
+function r3Zadira(u,tc){const a=u.a,pal=r2pal(),C=pal[0],W=13;
+  r2shadow(a,r2sym([[20,6],[-19,6.6]]),5);
+  r2wheels(a,[14.6,9.2,-8.4,-14],13.6,2.6,2.6);r2frame(a,-18,17,5.8,2.6,1.2);
+  r2box(a,19.8,0,1,12.6,2.6,1.4,'#2a2d27');
+  r2cab(a,15.4,7.6,W,3.4,6.8,C,{sl:1.9,split:1,camo:'zad',dw:3,visor:1,grille:1});
+  /* abri technique avec climatiseurs, groupe électrogène */
+  r2kung(a,-18.6,10.8,W,4.2,7.4,C,{camo:'zadk',vents:0,win:[.2,.8],door:.5});
+  if(R2D>0){for(const f of [6,8.4])r2box(a,f,-4,2,2.4,11.6,1,'#3d4238');r2box(a,-16,-W/2-1,4,1.6,3,2.6,'#2e322a')}
+  /* tourelle du laser (u.ta, élévation u.el) */
+  r2LB();{const ta=u.ta==null?a:u.ta,el=u.el||0,on=!u.off&&u.lz&&G.t-u.lz.t<.3,w=R2W(a,-5,0),z0=11.6;ctx.save();ctx.translate(w[0],w[1]);
+    vcy(ta,0,0,4.2,z0,1.2,'#3a3f36',{nosnow:1});
+    for(const s of [-1,1])r2box(ta,0,s*3.6,4.4,1.4,z0+1.2,4.4,sh(C,.9),{edge:'rgba(0,0,0,.3)'},.2);
+    const hz=z0+4.2;/* tambour de l'optique entre les flasques, incliné par l'élévation */
+    const ce=Math.cos(el*1.1),se=Math.sin(el*1.1);r2box(ta,0,0,6,5.4,hz-2,4,'#c9ccc6',{edge:'rgba(0,0,0,.3)'},.3);
+    const fc=3+ce*.2,zc=hz+se*2.4;r2discR(ta,fc,0,zc,2.2,'#7b8187',14);r2discR(ta,fc+.05,0,zc,1.6,on?'#ff5a3a':'#22323e',14);if(on){const p=R2P(ta,fc+.1,0,zc);ctx.fillStyle='rgba(255,120,80,.35)';ctx.beginPath();ctx.arc(p[0],p[1],4,0,7);ctx.fill()}
+    ctx.restore()}r2LE();
+  r2mark(a,13,0,10.22,1.2,4.4,tc)}
+
+Object.assign(RU2,{harv:r3Ural,rep:(u,tc)=>r3Ural(u,tc,'rep'),doz:r3Chetra,ambulance:r3Ambu,jammer:r3Tigr,mcv:r3Astrolog,swarm:r3KamazLancet,caesar:r3Malva,icbm:r3Oreshnik,laser:r3Zadira});
+Object.assign(R2EXT,{harv:[20,6],rep:[20,6],doz:[18,4],ambulance:[17,6],jammer:[16,14],mcv:[25,8],swarm:[19,6],caesar:[25,40],icbm:[44,70],laser:[23,10]});
+Object.assign(R2LIVE,{harv:1,ambulance:1,jammer:1,caesar:1,icbm:1,laser:1});
+Object.assign(R2KT,{harv:1,rep:1,doz:1.05,ambulance:1,jammer:1,mcv:1.05,swarm:1,caesar:1.05,icbm:1,laser:1});
+const R2SKIP={swarm:u=>u.disg||u.tge};
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
@@ -22552,7 +22785,7 @@ const ruHeli=(u,M)=>{const sel=G.sel.includes(u),AL=u.type==='chinook'?1-(u.lnd|
   if(M.g==='hel')return ruHeli(u,M);
   if(M.g==='inf'){if(isInf(u.type))return o.apply(this,arguments);
     const sel=G.sel.includes(u),s=(M.quad&&M.quad[2]||1.6)*.8;ctx.save();ctx.translate(u.x,u.y);if(sel){ctx.strokeStyle='#cfe8ff';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,0,11,0,7);ctx.stroke()}ctx.rotate(u.a);drawQuad(0,0,s);ctx.restore();return}
-  const R2K=R2KT[k]||1.15,f2=RU2[k];R2CT=k;if(f2){const t=u.type,sv=VEH3[t];R2D=(NOLOD||(HIQ()&&G.cam.z>=1))?2:(G.cam.z>=.7?1:0);
+  const R2K=R2KT[k]||1.15,f2=(typeof R2SKIP!=='undefined'&&R2SKIP[k]&&R2SKIP[k](u))?null:RU2[k];R2CT=k;if(f2){const t=u.type,sv=VEH3[t];R2D=(NOLOD||(HIQ()&&G.cam.z>=1))?2:(G.cam.z>=.7?1:0);
     VEH3[t]=(uu,tc)=>{if(!NOLOD&&R2CACHE){r2drawCached(k,f2,uu,tc,R2K);return}ctx.save();ctx.scale(R2K,R2K);try{f2(uu,tc)}finally{ctx.restore()}};const r0=R2ON;R2ON=!LOD();try{return o.apply(this,arguments)}finally{R2ON=r0;if(sv)VEH3[t]=sv;else delete VEH3[t]}}
   const t=u.type,sv=VEH3[t],ol=NOLOD;const ps=GEN[M.g](M);
   VEH3[t]=uu=>runParts(uu,ps);NOLOD=true;
