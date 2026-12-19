@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v229';
+const GAME_VER='v230';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -22947,6 +22947,138 @@ function ruHqCrane(b){
   const by=y+h+34;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+4,by,w-8,6);ctx.fillStyle=b.pk!=null?'#8be0ff':'#e6b53c';ctx.fillRect(x+5,by+1,(w-10)*v,4);
 }
 ruHqAnim=ruHqCrane;
+/* ---------- v230 : avions, hélicoptères et drones russes détaillés (vus de dessus, mis en cache) ---------- */
+const aPath=P=>{ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);ctx.closePath()};
+const aSym=h=>{const R=h.map(p=>[p[0],p[1]]),L=h.slice().reverse().map(p=>[p[0],-p[1]]);return R.concat(L).filter((p,i,A)=>i===0||p[0]!==A[i-1][0]||p[1]!==A[i-1][1])};
+const aMirror=P=>P.map(p=>[p[0],-p[1]]);
+/* remplissage avec dégradé en travers (côté gauche éclairé) et liseré */
+function aFill(P,c,edge,k){let Y=.5;for(const p of P)Y=Math.max(Y,Math.abs(p[1]));const g=ctx.createLinearGradient(0,-Y,0,Y);
+  g.addColorStop(0,sh(c,1.14*(k||1)));g.addColorStop(.48,sh(c,1.02*(k||1)));g.addColorStop(.52,sh(c,.94*(k||1)));g.addColorStop(1,sh(c,.8*(k||1)));aPath(P);ctx.fillStyle=g;ctx.fill();
+  if(edge!==0){ctx.strokeStyle=edge||'rgba(0,0,0,.38)';ctx.lineWidth=.22;ctx.stroke()}}
+const aFlat=(P,c)=>{aPath(P);ctx.fillStyle=c;ctx.fill()};
+const aLn=(x1,y1,x2,y2,c,w)=>{ctx.strokeStyle=c||'rgba(0,0,0,.3)';ctx.lineWidth=w||.15;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
+/* taches de camouflage limitées à la forme */
+function aCamo(P,B,c){ctx.save();aPath(P);ctx.clip();ctx.fillStyle=c;for(const b of B){ctx.beginPath();ctx.ellipse(b[0],b[1],b[2],b[3],b[4]||0,0,7);ctx.fill()}ctx.restore()}
+/* verrière : ellipse sombre avec reflet */
+function aCan(x,y,rx,ry){const g=ctx.createLinearGradient(x,y-ry,x,y+ry);g.addColorStop(0,'#5d8098');g.addColorStop(.5,'#23394a');g.addColorStop(1,'#152330');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(20,24,26,.7)';ctx.lineWidth=.2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(x+rx*.25,y-ry*.4,rx*.45,ry*.2,0,0,7);ctx.fill()}
+/* étoile rouge russe */
+function aStar(x,y,r,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);const P=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;P.push([Math.cos(a)*rr,Math.sin(a)*rr])}
+  aPath(P);ctx.fillStyle='#c8262a';ctx.fill();ctx.strokeStyle='#f2f2ee';ctx.lineWidth=r*.14;ctx.stroke();ctx.restore()}
+/* missile ou nacelle vu de dessus, le long de x */
+function aCyl(x,y,L,r,c,tip){const g=ctx.createLinearGradient(0,y-r,0,y+r);g.addColorStop(0,sh(c,1.2));g.addColorStop(.5,c);g.addColorStop(1,sh(c,.7));ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(x+L/2,y);ctx.quadraticCurveTo(x+L/2-r*.4,y-r,x+L/2-r*1.6,y-r);ctx.lineTo(x-L/2,y-r);ctx.lineTo(x-L/2,y+r);ctx.lineTo(x+L/2-r*1.6,y+r);ctx.quadraticCurveTo(x+L/2-r*.4,y+r,x+L/2,y);ctx.fill();
+  if(tip){ctx.fillStyle=tip;ctx.beginPath();ctx.moveTo(x+L/2,y);ctx.lineTo(x+L/2-r*1.5,y-r*.8);ctx.lineTo(x+L/2-r*1.5,y+r*.8);ctx.fill()}
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(x-L/2,y-r*1.6,L*.14,r*3.2)}
+/* tuyère ronde */
+function aNoz(x,y,r){ctx.fillStyle='#4a4f53';ctx.beginPath();ctx.ellipse(x,y,r*.55,r,0,0,7);ctx.fill();ctx.fillStyle='#1c1e20';ctx.beginPath();ctx.ellipse(x-.2,y,r*.32,r*.7,0,0,7);ctx.fill()}
+
+/* ---------- les modèles (unités de dessin : x vers l'avant, y vers la droite) ---------- */
+const AIR2={};
+/* Su-35S : grand chasseur bimoteur, 2 dérives, 8 missiles */
+const flankerPlan=(nose)=>aSym((nose||[[23,0],[21,.7],[18,1.4],[14,2.1],[10,2.5],[7,3]]).concat([[4.5,4.4],[2.5,6.2],[.5,7.4],[-7.5,16.2],[-9.2,16.6],[-11.6,16.6],[-11.6,15.4],[-10.2,8.2],[-11.8,7.4],[-14,7.2],[-19.4,12.4],[-21.4,12.4],[-21.6,7.2],[-21.4,5.6],[-23.2,5.2],[-23.2,2.2],[-21.8,1.6],[-25.5,1],[-26.4,0]]));
+function flankerDraw(o){const P=flankerPlan(o.nose);aFill(P,o.c);aCamo(P,o.camo,o.c2);
+  /* nacelles moteurs, dos, dérives */
+  for(const s of [-1,1]){const N=[[4,s*2.1],[3,s*5.2],[-22.2,s*5.2],[-22.2,s*2.1]];aFill(N.map(p=>[p[0],p[1]]),sh(o.c,.95),'rgba(0,0,0,.25)');aNoz(-22.8,s*3.65,1.6);
+    aFill([[-12,s*5.4],[-20.4,s*5.3],[-21.2,s*5.9],[-13,s*6.1]],sh(o.c,.8));aLn(-12.6,s*5.75,-20.6,s*5.65,'rgba(255,255,255,.35)',.18);
+    aLn(-10.4,s*8.6,-11.2,s*15,'rgba(0,0,0,.28)',.15);aLn(-.6,s*8.4,-8,s*15.8,'rgba(0,0,0,.18)',.12);aStar(-6.4,s*11.4,1.5,s>0?0:Math.PI)}
+  aFill([[19,0],[16,1.5],[-18,1.4],[-21,0],[-18,-1.4],[16,-1.5]],sh(o.c,1.05),'rgba(0,0,0,.2)');
+  aFlat([[23,0],[20.6,.8],[18.4,1.2],[18.4,-1.2],[20.6,-.8]],sh(o.c,1.15));
+  if(o.can2){aCan(13.4,0,3.4,2);aLn(13.4,-2,13.4,2,'rgba(30,34,36,.8)',.2)}else aCan(13.2,0,3.2,1.15);
+  if(o.canard)for(const s of [-1,1])aFill([[6.6,s*3.2],[5,s*6.2],[3.8,s*6.2],[4,s*3.4]],sh(o.c,.95));
+  aLn(8,-2.4,8,2.4,'rgba(0,0,0,.2)',.12);aLn(-4,-1.4,-4,1.4,'rgba(0,0,0,.2)',.12)}
+const FLK_MIS=[[-9.6,16.9],[-9.6,-16.9],[-6.6,13.4],[-6.6,-13.4],[-4.2,10.6],[-4.2,-10.6],[-1.6,7.9],[-1.6,-7.9]];
+AIR2.jet={R:28,mark:[-9,0],draw:()=>flankerDraw({c:'#9aa9b3',c2:'#6d7f8c',camo:[[2,9,5,3,.6],[-8,-12,4,2.5,-.5],[-14,4,4,2.2,.2],[10,-1.5,3,1.4,.1],[-3,-5,3,2,.8]]}),mis:FLK_MIS,mn:8,flame:[[-24.2,3.65],[-24.2,-3.65]]};
+AIR2.su34={R:30,mark:[-9,0],draw:()=>flankerDraw({c:'#8197a6',c2:'#5b7080',camo:[[3,10,5,3,.5],[-9,-11,4,2.5,-.6],[-13,3,4,2,.3],[-2,-6,3,2,.9]],can2:1,canard:1,nose:[[24.4,0],[23,1.3],[20.4,2.3],[16,3],[11,3.2],[7.6,3.3]]}),mis:[[-6.6,13.4],[-6.6,-13.4],[-4.2,10.6],[-4.2,-10.6]],mn:4,flame:[[-24.2,3.65],[-24.2,-3.65]]};
+/* Mi-24 Hind : verrières en tandem, ailerons à pylônes, rotor à 5 pales */
+AIR2.heli={R:24,heli:1,rot:[.6,0,18.5,5],tail:[-21.2,1.9,3,3],mark:[-6,0],draw:()=>{const c='#77714f',c2='#4b5637';
+  const F=aSym([[17,0],[16,1.2],[14,1.9],[11,2.3],[8,2.8],[3,3.2],[-4,3],[-7,2],[-9,1.1],[-20,.7],[-21.6,.5],[-22,0]]);
+  for(const s of [-1,1]){const Wg=[[1.4,s*2.9],[.6,s*9.2],[-1.8,s*9.4],[-2.2,s*2.9]];aFill(Wg,sh(c,.92));aCyl(-.4,s*5.2,4.4,.85,'#3f4538','#2a2d27');aCyl(-.4,s*7.4,4.4,.85,'#3f4538','#2a2d27');aCyl(-.2,s*9.6,3.6,.45,'#c9c3a4','#b8302a')}
+  aFill(F,c);aCamo(F,[[8,2,4,1.6,.3],[-2,-2,3.5,1.5,-.3],[-12,.4,3,.7,0],[13,-1.4,2,.9,.2]],c2);
+  for(const s of [-1,1]){aFill([[6.4,s*.5],[6.4,s*2.5],[-3.4,s*2.5],[-3.4,s*.5]],sh(c,.9),'rgba(0,0,0,.3)');ctx.fillStyle='#2a2d27';ctx.beginPath();ctx.ellipse(6.6,s*1.5,.5,.9,0,0,7);ctx.fill();
+    ctx.fillStyle='#3a3530';ctx.beginPath();ctx.ellipse(-3.8,s*2.9,1,1.2,0,0,7);ctx.fill();aFill([[-15.8,s*.6],[-16.6,s*3.8],[-17.6,s*3.8],[-17.4,s*.6]],sh(c,.9))}
+  aCan(14.2,0,2.1,1.25);aCan(10.8,0,2.1,1.5);aFlat([[-19.2,.2],[-22.4,.6],[-22.4,1.1],[-19.2,.7]],'#2a2d27');aStar(-12,0,1,Math.PI/2)}};
+/* Mi-26 : très gros fuselage, 2 moteurs sur le dos, rotor à 8 pales */
+AIR2.chinook={R:30,heli:1,rot:[5.5,0,21,8],tail:[-24.6,2.4,4.4,5],mark:[-8,0],draw:()=>{const c='#7f8871',c2='#5d684f';
+  const F=aSym([[21,0],[20.4,1.9],[19,3.3],[16,4.1],[8,4.5],[-6,4.5],[-9,3.9],[-12,2.4],[-14,1.4],[-24,1],[-25,0]]);
+  aFill(F,c);aCamo(F,[[10,-2.6,5,1.6,.1],[-2,2.6,5,1.6,-.1],[-17,.4,3,.6,0]],c2);
+  aFlat([[21,0],[20.4,1.9],[19.6,2.8],[18.4,2.8],[19.4,0],[18.4,-2.8],[19.6,-2.8],[20.4,-1.9]],'#24394a');aLn(19.4,-2.6,19.4,2.6,'rgba(220,235,245,.4)',.2);
+  for(const s of [-1,1]){aFill([[14,s*.6],[14,s*3.8],[2,s*3.8],[1,s*.6]],sh(c,1.08),'rgba(0,0,0,.35)');ctx.fillStyle='#2b2f2a';ctx.beginPath();ctx.ellipse(14.2,s*2.2,.6,1.4,0,0,7);ctx.fill();aNoz(1,s*2.2,1.3);
+    aFill([[-19.6,s*.9],[-20.6,s*5.2],[-22,s*5.2],[-21.4,s*.9]],sh(c,.92));aLn(-9,s*4.1,-12,s*2.4,'rgba(0,0,0,.3)',.15)}
+  aFlat([[-23,.2],[-25.6,.6],[-25.6,1.2],[-23,.8]],'#2a2d27');aStar(-6,3.4,1.3,0);aStar(-6,-3.4,1.3,Math.PI)}};
+/* Forpost-R : drone à double poutre et hélice propulsive ; version armée avec 2 missiles */
+const forpost=(c,arm)=>()=>{const Wg=aSym([[2,1.4],[1.4,15.4],[-.4,15.4],[-.6,1.4]]);aFill(Wg,c);
+  for(const s of [-1,1]){aFill([[.6,s*3.3],[.6,s*3.9],[-12.4,s*3.9],[-12.4,s*3.3]],sh(c,.92));aFlat([[-10.6,s*3.5],[-12.8,s*3.5],[-12.8,s*3.75],[-10.6,s*3.75]],sh(c,.6));if(arm)aCyl(.6,s*7,5.2,.55,'#4b5256','#2b2e30')}
+  aFill([[-11,3.9],[-12.4,3.9],[-12.4,-3.9],[-11,-3.9]],sh(c,.95));
+  aFill(aSym([[9,0],[8.4,1],[6,1.5],[-3,1.4],[-5,.8],[-5.6,0]]),sh(c,1.04));ctx.fillStyle='#2d3236';ctx.beginPath();ctx.ellipse(6.8,0,.9,.6,0,0,7);ctx.fill();
+  aLn(1.4,-15,1.4,15,'rgba(0,0,0,.2)',.1);aStar(.5,10.5,.9,0);aStar(.5,-10.5,.9,Math.PI)};
+AIR2.tb2={R:17,prop:[[-6,0,2.6]],mark:[-2,0],draw:forpost('#b4bbc0')};
+AIR2.fparm={R:17,prop:[[-6,0,2.6]],mark:[-2,0],draw:forpost('#6e777d',1)};
+/* Orlan-10 : petit drone de reconnaissance */
+AIR2.orlan={R:14,prop:[[7.4,0,2.2]],mark:[-3,0],draw:()=>{const c='#a9b2b8';aFill(aSym([[2,.9],[1.6,12.2],[-.4,12.2],[-.8,.9]]),c);
+  aFill(aSym([[-5.8,.5],[-6.6,4],[-7.6,4],[-7.4,.5]]),sh(c,.95));aFill(aSym([[7,0],[6,.9],[-6,.7],[-7.5,0]]),sh(c,1.05));ctx.fillStyle='#2d3236';ctx.beginPath();ctx.ellipse(4.6,0,.6,.45,0,0,7);ctx.fill()}};
+/* Geran-2 / Gerbera : aile delta, hélice propulsive */
+const delta=(c,k)=>()=>{ctx.save();ctx.scale(k,k);const D=aSym([[11,0],[9,1.4],[3,1.4],[-8,11.5],[-9.6,11.8],[-9.6,10.4],[-8.8,1.4],[-10,.8],[-10.6,0]]);aFill(D,c);
+  for(const s of [-1,1]){aFlat([[-8,s*11.5],[-9.6,s*11.8],[-9.6,s*10.4]],sh(c,.7));aLn(2,s*1.6,-8.4,s*10.8,'rgba(0,0,0,.18)',.12)}
+  aFill(aSym([[11,0],[9,1.4],[-9,1.3],[-10.6,0]]),sh(c,1.06));ctx.restore()};
+AIR2.geran={R:15,prop:[[-11,0,2]],mark:[-4,0],draw:delta('#a6adb2',1)};
+AIR2.gerbera={R:13,prop:[[-9.4,0,1.8]],mark:[-4,0],draw:delta('#e3dccb',.88)};
+/* Lancet : munition rôdeuse à double aile en X */
+AIR2.drone={R:13,prop:[[-11.2,0,1.8]],mark:[-3,0],draw:()=>{const c='#8f999f';for(const s of [-1,1]){aFill([[5,s*1],[1.4,s*6],[-.6,s*6],[2.2,s*1]],sh(c,.95));aFill([[-4.6,s*1],[-8,s*5.8],[-9.8,s*5.8],[-7.4,s*1]],sh(c,.95))}
+  aFill(aSym([[11,0],[10,1],[-10,1],[-11,.6]]),sh(c,1.05));ctx.fillStyle='#2d3236';ctx.beginPath();ctx.ellipse(9.6,0,.8,.55,0,0,7);ctx.fill()}};
+/* S-70 Okhotnik : aile volante furtive, bord de fuite en dents de scie */
+AIR2.bomber={R:24,mark:[-2,0],draw:()=>{const c='#41484e';const P=aSym([[18,0],[14,2.4],[4,9.4],[-6,20.6],[-8.6,20.6],[-4.8,15.4],[-8,11],[-4.6,6.4],[-7.8,2]]);aFill(P,c,'rgba(0,0,0,.55)');
+  aFill(aSym([[15,0],[11,1.8],[-4,2.4],[-7.4,1.6]]),sh(c,1.08),'rgba(0,0,0,.3)');aFlat([[9,.5],[5.6,1],[5.6,-1],[9,-.5]],'#1c1f22');aFlat([[-7.6,1.4],[-8.4,1.2],[-8.4,-1.2],[-7.6,-1.4]],'#262a2d');
+  for(const s of [-1,1]){aLn(14,s*2.4,-6,s*20.2,'rgba(255,255,255,.08)',.3);aLn(2,s*4,-2,s*9,'rgba(0,0,0,.25)',.12)}}};
+/* Tu-160M : blanc, ailes à flèche variable (ouvertes au sol, repliées en vol) */
+AIR2.b52={R:36,sweepy:1,mark:[-10,0],draw:sw=>{const c='#e8e8e3',lam=(20+45*sw)*Math.PI/180;
+  for(const s of [-1,1]){const px=-4,py=s*7.4,tipL=22,lx=px-Math.sin(lam)*tipL,ly=py+s*Math.cos(lam)*tipL;
+    aFill([[px+2.6,py],[lx+.8,ly],[lx-2,ly],[px-4.8,py]],sh(c,.98),'rgba(0,0,0,.3)');aLn(px-3.6,py,lx-1.6,ly,'rgba(0,0,0,.2)',.15);aStar(px+(lx-px)*.62-.6,py+(ly-py)*.62,1.3,s>0?0:Math.PI)}
+  for(const s of [-1,1])for(const k of [0,1]){const yy=s*(3.6+k*2.6);aCyl(-14,yy,11,1.2,'#d4d4cf');aNoz(-19.8,yy,1.2)}
+  const F=aSym([[33,0],[31,.9],[26,1.8],[18,2.6],[8,3],[2,6.2],[-6,8.6],[-12,8],[-16,3.2],[-26,2.8],[-30,1.6],[-31,0]]);aFill(F,c);
+  aFill(aSym([[-22,1.4],[-26.6,9],[-28.6,9],[-27.6,1.4]]),sh(c,.96));aFlat([[-21,.35],[-30.6,.35],[-30.6,-.35],[-21,-.35]],'#9aa0a3');
+  aFlat([[33,0],[31,.9],[28.6,1.3],[28.6,-1.3],[31,-.9]],'#c9ccce');aCan(25.4,0,2.4,1.1);
+  for(const x of [16,6,-20])aLn(x,-2.6,x,2.6,'rgba(0,0,0,.15)',.12)}};
+
+/* ---------- sprites (vue de dessus) et ombres, en cache ---------- */
+const AIR2C=new Map();
+function air2Spr(k,sw){const M=AIR2[k],key=k+'|'+(M.sweepy?Math.round(sw*4):0);let s=AIR2C.get(key);if(s)return s;
+  const R=M.R,RES=Math.min(6,460/(2*R)),N=Math.ceil(2*R*RES),c=document.createElement('canvas');c.width=c.height=N;
+  const old=ctx;ctx=c.getContext('2d');ctx.setTransform(RES,0,0,RES,N/2,N/2);try{M.draw(M.sweepy?Math.round(sw*4)/4:0)}catch(e){console.warn('air2',k,e)}finally{ctx=old}
+  const d=document.createElement('canvas');d.width=d.height=N;const g=d.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,N,N);
+  s={c,d,R,N};AIR2C.set(key,s);if(AIR2C.size>80)AIR2C.delete(AIR2C.keys().next().value);return s}
+const air2Img=(s,img)=>ctx.drawImage(img,-s.R,-s.R,2*s.R,2*s.R);
+function air2Prop(x,y,r,T){ctx.fillStyle='rgba(40,44,46,.18)';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(30,32,34,.55)';ctx.lineWidth=.35;ctx.beginPath();for(const k of [0,Math.PI]){const a=T*40+k;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r*.3,y+Math.sin(a)*r)}ctx.stroke()}
+function air2Rotor(x,y,R,n,T,sp){ctx.fillStyle='rgba(30,34,30,.1)';ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();const a0=T*sp;
+  for(let i=0;i<n;i++){const a=a0+i*2*Math.PI/n,ca=Math.cos(a),sa=Math.sin(a);ctx.strokeStyle='rgba(28,30,28,.72)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+ca*1.2,y+sa*1.2);ctx.lineTo(x+ca*R,y+sa*R);ctx.stroke()}
+  ctx.fillStyle='#2a2d29';ctx.beginPath();ctx.arc(x,y,1.3,0,7);ctx.fill()}
+/* avion ou drone : même échelle, ombre et anneau que l'ancien dessin russe */
+function air2Plane(u,k,o,Ms){const M=AIR2[k],AK=u.ak!=null?u.ak:(u.parked?0:1),sc=(o.s0+o.s1*AK)*(Ms||1),sel=G.sel.includes(u),T=G.t,tc=TC(u.team);const s=air2Spr(k,AK);
+  ctx.save();ctx.translate(u.x+3+o.dx*AK,u.y+4+o.dy*AK);ctx.rotate(u.a);ctx.scale(sc,sc);ctx.globalAlpha=AK>.02?.3:.42;air2Img(s,s.d);ctx.restore();
+  ctx.save();ctx.translate(u.x,u.y);if(sel){ctx.strokeStyle='#cfe8ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,o.ring||20,0,7);ctx.stroke()}
+  ctx.rotate(u.a);ctx.scale(sc,sc);
+  if(AK>.02&&M.flame){ctx.globalCompositeOperation='lighter';for(const f of M.flame){const g=ctx.createRadialGradient(f[0]-1,f[1],0,f[0]-1,f[1],5);g.addColorStop(0,'rgba(255,210,120,.85)');g.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f[0]-1,f[1],5,0,7);ctx.fill()}ctx.globalCompositeOperation='source-over'}
+  air2Img(s,s.c);
+  if(M.mis){const n=Math.min(M.mn,u.ammo!=null?u.ammo:M.mn);for(let i=0;i<n&&i<M.mis.length;i++){const m=M.mis[i];aCyl(m[0],m[1],5.4,.5,'#e9e9e4','#b9302a')}}
+  if(M.prop&&!u.parked)for(const p of M.prop)air2Prop(p[0],p[1],p[2],T);
+  ctx.fillStyle=tc;ctx.fillRect(M.mark[0]-1.4,M.mark[1]-1,2.8,2);
+  ctx.restore();
+  if(sel||u.hp<u.mhp)bar(u.x-10,u.y-(o.ring||20)-2,20,u.hp/u.mhp)}
+/* hélicoptère : ombre, corps, rotor principal et rotor de queue animés */
+function air2Heli(u,k,Ms){const M=AIR2[k],sel=G.sel.includes(u),AL=u.type==='chinook'?1-(u.lnd||0):1,T=G.t,tc=TC(u.team),s=air2Spr(k,0),sc=(Ms||1)*(AL<1?.86+.14*AL:1);
+  if(u.crate)try{drawCrate(u)}catch(e){}
+  ctx.save();ctx.translate(u.x+2+12*AL,u.y+3+19*AL);ctx.rotate(u.a);ctx.scale(sc,sc);ctx.globalAlpha=.26;air2Img(s,s.d);ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(M.rot[0],M.rot[1],M.rot[2],0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(u.x,u.y);if(sel){ctx.strokeStyle='#cfe8ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,u.r+8,0,7);ctx.stroke()}
+  ctx.rotate(u.a);ctx.scale(sc,sc);air2Img(s,s.c);ctx.fillStyle=tc;ctx.fillRect(M.mark[0]-1.4,M.mark[1]-1,2.8,2);
+  air2Rotor(M.rot[0],M.rot[1],M.rot[2],M.rot[3],T,AL<.05?6:22);const t=M.tail;air2Rotor(t[0],t[1],t[2],t[3],T,40);
+  ctx.restore();
+  if(sel||u.hp<u.mhp)bar(u.x-12,u.y-u.r-14,24,u.hp/u.mhp)}
+const AIR2P={b52:{s0:.9,s1:.9,dx:30,dy:44,ring:50},bomber:{s0:.8,s1:.8,dx:16,dy:26,ring:32},jet:{s0:.72,s1:.4,dx:13,dy:20},su34:{s0:.72,s1:.4,dx:13,dy:20}};
+/* branché après la mise en place du jeu, pour passer avant le dessin russe d'origine */
+setTimeout(()=>{const o=drawUnit;drawUnit=function(u){
+  try{if(u&&u.k==='u'&&isRuU(u)){const k=mkey(u);if(AIR2[k]){const M=RU_M[k]||{};if(typeof sealHidden==='function'&&sealHidden(u,0))return;
+    if(AIR2[k].heli)return air2Heli(u,k,1);return air2Plane(u,k,AIR2P[k]||AIR2P[u.type]||{s0:1,s1:0,dx:10,dy:16,ring:18},M.s||1)}}}catch(e){console.warn('air2 draw',e)}
+  return o.apply(this,arguments)}},0);
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
