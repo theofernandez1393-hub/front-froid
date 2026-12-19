@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v228';
+const GAME_VER='v229';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -22883,6 +22883,70 @@ function ruHqAnim(b){
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+4,y+h-10,w-8,6);ctx.fillStyle=b.pk!=null?'#8be0ff':'#e6b53c';ctx.fillRect(x+5,y+h-9,(w-10)*v,4);
 }
 {const o=drawBld;drawBld=function(b){try{if(b&&b.type==='hq'&&typeof hqBusy==='function'&&hqBusy(b)&&ffRuFac(b.team)==='ru')return ruHqAnim(b)}catch(e){}return o.apply(this,arguments)}}
+/* ---------- v229 : déploiement de l'Astrolog refait : une grue sort du camion, la base se construit, puis la construction monte jusqu'en haut ---------- */
+/* contour du sprite ligne par ligne (gauche, droite), mesuré une fois */
+function r3SprRows(S){if(S.rows)return S.rows;const cw=S.c.width,chh=S.c.height,R=new Array(chh);let t=-1,b=-1;
+  try{const d=S.c.getContext('2d').getImageData(0,0,cw,chh).data;for(let j=0;j<chh;j++){let l=-1,r=-1;const o=j*cw*4;for(let i=0;i<cw;i+=2)if(d[o+i*4+3]>60){if(l<0)l=i;r=i}R[j]=l<0?null:[l/CS,r/CS];if(l>=0){if(t<0)t=j;b=j}}}catch(e){}
+  S.rows=R;S.ty=(t<0?0:t)/CS;S.by=(b<0?chh:b+1)/CS;return R}
+function ruHqCrane(b){
+  const p=b.pk!=null?1-b.pk:b.prog,tc=TC(b.team),T=G?G.t:0,W=WIN();
+  const sm=(a0,a1)=>{const t=clamp((p-a0)/(a1-a0),0,1);return t*t*(3-2*t)};
+  const eR=sm(0,.12),leg=sm(.1,.2),cr=sm(.16,.32)*(1-sm(.92,.98)),stake=sm(.2,.3)*(1-sm(.5,.6)),base=sm(.3,.42),rise=sm(.46,.92),fade=sm(.95,1);
+  const x=b.tx*TS,y=b.ty*TS,w=b.w*TS,h=b.h*TS,K=USC({type:'mcv'})*(R2KT.mcv||1);
+  /* le camion sort de l'emprise et se gare devant (au sud), parallèle à la façade */
+  const a=wrapA(b.ta0||0)*(1-eR),tx=b.x,ty=b.y+(h/2+16)*eR;
+  /* 1. piquetage de l'emprise */
+  if(stake>0){ctx.save();ctx.globalAlpha=stake*.9;ctx.strokeStyle=W?'#6a4a2a':'#f0e6c8';ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.strokeRect(x+3,y+3,w-6,h-6);ctx.setLineDash([]);
+    ctx.fillStyle='#d8402a';for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){const px=x+3+i*(w-6),py=y+3+j*(h-6);ctx.fillRect(px-.8,py-5,1.6,5)}ctx.restore()}
+  /* 2. le bâtiment : la base, puis les étages de bas en haut, échafaudage au niveau du chantier */
+  let yc=null,S=null,sx=0,sy=0,rows=null;
+  const lev=base<1?.2*base:.2+.8*rise;
+  if(lev>0){S=bldSprite(b);sx=x-S.Lm;sy=y-S.Tm;const sw=S.c.width/CS,shh=S.c.height/CS;rows=r3SprRows(S);
+    const top=sy+S.ty,bot=sy+S.by;yc=bot-(bot-top)*lev;
+    ctx.save();ctx.beginPath();ctx.rect(sx-4,yc,sw+8,sy+shh-yc+4);ctx.clip();ctx.drawImage(S.c,sx,sy,sw,shh);ctx.restore();
+    if(lev<1){const row=j=>{const k=Math.round((j-sy)*CS);return rows[k]||null};
+      /* échafaudage : montants et lisses sur la largeur du bâtiment à cette hauteur, au-dessus du niveau atteint */
+      const hb=9;ctx.save();ctx.strokeStyle=W?'rgba(70,74,78,.85)':'rgba(64,62,56,.85)';ctx.lineWidth=.6;ctx.beginPath();
+      for(let dy=0;dy<=hb;dy+=3){const rr=row(yc-dy)||row(yc);if(!rr)continue;ctx.moveTo(sx+rr[0],yc-dy);ctx.lineTo(sx+rr[1],yc-dy)}
+      const r0=row(yc);if(r0)for(let xx=sx+r0[0];xx<=sx+r0[1]+.1;xx+=6){ctx.moveTo(xx,yc+2);ctx.lineTo(xx,yc-hb)}
+      ctx.stroke();ctx.restore();
+      /* soudure : étincelles orange au front du chantier */
+      if(r0&&Math.random()<.6){const sxp=sx+r0[0]+Math.random()*(r0[1]-r0[0]);ctx.fillStyle='rgba(255,190,90,.9)';ctx.fillRect(sxp-.6,yc-.6,1.2,1.2);
+        if(!LOD()&&typeof pAdd==='function'&&Math.random()<.4)pAdd({s:'sg',x:sxp+(bot-yc)*KX/KY,y:b.y+h*.3,z:(bot-yc)/KY,vz:rnd(2,8),vx:rnd(-6,6),vy:rnd(-4,4),r:1.4,gr:4,a:.35,life:.7,dr:.5,w:.4})}}}
+  /* 3. le camion (vérins sortis) */
+  const o0=R2ON,d0=R2D;R2D=(G.cam.z>=.7)?2:1;R2ON=true;
+  ctx.save();ctx.translate(tx,ty);ctx.scale(K,K);ctx.globalAlpha=1-fade;
+  try{const u={x:tx,y:ty,a,id:b.id,mv:0,team:b.team,k:'u',type:'mcv',hp:1,mhp:1},Wt=13;
+    if(leg>0)for(const s of [-1,1])for(const f of [-22,21]){const o=s*(Wt/2+.6+2.6*leg);r2ln(a,f,s*(Wt/2-.6),3.6,f,o,-.2*leg,'#2a2e28',1.1);r2box(a,f,o,2.6,2,-.3*leg,.5,'#3a3f36')}
+    r3Astro2(u,tc)}catch(e){console.warn('ru hq crane',e)}finally{ctx.restore();R2ON=o0;R2D=d0}
+  /* 4. la grue : sort de la plate-forme arrière, se lève, s'allonge et sert le chantier */
+  if(cr>0&&fade<1){ctx.save();ctx.globalAlpha=1-fade;
+    const w0=R2W(a,-19.5,0),bw=[tx+w0[0]*K,ty+w0[1]*K],Bz=10.4*K,Bs=P3(bw[0],bw[1],Bz);
+    const f0=R2W(a,16,0),Fs=P3(tx+f0[0]*K,ty+f0[1]*K,13.6*K);
+    /* point de travail : au-dessus du niveau atteint, va et vient sur la largeur du bâtiment */
+    const ycW=yc!=null?yc:(y+h*.6),dz=(b.y+h*.45-ycW),hx=b.x+Math.sin(T*.55)*w*.22-dz*KX/KY,hy=ycW-26;
+    const tipx=Fs[0]+(hx-Fs[0])*cr,tipy=Fs[1]+(hy-Fs[1])*cr;
+    /* tourelle et contrepoids */
+    ctx.fillStyle=sh('#c9a22a',.85);ctx.fillRect(Bs[0]-4.2,Bs[1]-4.4,8.4,4.6);ctx.fillStyle=sh('#c9a22a',1.1);ctx.fillRect(Bs[0]-4.2,Bs[1]-4.4,8.4,1.2);ctx.fillStyle='#2b3a46';ctx.fillRect(Bs[0]-1.6,Bs[1]-3.6,3.2,2.4);
+    const ang=Math.atan2(tipy-Bs[1],tipx-Bs[0]),cwx=Bs[0]-Math.cos(ang)*5,cwy=Bs[1]-Math.sin(ang)*5-1;ctx.fillStyle='#3a3f36';ctx.fillRect(cwx-2.2,cwy-1.6,4.4,3.2);
+    /* flèche en treillis (jaune), qui s'affine vers la pointe */
+    const dx=tipx-Bs[0],dy=tipy-Bs[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,th0=2.2,th1=.8;
+    ctx.strokeStyle=W?'#c79a22':'#e0b030';ctx.lineWidth=.8;ctx.beginPath();
+    for(const s of [-1,1]){ctx.moveTo(Bs[0]+nx*th0*s,Bs[1]+ny*th0*s);ctx.lineTo(tipx+nx*th1*s,tipy+ny*th1*s)}
+    const nseg=Math.max(3,Math.round(L/4));for(let i=0;i<nseg;i++){const t0=i/nseg,t1=(i+1)/nseg,q0=th0+(th1-th0)*t0,q1=th0+(th1-th0)*t1,s=i%2?1:-1;
+      ctx.moveTo(Bs[0]+dx*t0+nx*q0*s,Bs[1]+dy*t0+ny*q0*s);ctx.lineTo(Bs[0]+dx*t1-nx*q1*s,Bs[1]+dy*t1-ny*q1*s)}
+    ctx.stroke();
+    /* câble, crochet et charge (panneau de façade) qui se balance */
+    if(cr>.6){const sw=Math.sin(T*1.7)*2.2,ly=Math.max(tipy+6,ycW-3-6*(1-lev)),lx=tipx+sw;ctx.strokeStyle='#22251f';ctx.lineWidth=.35;ctx.beginPath();ctx.moveTo(tipx,tipy);ctx.lineTo(lx,ly);ctx.stroke();
+      if(lev<1){ctx.fillStyle=W?'#d9d4c8':'#cbbf9c';ctx.fillRect(lx-3.2,ly,6.4,2.2);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(lx-3.2,ly+1.6,6.4,.6)}
+      ctx.fillStyle='#d8402a';ctx.fillRect(lx-.6,ly-1.2,1.2,1.2)}
+    ctx.restore()}
+  /* poussière et barre d'avancement */
+  if(!LOD()&&p>.1&&p<.9&&Math.random()<.15&&typeof pAdd==='function'){const an=rnd(0,6.283);pAdd({s:W?'sw':'du',x:b.x+Math.cos(an)*rnd(20,44),y:b.y+Math.sin(an)*rnd(16,36),z:1,vz:rnd(2,6),vx:Math.cos(an)*rnd(4,12),vy:Math.sin(an)*rnd(4,12),r:3,gr:8,a:W?.4:.3,life:1.2,dr:.6,w:.4})}
+  const v=b.pk!=null?b.pk:b.prog;
+  const by=y+h+34;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+4,by,w-8,6);ctx.fillStyle=b.pk!=null?'#8be0ff':'#e6b53c';ctx.fillRect(x+5,by+1,(w-10)*v,4);
+}
+ruHqAnim=ruHqCrane;
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
