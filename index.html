@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v243';
+const GAME_VER='v244';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -24703,6 +24703,475 @@ const VIC_RU={buf:null,load:null};
 }}
 /* 3) Bâtiments russes : mêmes noms que l'OTAN (liste RU_N réduite aux unités + Kashtan et S-300PMU2) */
 
+/* ===================== v244 : IA amphibie — cartes avec eau ===================== */
+/* Theo : « sur les cartes avec de l'eau l'IA n'envoie que des drones, des avions et des hélicos ; elle ne trouve pas comment
+   transporter ses unités terrestres (hélicoptère, barge, transport) ni construire une base sur mon île ».
+   - zones de terre séparées par l'eau profonde (G.wat = 1) : AMP.zc, mers : AMP.wc, rivages : AMP.sh [case de terre, case d'eau, zone, mer]
+   - toute unité terrestre de l'IA envoyée sur une autre île par une offensive devient un « passager » (u.fy) au lieu de rester bloquée
+   - les transports de troupes, la barge (camion PC) et les Chinook font la navette : embarquement au rivage, débarquement à l'écart des défenses
+   - l'IA construit un port, des transports, une barge, des frégates (escorte) et un destroyer (tirs sur la côte), des Chinook
+   - base avancée : un camion PC traverse et se déploie sur l'île ennemie, puis bulldozers, caserne, usine et tourelles sur place
+   - garde-fous : bulldozers et moissonneuses ne visent plus un chantier ou un PC d'une autre île, ordres impossibles annulés */
+const AMP={w:null,zc:null,wc:null,sh:null};
+function ampMap(){
+  if(!G||!G.wat)return null;
+  if(AMP.w===G.wat&&AMP.zc&&AMP.zc.length===N)return AMP;
+  const W=G.wat,zc=new Int32Array(N),wc=new Int32Array(N),q=new Int32Array(N);
+  const fill=(C,ok)=>{let id=0;for(let s=0;s<N;s++){if(C[s]||!ok(s))continue;id++;let h=0,t=0;q[t++]=s;C[s]=id;
+    while(h<t){const k=q[h++],x=k%MW;
+      if(x>0&&!C[k-1]&&ok(k-1)){C[k-1]=id;q[t++]=k-1}
+      if(x<MW-1&&!C[k+1]&&ok(k+1)){C[k+1]=id;q[t++]=k+1}
+      if(k>=MW&&!C[k-MW]&&ok(k-MW)){C[k-MW]=id;q[t++]=k-MW}
+      if(k+MW<N&&!C[k+MW]&&ok(k+MW)){C[k+MW]=id;q[t++]=k+MW}}}};
+  fill(zc,k=>W[k]!==1);fill(wc,k=>W[k]===1);
+  const sh=[];
+  for(let k=0;k<N;k++){if(!zc[k])continue;const x=k%MW,y=k/MW|0;if(x<2||y<2||x>=MW-2||y>=MH-2)continue;
+    for(const d of [-1,1,-MW,MW]){const m=k+d;if(W[m]===1){sh.push([k,m,zc[k],wc[m]]);break}}}
+  AMP.w=W;AMP.zc=zc;AMP.wc=wc;AMP.sh=sh;return AMP;
+}
+function ampZ(x,y,r){
+  const M=ampMap();if(!M)return 0;
+  const tx=clamp(x/TS|0,0,MW-1),ty=clamp(y/TS|0,0,MH-1),z=M.zc[ty*MW+tx];if(z||!r)return z;
+  for(let d=1;d<=r;d++)for(let j=-d;j<=d;j++)for(let i=-d;i<=d;i++){if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;
+    const X=tx+i,Y=ty+j;if(X<0||Y<0||X>=MW||Y>=MH)continue;const v=M.zc[Y*MW+X];if(v)return v}
+  return 0;
+}
+const ampZe=e=>e?ampZ(e.x,e.y,e.k==='b'?Math.max(e.w||1,e.h||1)+2:2):0;
+function ampSeaAt(x,y){
+  const M=ampMap();if(!M)return 0;const tx=clamp(x/TS|0,0,MW-1),ty=clamp(y/TS|0,0,MH-1);
+  for(let d=0;d<=3;d++)for(let j=-d;j<=d;j++)for(let i=-d;i<=d;i++){if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;
+    const X=tx+i,Y=ty+j;if(X<0||Y<0||X>=MW||Y>=MH)continue;const v=M.wc[Y*MW+X];if(v)return v}
+  return 0;
+}
+const AMP_SHIP=['ntrans','barge'],AMP_TR=['ntrans','barge','chinook'];
+const ampVehOK=t=>!['mlrs','icbm','harv','swarm','doz','rep','mcv'].includes(t);
+/* ce transport peut-il prendre cette unité ? */
+function ampFits(tr,u){
+  if(tr.type==='barge')return u.type==='mcv';
+  if(tr.type==='ntrans')return isInf(u.type)||(isVeh(u.type)&&ampVehOK(u.type))||(u.type==='mlrs');
+  if(tr.type==='chinook')return isInf(u.type)||(vehX(u.type)&&(ampVehOK(u.type)||u.type==='mcv'));
+  return false;
+}
+const ampIsVeh=u=>!isInf(u.type);
+function ampCanFerry(tm){return (G.lv[tm]||1)>=3||G.units.some(u=>u.team===tm&&!u.dead&&(u.type==='ntrans'||u.type==='chinook'))}
+/* unité qui attend un transport : elle reste sur place (pas « libre » pour les autres ordres de l'IA) */
+function ampWant(u,x,y,z,dep){
+  const f=u.fy;
+  if(f&&f.z===z){f.x=x;f.y=y;if(dep)f.dep=dep}else u.fy={x,y,z,dep:dep||null,t:G.t};
+  if(!u.post)u.post=2;
+  if(!u.fyj&&u.order&&u.order.t!=='board'&&!u.order.auto){u.order=null;u.path=null}
+}
+function ampDrop(u){if(u.fy){u.fy=null;u.fyj=0}if(u.post===2)u.post=0}
+/* rivage le plus proche d'un point (zone et mer imposées), en évitant les défenses ennemies si tm est donné */
+function ampShore(z,sea,x,y,tm,A){
+  const M=ampMap();if(!M)return null;
+  const px=x/TS,py=y/TS,L=[];
+  for(let i=0;i<M.sh.length;i++){const p=M.sh[i];if(p[2]!==z||(sea&&p[3]!==sea))continue;
+    if(G.blk[p[0]]||!(G.wat[p[1]]===1&&G.blk[p[1]]===6))continue;
+    if(A&&A.ampBad&&A.ampBad[i]>G.t)continue;
+    const lx=p[0]%MW,ly=p[0]/MW|0,d=Math.hypot(lx-px,ly-py);L.push([d,i])}
+  if(!L.length)return null;
+  L.sort((a,b)=>a[0]-b[0]);const C=L.slice(0,60);
+  let best=null,bs=1e12;
+  const fb=tm!=null?G.blds.filter(b=>!b.dead&&!b.city&&!b.roof&&b.team!==NEU&&foe(b.team,tm)):[];
+  for(const [d,i] of C){
+    const p=M.sh[i],lx=(p[0]%MW+.5)*TS,ly=((p[0]/MW|0)+.5)*TS;let pen=0;
+    if(fb.length){let m=1e9;for(const b of fb){const e=dist(b.x,b.y,lx,ly)/TS;if(e<m)m=e}pen=m<9?90:m<14?40:m<19?12:0}
+    const s=d+pen;if(s<bs){bs=s;best=i}
+  }
+  const p=M.sh[best];
+  return {i:best,lx:(p[0]%MW+.5)*TS,ly:((p[0]/MW|0)+.5)*TS,wx:(p[1]%MW+.5)*TS,wy:((p[1]/MW|0)+.5)*TS};
+}
+/* ---------------------------------------------------------------- unités terrestres : aller sur une autre île ---------------------------------------------------------------- */
+{const o=aiGo;aiGo=function(u,x,y){
+  try{
+    if(G&&G.wat&&u&&u.k==='u'&&!isAir(u.type)&&!isNav(u.type)){
+      const zu=ampZe(u),zd=ampZ(x,y,4);
+      if(zu&&zd&&zu!==zd){
+        if(u.opid&&ampCanFerry(u.team)){ampWant(u,x,y,zd);return}
+        ampDrop(u);
+        const h=aiHQs(u.team).find(b=>ampZe(b)===zu);
+        if(h)return o.call(this,u,h.x+rnd(-200,200),h.y+rnd(-200,200));
+        if(u.order&&!u.order.auto){u.order=null;u.path=null}
+        return;
+      }
+      if(u.fy)ampDrop(u);
+    }
+  }catch(e){ffErr('v244 aiGo',e,u)}
+  return o.apply(this,arguments);
+}}
+/* ---------------------------------------------------------------- navettes ---------------------------------------------------------------- */
+function ampAvail(tr){
+  if(!alive(tr)||tr.fj)return false;
+  if(tr.type==='chinook')return !tr.crate&&!tr.cargo.length&&!tr.unl&&(!tr.order||tr.order.t==='fly');
+  return !tr.cargo.length;
+}
+function ampRelease(tr,j){
+  for(const u of G.units)if(u.fyj===tr.id){u.fyj=0;if(u.order&&u.order.t==='board'&&u.order.tg===tr){u.order=null;u.path=null}}
+  tr.fj=null;
+}
+function ampReissue(ids){
+  for(const id of ids){
+    const u=G.units.find(x=>x.id===id);if(!u||u.dead)continue;u.fyj=0;
+    const f=u.fy;if(!f)continue;
+    if(ampZe(u)!==f.z)continue;                       /* encore du mauvais côté : une autre navette le prendra */
+    ampDrop(u);
+    if(f.dep){u.order={t:'deploy',tx:f.dep.tx,ty:f.dep.ty};u.path=null;continue}
+    if(u.opid)aiGo(u,f.x,f.y);else{u.order=null;u.path=null}
+  }
+}
+function ampFail(tr,j,A,bad){
+  if(bad!=null&&A){A.ampBad=A.ampBad||{};A.ampBad[bad]=G.t+240}
+  ampRelease(tr,j);
+  if(tr.cargo&&tr.cargo.length&&isNav(tr.type)){const ids=tr.cargo.map(c=>c.id);if(shipUnload(tr))ampReissue(ids)}
+}
+function ampBoard(tr,j){
+  for(const id of j.ids0){const u=G.units.find(x=>x.id===id);if(!u||u.dead||!u.fy||u.fyj!==tr.id)continue;
+    if(!(u.order&&u.order.t==='board'&&u.order.tg===tr)){u.order={t:'board',tg:tr};u.path=null;u.rp=0}}
+}
+function ampJob(tr,tm,A){
+  const j=tr.fj,t=G.t,isC=tr.type==='chinook';
+  if(isC&&tr.order&&tr.order.t!=='fly'&&tr.order.t!=='ampw'){ampFail(tr,j,A);return}
+  if(j.ph==='go'){
+    if(isC){
+      if(!tr.order&&dist(tr.x,tr.y,j.px,j.py)<70){j.ph='load';j.t=t;ampBoard(tr,j)}
+      else if(!tr.order)tr.order={t:'fly',x:j.px,y:j.py};
+    }else{
+      const dw=dist(tr.x,tr.y,j.wx,j.wy);if(dw<80||(!tr.order&&dw<220)){tr.order=null;tr.path=null;j.ph='load';j.t=t;ampBoard(tr,j)}
+      else if(!tr.order){moveTo(tr,j.wx,j.wy);if(!tr.order){ampFail(tr,j,A,j.pi);return}}
+    }
+    if(t-j.t0>180)ampFail(tr,j,A,j.pi);
+    return;
+  }
+  if(j.ph==='load'){
+    if(!isC&&tr.order){tr.order=null;tr.path=null}
+    if(t-(j.rb||0)>3){j.rb=t;ampBoard(tr,j)}
+    const wait=j.ids0.filter(id=>{const u=G.units.find(x=>x.id===id);return u&&!u.dead&&u.fyj===tr.id&&u.fy});
+    const full=tr.type==='barge'?tr.cargo.length>=1:(tr.cargo.filter(c=>isInf(c.type)).length>=10&&tr.cargo.some(c=>!isInf(c.type)));
+    if(!wait.length||full||t-j.t>45){
+      if(tr.cargo.length){
+        for(const id of wait){const u=G.units.find(x=>x.id===id);if(u){u.fyj=0;if(u.order&&u.order.t==='board'&&u.order.tg===tr){u.order=null;u.path=null}}}
+        j.ids=tr.cargo.map(c=>c.id);j.ph='cross';j.t=t;
+        if(isC)tr.order={t:'fly',x:j.lx,y:j.ly};else{moveTo(tr,j.dx,j.dy);if(!tr.order){ampFail(tr,j,A,j.di);return}}
+        ampEscort(tr,tm);
+      }else if(t-j.t>60)ampFail(tr,j,A,j.pi);
+    }
+    return;
+  }
+  if(j.ph==='cross'){
+    if(isC){
+      if(!tr.order&&dist(tr.x,tr.y,j.lx,j.ly)<80){unload(tr);j.ph='drop';j.t=t}
+      else if(!tr.order)tr.order={t:'fly',x:j.lx,y:j.ly};
+      if(t-j.t>150){unload(tr);j.ph='drop';j.t=t}
+      return;
+    }
+    const d=dist(tr.x,tr.y,j.dx,j.dy);
+    if(d<90||(!tr.order&&d<200)||t-j.t>220){
+      tr.order=null;tr.path=null;const n=shipUnload(tr);
+      if(n){ampReissue(j.ids);tr.fj=null;moveTo(tr,j.wx,j.wy);return}
+      j.nf=(j.nf||0)+1;if(A){A.ampBad=A.ampBad||{};A.ampBad[j.di]=t+240}
+      const z=j.z,s=ampSeaAt(tr.x,tr.y),r=j.nf<3?ampShore(z,s,j.fx,j.fy,tm,A):{i:j.pi,wx:j.wx,wy:j.wy,lx:j.px,ly:j.py};
+      if(!r){j.nf=3;return}
+      j.di=r.i;j.dx=r.wx;j.dy=r.wy;j.lx=r.lx;j.ly=r.ly;j.t=t;moveTo(tr,j.dx,j.dy);return;
+    }
+    if(!tr.order){moveTo(tr,j.dx,j.dy);if(!tr.order){j.t=t-221}}
+    return;
+  }
+  if(j.ph==='drop'){
+    if(!tr.cargo.length||t-j.t>30){ampReissue(j.ids);tr.fj=null;tr.order={t:'fly',x:j.px,y:j.py}}
+  }
+}
+/* frégates : escortent les transports en mer */
+function ampEscort(tr,tm){
+  if(tr.type==='chinook')return;
+  const fr=G.units.filter(u=>u.team===tm&&u.type==='frigate'&&!u.dead&&!(u.order&&(u.order.t==='atk'||(u.order.t==='esc'&&alive(u.order.tg)&&u.order.tg.fj))));
+  for(const f of fr.slice(0,2)){f.order={t:'esc',tg:tr};f.path=null}
+}
+function ampFerry(tm,A){
+  const M=ampMap();if(!M)return;
+  const trs=G.units.filter(u=>u.team===tm&&!u.dead&&AMP_TR.includes(u.type));
+  const byId=new Map(trs.map(x=>[x.id,x]));
+  for(const tr of trs)if(tr.fj){try{ampJob(tr,tm,A)}catch(e){ffErr('v244 navette',e,tr);tr.fj=null}}
+  /* transport resté chargé sans mission : il débarque où il est (au rivage) */
+  for(const tr of trs)if(!tr.fj&&tr.cargo.length&&!tr.order&&!tr.unl){
+    if(isNav(tr.type)){const ids=tr.cargo.map(c=>c.id);if(shipUnload(tr))ampReissue(ids)}
+    else if(!tr.cargo.some(c=>c.type==='seal'))unload(tr);
+  }
+  const pass=[];
+  for(const u of G.units){
+    if(u.team!==tm||!u.fy||u.dead)continue;
+    if(!u.opid&&u.type!=='mcv'){ampDrop(u);continue}
+    if(u.fyj&&!(byId.get(u.fyj)&&byId.get(u.fyj).fj))u.fyj=0;
+    if(!u.fyj&&G.t-u.fy.t>480){ampDrop(u);continue}
+    const z=ampZe(u);u.fy.zf=z;
+    if(z===u.fy.z&&!u.fyj){ampReissue([u.id]);continue}
+    if(!u.fyj)pass.push(u);
+  }
+  if(!pass.length)return;
+  for(const tr of trs){
+    if(!ampAvail(tr))continue;
+    const cand=pass.filter(u=>!u._as&&ampFits(tr,u)&&u.fy.zf);
+    if(!cand.length)continue;
+    /* trajet le plus demandé (le camion PC passe en premier) */
+    const R=new Map();for(const u of cand){const k=u.fy.zf+'>'+u.fy.z;R.set(k,(R.get(k)||0)+(u.type==='mcv'?50:1))}
+    let rk=null,rn=0;for(const [k,n] of R)if(n>rn){rn=n;rk=k}
+    const grp=cand.filter(u=>u.fy.zf+'>'+u.fy.z===rk),zf=grp[0].fy.zf,z=grp[0].fy.z;
+    let cx=0,cy=0,fx=0,fy=0;for(const u of grp){cx+=u.x;cy+=u.y;fx+=u.fy.x;fy+=u.fy.y}cx/=grp.length;cy/=grp.length;fx/=grp.length;fy/=grp.length;
+    const isC=tr.type==='chinook',sea=isC?0:ampSeaAt(tr.x,tr.y);
+    let pk,dr;
+    if(isC){
+      const f=nearFree(cx/TS|0,cy/TS|0)||[cx/TS|0,cy/TS|0];pk={i:null,lx:(f[0]+.5)*TS,ly:(f[1]+.5)*TS,wx:0,wy:0};
+      dr=ampShore(z,0,fx,fy,tm,A);if(!dr)continue;
+      const g=nearFree((dr.lx/TS|0)+((dr.lx-dr.wx)>0?2:(dr.lx-dr.wx)<0?-2:0),(dr.ly/TS|0)+((dr.ly-dr.wy)>0?2:(dr.ly-dr.wy)<0?-2:0));
+      if(g&&ampZ((g[0]+.5)*TS,(g[1]+.5)*TS)===z){dr.lx=(g[0]+.5)*TS;dr.ly=(g[1]+.5)*TS}
+    }else{
+      pk=ampShore(zf,sea,cx,cy,null,A);if(!pk)continue;
+      dr=ampShore(z,sea,fx,fy,tm,A);if(!dr)continue;
+    }
+    grp.sort((a,b)=>dist(a.x,a.y,pk.lx,pk.ly)-dist(b.x,b.y,pk.lx,pk.ly));
+    const sel=[];let ni=0,nv=0;
+    for(const u of grp){
+      if(tr.type==='barge'){if(sel.length)break;sel.push(u);continue}
+      if(isInf(u.type)){if(ni>=10)continue;ni++;sel.push(u)}else{if(nv>=1)continue;nv++;sel.push(u)}
+      if(ni>=10&&nv>=1)break;
+    }
+    if(!sel.length)continue;
+    tr.fj={ph:'go',t0:G.t,t:G.t,zf,z,ids0:sel.map(u=>u.id),ids:[],pi:pk.i,px:pk.lx,py:pk.ly,wx:pk.wx,wy:pk.wy,di:dr.i,dx:dr.wx,dy:dr.wy,lx:dr.lx,ly:dr.ly,fx,fy};
+    for(const u of sel){u._as=1;u.fyj=tr.id;
+      if(dist(u.x,u.y,pk.lx,pk.ly)>160){u.order={t:'move'};setPath(u,pk.lx+rnd(-40,40),pk.ly+rnd(-40,40))}}
+    if(isC)tr.order={t:'fly',x:pk.lx,y:pk.ly};else{moveTo(tr,pk.wx,pk.wy);if(!tr.order){ampFail(tr,tr.fj,A,pk.i)}}
+  }
+  for(const u of pass)u._as=0;
+}
+/* ---------------------------------------------------------------- planification : port, flotte, base avancée ---------------------------------------------------------------- */
+function ampEnq(tm,b,ty){
+  if(!b||b.prog<1||b.q.length>=2||!UT[ty]||G.cr[tm]<UT[ty].cost||(UT[ty].lv||1)>(G.lv[tm]||1))return false;
+  G.cr[tm]-=UT[ty].cost;b.q.push({type:ty,p:0});return true;
+}
+function ampSeasOf(z){const M=ampMap(),S=new Set();for(const p of M.sh)if(p[2]===z)S.add(p[3]);return S}
+function ampPortSpot(tm,hqs,zh,zt,tg){
+  const M=ampMap(),seas=ampSeasOf(zt);let best=null,bs=1e12;
+  const ctr=[...hqs.filter(h=>ampZe(h)===zh),...G.blds.filter(b=>b.team===tm&&!b.dead&&!b.roof&&b.type!=='hq'&&!['wall','gate','pipe','rail'].includes(b.type)&&ampZe(b)===zh).sort((a,b)=>dist(a.x,a.y,tg.x,tg.y)-dist(b.x,b.y,tg.x,tg.y)).slice(0,5)];
+  const seen=new Set();
+  for(const h of ctr)for(let j=-21;j<=19;j++)for(let i=-22;i<=19;i++){
+    const tx=h.tx+i,ty=h.ty+j;if(tx<2||ty<2||tx+6>=MW-1||ty+4>=MH-1)continue;
+    const sk=ty*MW+tx;if(seen.has(sk))continue;seen.add(sk);
+    const k=(ty+1)*MW+tx+2;if(G.wat[k]!==1||!seas.has(M.wc[k]))continue;
+    if(!canPlace('port',tx,ty,tm))continue;
+    let touch=0;for(let jj=-1;jj<=3;jj++)for(let ii=-1;ii<=5;ii++){const X=tx+ii,Y=ty+jj;if(M.zc[Y*MW+X]===zh)touch++}
+    if(touch<3)continue;
+    const s=dist((tx+2.5)*TS,(ty+1.5)*TS,tg.x,tg.y)+Math.random()*240;
+    if(s<bs){bs=s;best=[tx,ty]}
+  }
+  return best;
+}
+/* poste de commandement au bord de la mer (base trop loin de l'eau pour un port) */
+function ampCoastSpot(tm,zh,zt,from){
+  const M=ampMap(),seas=ampSeasOf(zt);let best=null,bs=1e12;const step=Math.max(1,Math.floor(M.sh.length/2500));
+  for(let i=0;i<M.sh.length;i+=step){const p=M.sh[i];if(p[2]!==zh||!seas.has(p[3]))continue;
+    const lx=p[0]%MW,ly=p[0]/MW|0,dx=lx-p[1]%MW,dy=ly-(p[1]/MW|0);
+    for(const k of [3,5,7]){const cx=lx+dx*k,cy=ly+dy*k;
+      if(cx<3||cy<3||cx>=MW-3||cy>=MH-3||M.zc[cy*MW+cx]!==zh)continue;
+      if(!canPlace('hq',cx-1,cy-1,tm))continue;
+      const s=dist(from.x,from.y,(cx+.5)*TS,(cy+.5)*TS)/TS+Math.random()*3;
+      if(s<bs){bs=s;best={tx:cx-1,ty:cy-1}}
+    }
+  }
+  return best;
+}
+function ampFwdSpot(tm,zt,from){
+  const M=ampMap(),fb=G.blds.filter(b=>!b.dead&&!b.city&&!b.roof&&b.team!==tm&&b.team!==NEU);
+  let best=null,bs=1e12;const step=Math.max(1,Math.floor(M.sh.length/2500));
+  for(let i=0;i<M.sh.length;i+=step){const p=M.sh[i];if(p[2]!==zt)continue;
+    const lx=p[0]%MW,ly=p[0]/MW|0,dx=lx-p[1]%MW,dy=ly-(p[1]/MW|0);
+    for(const k of [4,7,10]){const cx=lx+dx*k,cy=ly+dy*k,tx=cx-1,ty=cy-1;
+      if(cx<3||cy<3||cx>=MW-3||cy>=MH-3||M.zc[cy*MW+cx]!==zt)continue;
+      if(!canPlace('hq',tx,ty,tm))continue;
+      let md=1e9;for(const b of fb){const d=dist(b.x,b.y,(cx+.5)*TS,(cy+.5)*TS)/TS;if(d<md)md=d}
+      if(md<18)continue;
+      const s=dist(from.x,from.y,(cx+.5)*TS,(cy+.5)*TS)/TS+Math.max(0,24-md)*4+Math.random()*4;
+      if(s<bs){bs=s;best={tx,ty}}
+    }
+  }
+  return best;
+}
+/* camion PC produit pour la base avancée : il attend un transport */
+{const sf=spawnFrom;spawnFrom=function(b,type,it){
+  const n=G.units.length,r=sf.apply(this,arguments);
+  try{if(type==='mcv'&&it&&it.amp&&G.units.length>n){const u=G.units[G.units.length-1];
+    if(u&&u.type==='mcv'){u.order=null;u.path=null;u.fy={x:(it.amp.tx+1.5)*TS,y:(it.amp.ty+1.5)*TS,z:it.amp.z,dep:{tx:it.amp.tx,ty:it.amp.ty},t:G.t};u.post=2}}}catch(e){}
+  return r;
+}}
+function ampPlan(tm,A,hqs){
+  const M=ampMap(),hq0=hqs[0],zh=ampZe(hq0),L=G.lv[tm]||1;if(!zh)return;
+  /* ennemi le plus proche : sur une autre île ? */
+  let eh=null,ed=1e12;
+  for(const b of G.blds)if(b.type==='hq'&&!b.dead&&foe(b.team,tm)&&!(G.elim&&G.elim[b.team])){const d=dist(b.x,b.y,hq0.x,hq0.y);if(d<ed){ed=d;eh=b}}
+  if(!eh){A.amp=0;return}
+  const zt=ampZe(eh);
+  A.amp=zt&&zt!==zh?1:0;A.ampZt=zt;
+  if(!A.amp)return;
+  const mine=G.blds.filter(b=>b.team===tm&&!b.dead&&!b.roof);
+  const ports=mine.filter(b=>b.type==='port'),port=ports.find(b=>b.prog>=1);
+  const myU=G.units.filter(u=>u.team===tm&&!u.dead);
+  const cntU=ty=>myU.filter(u=>u.type===ty).length+mine.reduce((s,b)=>s+b.q.filter(q=>q.type===ty).length,0);
+  const inZ=(e,z)=>ampZe(e)===z;
+  const fwd=mine.find(b=>b.type==='hq'&&inZ(b,zt));
+  /* priorités, dans l'ordre : port, barge, camion PC de la base avancée, transports ; l'IA met de côté ce qu'il faut pour la suivante */
+  const moving=myU.some(u=>u.type==='mcv'&&u.fy&&u.fy.z===zt)||myU.some(u=>AMP_TR.includes(u.type)&&u.cargo.some(c=>c.type==='mcv'))||hqs.some(h=>h.q.some(q=>q.type==='mcv'));
+  let res=0;
+  const need=(cost,act)=>{if(res)return;if(G.cr[tm]>=cost){if(!act())res=0}else res=cost};
+  if(L>=3&&!ports.length){
+    if(!A.ampPs&&G.t>=(A.ampPsT||0)){A.ampPs=ampPortSpot(tm,hqs,zh,zt,eh);A.ampPsT=G.t+45;A.ampNP=A.ampPs?0:1}
+    if(A.ampPs)need(BT.port.cost,()=>{const [tx,ty]=A.ampPs;A.ampPs=null;A.ampPsT=0;if(!canPlace('port',tx,ty,tm))return false;return placeBld('port',tm,tx,ty)});
+  }
+  if(L>=3&&!ports.length&&A.ampNP&&G.t>=(A.ampCt||0)&&!hqs.some(h=>h.q.some(q=>q.type==='mcv'))&&!myU.some(u=>u.type==='mcv'&&u.order&&u.order.t==='deploy'))
+    need(UT.mcv.cost,()=>{const s=ampCoastSpot(tm,zh,zt,hq0);if(!s){A.ampCt=G.t+120;return false}
+      G.cr[tm]-=UT.mcv.cost;hq0.q.push({type:'mcv',p:0,dep:{tx:s.tx,ty:s.ty}});A.ampCt=G.t+300;A.ampNP=0;A.ampPsT=0;return true});
+  if(port&&!fwd&&cntU('barge')<1)need(UT.barge.cost,()=>ampEnq(tm,port,'barge'));
+  if(port||myU.some(u=>u.type==='chinook')){
+    if(!fwd&&!moving&&G.t>=(A.ampFbT||0)&&hq0.q.length<2)need(UT.mcv.cost,()=>{
+      const s=ampFwdSpot(tm,zt,hq0);if(!s){A.ampFbT=G.t+60;return false}
+      G.cr[tm]-=UT.mcv.cost;hq0.q.push({type:'mcv',p:0,amp:{tx:s.tx,ty:s.ty,z:zt}});A.ampFbT=G.t+300;return true});
+  }
+  if(port){
+    const want=fwd?2:3+(L>=5?1:0);
+    if(cntU('ntrans')<want)need(UT.ntrans.cost,()=>ampEnq(tm,port,'ntrans'));
+    if(!res){
+      if(L>=4&&cntU('frigate')<2&&G.cr[tm]>UT.frigate.cost+900)ampEnq(tm,port,'frigate');
+      else if(L>=5&&cntU('destroyer')<1&&G.cr[tm]>UT.destroyer.cost+1500)ampEnq(tm,port,'destroyer');
+    }
+  }
+  A.ampRes=res;
+  /* Chinook de navette */
+  const ap=mine.find(b=>b.type==='airport'&&b.prog>=1);
+  if(ap&&L>=5&&cntU('chinook')<(port?2:3)&&G.cr[tm]>UT.chinook.cost+600)ampEnq(tm,ap,'chinook');
+  /* plus d'infanterie : 10 fantassins par traversée */
+  const bars=mine.filter(b=>b.type==='barracks'&&b.prog>=1&&inZ(b,zh));
+  const ninf=myU.filter(u=>u.type==='rifle'||u.type==='jav').length;
+  if(bars.length&&(port||cntU('chinook'))&&ninf<Math.min(40,12+4*L)&&G.cr[tm]>400){const b=bars.reduce((a,c)=>c.q.length<a.q.length?c:a);ampEnq(tm,b,L>=3&&Math.random()<.3?'jav':'rifle')}
+  /* base avancée */
+  if(fwd){
+    A.ampFb=null;
+    if(fwd.prog>=1&&fwd.pk==null){
+      const dz=myU.filter(u=>u.type==='doz'&&inZ(u,zt)).length+fwd.q.filter(q=>q.type==='doz').length;
+      if(dz<2)ampEnq(tm,fwd,'doz');
+      const has=ty=>mine.some(b=>b.type===ty&&inZ(b,zt));
+      if(G.t>=(A.ampFbB||0)){A.ampFbB=G.t+6;
+        if(!has('barracks')&&G.cr[tm]>=BT.barracks.cost+100)aiPlace(tm,'barracks',fwd);
+        else if(!has('factory')&&G.cr[tm]>=BT.factory.cost+150)aiPlace(tm,'factory',fwd);
+        else if(mine.filter(b=>b.type==='turret'&&inZ(b,zt)).length<2&&G.cr[tm]>=BT.turret.cost+600)aiPlace(tm,'turret',fwd);
+        else if(L>=2&&!has('power')&&G.cr[tm]>=BT.power.cost+600)aiPlace(tm,'power',fwd);
+      }
+      /* production sur place : chars et fantassins pour les offensives */
+      const fb=mine.filter(b=>(b.type==='barracks'||b.type==='factory')&&b.prog>=1&&inZ(b,zt));
+      const nz=myU.filter(u=>AI_COMBAT.includes(u.type)&&inZ(u,zt)).length;
+      if(nz<30)for(const b of fb)if(!b.q.length)ampEnq(tm,b,b.type==='barracks'?(Math.random()<.3&&L>=3?'jav':'rifle'):(L>=4&&Math.random()<.4?'htank':'tank'));
+    }
+  }
+  /* destroyer : tirs sur la côte pendant l'offensive ; frégates : retour au port quand rien à escorter */
+  const C=G.cmds[tm],op=C&&C.op;
+  for(const u of myU){
+    if(u.type==='destroyer'){
+      if(op&&op.amp&&op.ph==='strike'&&alive(op.tg)){if(!(u.order&&u.order.t==='atk'&&alive(u.order.tg))){u.order={t:'atk',tg:op.tg};u.path=null}}
+      else if(port&&!u.order&&dist(u.x,u.y,port.x,port.y)>700)moveTo(u,port.x+rnd(-200,200),port.y+rnd(-200,200));
+    }else if(u.type==='frigate'){
+      if(u.order&&u.order.t==='esc'&&!(alive(u.order.tg)&&u.order.tg.fj)){u.order=null}
+      if(port&&!u.order&&dist(u.x,u.y,port.x,port.y)>700)moveTo(u,port.x+rnd(-200,200),port.y+rnd(-200,200));
+    }
+  }
+}
+/* ---------------------------------------------------------------- ordres impossibles (autre île) ---------------------------------------------------------------- */
+const AMP_SW=['move','amove','garr','heal','esc','hij','hack','asl','breach','atk','deploy','board'];
+function ampSweep(tm){
+  for(const u of G.units){
+    if(u.team!==tm||u.dead||u.k!=='u'||isAir(u.type)||isNav(u.type)||u.type==='harv'||u.type==='doz'||u.fy)continue;
+    const o=u.order;if(!o||!AMP_SW.includes(o.t)||o.auto)continue;
+    if(o.t==='board'&&o.tg&&(isNav(o.tg.type)||o.tg.type==='chinook'))continue;
+    let x,y;
+    if(o.t==='deploy'){x=(o.tx+1.5)*TS;y=(o.ty+1.5)*TS}
+    else if(o.tg){if(!alive(o.tg))continue;if(o.t==='atk'&&UT[u.type].rng&&distTo(u,o.tg)<UT[u.type].rng*1.4)continue;x=o.tg.x;y=o.tg.y}
+    else if(o.x!=null){x=o.x;y=o.y}else if(u.gx!=null&&!u.path){x=u.gx;y=u.gy}else continue;
+    const zu=ampZe(u),zd=o.tg&&o.tg.k==='b'?ampZe(o.tg):ampZ(x,y,3);
+    if(!zu||!zd||zu===zd)continue;
+    if(o.t==='deploy'&&u.type==='mcv'){u.order=null;u.path=null;u.fy={x,y,z:zd,dep:{tx:o.tx,ty:o.ty},t:G.t};u.post=2;continue}
+    if(u.opid&&ampCanFerry(tm)){u.order=null;u.path=null;ampWant(u,x,y,zd);continue}
+    u.order=null;u.path=null;
+  }
+}
+/* offensive vers une autre île : rassemblement sur une plage de l'île ennemie (ou près de la base avancée) */
+function ampOpInit(tm,op){
+  op.ampD=1;
+  const hq0=aiHQs(tm)[0];if(!hq0||!alive(op.tg))return;
+  const zh=ampZe(hq0),zt=ampZe(op.tg);if(!zh||!zt||zh===zt)return;
+  op.amp=1;op.zt=zt;
+  const fwd=G.blds.find(b=>b.team===tm&&b.type==='hq'&&!b.dead&&b.prog>=1&&ampZe(b)===zt);
+  let st=null;
+  if(fwd){const x=fwd.x+(op.tg.x-fwd.x)*.4,y=fwd.y+(op.tg.y-fwd.y)*.4,f=nearFree(x/TS|0,y/TS|0);if(f&&ampZ((f[0]+.5)*TS,(f[1]+.5)*TS)===zt)st={x:(f[0]+.5)*TS,y:(f[1]+.5)*TS}}
+  if(!st){const A=G.ais[tm],b=ampShore(zt,0,op.tg.x*.6+hq0.x*.4,op.tg.y*.6+hq0.y*.4,tm,A);
+    if(b){const dx=b.lx-b.wx,dy=b.ly-b.wy,f=nearFree((b.lx+dx*3)/TS|0,(b.ly+dy*3)/TS|0);st=f&&ampZ((f[0]+.5)*TS,(f[1]+.5)*TS)===zt?{x:(f[0]+.5)*TS,y:(f[1]+.5)*TS}:{x:b.lx,y:b.ly}}}
+  if(st)op.stage=st;
+  op.go=G.t+(fwd?90:170);
+}
+{const o=aiCmd;aiCmd=function(tm){
+  const C=G.cmds&&G.cmds[tm],before=C&&C.op;
+  try{
+    if(G.wat&&before&&before.amp&&before.ph==='gather'){
+      const mem=G.units.filter(u=>u.team===tm&&u.opid===before.id&&!u.dead&&!isAir(u.type));
+      const there=mem.filter(u=>ampZe(u)===before.zt).length;
+      if(mem.length>=6&&there>=mem.length*.7&&G.t>before.t0+20)before.go=Math.min(before.go,G.t);
+    }
+  }catch(e){ffErr('v244 op',e)}
+  const r=o.apply(this,arguments);
+  try{if(G.wat&&C&&C.op&&C.op!==before&&!C.op.ampD)ampOpInit(tm,C.op)}catch(e){ffErr('v244 op',e)}
+  return r;
+}}
+/* ville : seulement les bâtiments de la même île */
+{const o=aiCity;aiCity=function(tm,hqs,mil){
+  if(!G.wat)return o.apply(this,arguments);
+  const z=ampZe(hqs[0]);
+  return o.call(this,tm,hqs,mil.filter(u=>ampZe(u)===z));
+}}
+{const o=aiTick;aiTick=function(tm){
+  const hide=[];
+  if(G&&G.wat)for(const c of G.units)if(c.team===tm&&c.type==='chinook'&&c.fj&&!c.order){c.order={t:'ampw'};hide.push(c)}
+  const A=G&&G.wat&&!(G.elim&&G.elim[tm])?G.ais[tm]:null;
+  try{if(A){const hqs=aiHQs(tm);if(hqs.length&&G.t>=(A.ampN||0)){A.ampN=G.t+2;ampPlan(tm,A,hqs)}}}catch(e){ffErr('v244 IA amphibie',e)}
+  /* crédits mis de côté pour le port, la barge, le camion PC ou un transport : le reste de l'IA ne les dépense pas */
+  const keep=A&&A.amp?Math.max(0,Math.min(G.cr[tm],A.ampRes||0)):0;
+  let r;
+  G.cr[tm]-=keep;
+  try{r=o.apply(this,arguments)}finally{G.cr[tm]+=keep;for(const c of hide)if(c.order&&c.order.t==='ampw')c.order=null}
+  try{
+    if(A){
+      ampFerry(tm,A);
+      if(G.t>=(A.ampS||0)){A.ampS=G.t+2;ampSweep(tm)}
+    }
+  }catch(e){ffErr('v244 IA amphibie',e)}
+  return r;
+}}
+/* bulldozers de l'IA : seulement les chantiers de leur île */
+{const o=bzAssign;bzAssign=function(b,announce){
+  if(!G||!G.wat||!b||bzHuman(b.team)||(DG.on&&DG.role==='guest'))return o.apply(this,arguments);
+  const zb=ampZe(b);if(!zb)return o.apply(this,arguments);
+  let best=null,bd=1e12;
+  for(const u of G.units)if(u.team===b.team&&dozFree(u)&&(!u.bzs||announce)&&ampZe(u)===zb){const d=dist(u.x,u.y,b.x,b.y);if(d<bd){bd=d;best=u}}
+  if(best){best.bt=b;best.bzs=0;best.path=null;best.rp=0;if(best.order&&best.order.t==='build')best.order=null}
+  return best;
+}}
+/* moissonneuses (joueurs et IA) : livrent au poste de commandement de leur île */
+{const o=updHarv;updHarv=function(u,dt){
+  if(G&&G.wat&&u.st==='ret'&&!(alive(u.hqc)&&G.t<u.hqT&&ampZe(u.hqc)===ampZe(u))){
+    const z=ampZe(u);let hq=null,bd=1e12;
+    for(const b of G.blds)if(b.team===u.team&&b.type==='hq'&&b.prog>=1&&b.pk==null&&ampZe(b)===z){const d=dist(b.x,b.y,u.x,u.y);if(d<bd){bd=d;hq=b}}
+    if(hq){if(u.hqc!==hq)u.path=null;u.hqc=hq;u.hqT=G.t+2}
+  }
+  return o.apply(this,arguments);
+}}
+window.__v244={ampMap:()=>ampMap(),ampZ:(x,y,r)=>ampZ(x,y,r),st:tm=>{const A=G&&G.ais&&G.ais[tm];if(!A)return null;
+  const tr=G.units.filter(u=>u.team===tm&&AMP_TR.includes(u.type));
+  return {amp:A.amp,zt:A.ampZt,pass:G.units.filter(u=>u.team===tm&&u.fy).length,jobs:tr.filter(u=>u.fj).map(u=>u.type[0]+':'+u.fj.ph+':'+u.cargo.length),
+    fwd:G.blds.some(b=>b.team===tm&&b.type==='hq'&&A.ampZt&&ampZe(b)===A.ampZt),op:G.cmds[tm]&&G.cmds[tm].op?G.cmds[tm].op.ph+(G.cmds[tm].op.amp?'*':''):''}}};
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
