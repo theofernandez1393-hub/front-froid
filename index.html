@@ -24695,8 +24695,10 @@ const VIC_RU={buf:null,load:null};
   let ru=false;try{ru=!!(G&&G.fac&&G.fac[0]==='ru')}catch(e){}
   if(!ru)return o.apply(this,arguments);
   if(VIC_RU.load)return VIC_RU.load;
-  VIC_RU.load=new Promise(r=>{try{const s=atob(VIC_RU_MP3),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
-    c.decodeAudioData(a.buffer,x=>{VIC_RU.buf=x;r(x)},()=>{VIC_RU.load=null;r(null)})}catch(e){VIC_RU.load=null;r(null)}});
+  /* page serveur : mp3 dans la page ; artefacts claude.ai : fichier ru_hymn.mp3 de l'artefact */
+  const raw=typeof VIC_RU_MP3==='string'?Promise.resolve().then(()=>{const s=atob(VIC_RU_MP3),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a.buffer})
+    :fetch('ru_hymn.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
+  VIC_RU.load=raw.then(ab=>new Promise(r=>c.decodeAudioData(ab,x=>{VIC_RU.buf=x;r(x)},()=>{VIC_RU.load=null;r(null)}))).catch(()=>{VIC_RU.load=null;return null});
   return VIC_RU.load;
 }}
 /* 3) Bâtiments russes : mêmes noms que l'OTAN (liste RU_N réduite aux unités + Kashtan et S-300PMU2) */
