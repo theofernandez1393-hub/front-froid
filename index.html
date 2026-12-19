@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v227';
+const GAME_VER='v228';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -22836,6 +22836,53 @@ try{if(UT.gepard)UT.gepard.n='Skyranger 30'}catch(e){}
   const sv=VEH3.gepard,K=R2KT.ngepard;R2D=(NOLOD||(HIQ()&&G.cam.z>=1))?2:(G.cam.z>=.7?1:0);
   VEH3.gepard=(uu,tc)=>{const p0=R2PN;R2PN=1;try{if(!NOLOD&&R2CACHE){r2drawCached('ngepard',r3Skyr,uu,tc,K);return}R2CT='ngepard';ctx.save();ctx.scale(K,K);try{r3Skyr(uu,tc)}finally{ctx.restore()}}finally{R2PN=p0}};
   const r0=R2ON;R2ON=!LOD();try{return o.apply(this,arguments)}finally{R2ON=r0;VEH3.gepard=sv}}}
+/* ---------- v228 : déploiement de l'Astrolog en PC russe (vérins, abri qui s'élargit, mâts, puis le bâtiment qui s'élève) ---------- */
+function r3AstroDep(u,tc,st){const a=u.a,pal=r2pal(),C=pal[0],W=13,leg=st.leg,ec=st.eC,k0=-13.6,k1=12.4,kz=4.2,kh=7.2,zt=kz+kh+1.3;
+  /* vérins stabilisateurs et patins (sous le camion, côté caché d'abord) */
+  if(leg>0)for(const s of [-1,1])for(const f of [-22,21]){const o=s*(W/2+.6+2.6*leg);r2ln(a,f,s*(W/2-.6),3.6,f,o,-.2*leg,'#2a2e28',1.1);r2box(a,f,o,2.6,2,-.3*leg,.5,'#3a3f36')}
+  /* abri qui s'élargit : panneaux latéraux qui coulissent (côté caché avant le camion) */
+  const wing=s=>{if(ec<=0)return;const ex=4.4*Math.min(1,ec*1.6),r=s*(W/2+ex/2-.1);
+    r2box(a,(k0+k1)/2-1,r,k1-k0-4,ex+.2,kz+.4,kh-.8,sh(C,.97),{camo:'astrow',cl:24,cw:8,edge:'rgba(0,0,0,.32)'});
+    if(r2vis(a,s)&&R2D>0&&ex>1.5){const rr=s*(W/2+ex+.03);for(const fc of [k0+5,k0+11,k0+17])r2faceS(a,fc-1.2,fc+1.2,rr,kz+3.6,kz+5.4,WIN()?'#c8d2d8':'#e8d9a6');
+      r2ln(a,k0+1.4,rr,kz+.6,k1-3.4,rr,kz+.6,'rgba(0,0,0,.35)',.3)}};
+  const near=r2vis(a,1)?1:-1;wing(-near);
+  r3Astro2(u,tc);
+  wing(near);
+  /* mâts télescopiques et antennes qui se déplient */
+  if(ec>0){const m=Math.max(0,Math.min(1,(ec-.15)/.85)),W2=WIN();
+    for(const [f,r,H0,dish] of [[-8,-3.2,30,1],[5,3,24,0]]){const H=3+H0*m;let z=zt,w=1.3;const n=4;
+      for(let i=0;i<n;i++){const z2=zt+H*(i+1)/n;r2ln(a,f,r,z,f,r,z2,i%2?'#4a4f45':'#3a3f36',w);if(R2D>1&&i)r2ln(a,f,r,z,f,r,z+.4,'#1d2023',w+.3);z=z2;w*=.8}
+      if(m>.05){const zT=zt+H;if(dish){r2disc(a,f+.6,r,zT,2.6*m,W2?'#e3e7e9':'#c9cdc4',12);r2disc(a,f+.7,r,zT,1.1*m,'#7b8187',8);r2ln(a,f+.7,r,zT,f+2.4*m,r,zT,'#2a2d28',.3)}
+        else{for(const dz of [0,2.4])r2ln(a,f,r-3*m,zT-dz,f,r+3*m,zT-dz,'#2a2d28',.45);r2ln(a,f-2*m,r,zT-1.2,f+2*m,r,zT-1.2,'#2a2d28',.45)}
+        if(R2D>0)for(const s of [-1,1]){const p0=R2P(a,f,r,zt+H*.75),p1=R2P(a,f+s*10*m,r+s*6*m,0);ctx.strokeStyle='rgba(30,32,28,.45)';ctx.lineWidth=.2;ctx.beginPath();ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke()}}}
+    /* radar repliable sur l'avant de l'abri */
+    const p=R2P(a,10,-3.6,zt+2.2+3*m);ctx.save();ctx.translate(p[0],p[1]);ctx.rotate((G?G.t:0)*1.4*m);ctx.fillStyle='#2a3238';ctx.fillRect(-4*m,-.8,8*m,1.6);ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(-4*m,-.8,8*m,.4);ctx.restore()}}
+function ruHqAnim(b){
+  const p=b.pk!=null?1-b.pk:b.prog,tc=TC(b.team);
+  const sm=(a0,a1)=>{const t=clamp((p-a0)/(a1-a0),0,1);return t*t*(3-2*t)};
+  const eR=sm(0,.1),leg=sm(.06,.18),eC=sm(.18,.52),rise=sm(.5,.94),fade=sm(.72,.96);
+  const a=wrapA(b.ta0||0)*(1-eR),k=USC({type:'mcv'})*(R2KT.mcv||1);
+  const fu={x:b.x,y:b.y,a,id:b.id,mv:0,team:b.team,k:'u',type:'mcv',hp:1,mhp:1,er:0};
+  const x=b.tx*TS,y=b.ty*TS,w=b.w*TS,h=b.h*TS;
+  /* 1. le camion se met en place et se déploie */
+  if(fade<1){const d0=R2D,o0=R2ON;R2D=(G.cam.z>=.7)?2:1;R2ON=true;
+    ctx.save();ctx.translate(b.x,b.y);ctx.scale(k,k);ctx.globalAlpha=1-fade;
+    try{r3AstroDep(fu,tc,{leg,eC})}catch(e){console.warn('ru hq anim',e)}finally{ctx.restore();ctx.globalAlpha=1;R2D=d0;R2ON=o0}}
+  /* 2. le bâtiment du PC s'élève du sol : silhouette en filigrane, puis révélé de bas en haut, ligne de soudure dorée */
+  if(rise>0){const S=bldSprite(b),sx=x-S.Lm,sy=y-S.Tm,sw=S.c.width/CS,shh=S.c.height/CS;
+    if(S.ty==null){S.ty=18;S.by=shh;try{const cw=S.c.width,chh=S.c.height,d=S.c.getContext('2d').getImageData(0,0,cw,chh).data,row=j=>{for(let i=3;i<cw*4;i+=16)if(d[j*cw*4+i]>60)return 1;return 0};
+      let j=0;while(j<chh&&!row(j))j++;S.ty=j/CS;j=chh-1;while(j>0&&!row(j))j--;S.by=(j+1)/CS}catch(e){}}
+    const top=sy+S.ty,bot=sy+S.by,yc=bot-(bot-top)*rise;
+    if(rise<1){ctx.globalAlpha=.18*Math.min(1,rise*3);ctx.drawImage(S.c,sx,sy,sw,shh);ctx.globalAlpha=1}
+    ctx.save();ctx.beginPath();ctx.rect(sx-4,yc,sw+8,sy+shh-yc+4);ctx.clip();ctx.drawImage(S.c,sx,sy,sw,shh);ctx.restore();
+    if(rise<1){ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(0,yc-3,0,yc+3);g.addColorStop(0,'rgba(255,200,90,0)');g.addColorStop(.5,'rgba(255,214,120,.85)');g.addColorStop(1,'rgba(255,200,90,0)');ctx.fillStyle=g;ctx.fillRect(x-4,yc-3,w+8,6);ctx.globalCompositeOperation='source-over';
+      if(!LOD()&&Math.random()<.5&&typeof pAdd==='function')pAdd({s:'sg',x:x+rnd(0,w),y:yc+rnd(0,(bot-yc)*.2),z:rnd(0,4),vz:rnd(2,8),vx:rnd(-6,6),vy:rnd(-4,4),r:1.6,gr:4,a:.35,life:.8,dr:.5,w:.4})}}
+  /* poussière et barre d'avancement comme le déploiement d'origine */
+  if(!LOD()&&p>.1&&p<.9&&Math.random()<.15&&typeof pAdd==='function'){const W=WIN(),an=rnd(0,6.283);pAdd({s:W?'sw':'du',x:b.x+Math.cos(an)*rnd(20,44),y:b.y+Math.sin(an)*rnd(16,36),z:1,vz:rnd(2,6),vx:Math.cos(an)*rnd(4,12),vy:Math.sin(an)*rnd(4,12),r:3,gr:8,a:W?.4:.3,life:1.2,dr:.6,w:.4})}
+  const v=b.pk!=null?b.pk:b.prog;
+  ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+4,y+h-10,w-8,6);ctx.fillStyle=b.pk!=null?'#8be0ff':'#e6b53c';ctx.fillRect(x+5,y+h-9,(w-10)*v,4);
+}
+{const o=drawBld;drawBld=function(b){try{if(b&&b.type==='hq'&&typeof hqBusy==='function'&&hqBusy(b)&&ffRuFac(b.team)==='ru')return ruHqAnim(b)}catch(e){}return o.apply(this,arguments)}}
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
