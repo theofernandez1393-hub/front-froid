@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v233';
+const GAME_VER='v234';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -23600,6 +23600,169 @@ function ruHacker(u,tc,fine){const ph=G.t*11+(u.id||0)*1.7,on=!!u.hk;
   if(u.type==='fpvop'){ruFpvOp(u,tc,fine);return true}
   if(u.type==='hacker'){ruHacker(u,tc,fine);return true}}}catch(e){console.warn('fantassin russe',e);ctx.globalAlpha=1}
   return o.apply(this,arguments)}}
+/* ---------- v234 : bâtiments russes détaillés, lot 1 (PC, baraquements, usines) ---------- */
+/* point sur la face sud (y+d) ou est (x+w) d'une boîte, u le long de la face, v en hauteur */
+const RBF=(f,x,y,w,d,z0,h,u,v)=>f==='s'?P3(x+w*u,y+d,z0+h*v):P3(x+w,y+d*u,z0+h*v);
+const RBQ=(f,x,y,w,d,z0,h,u0,v0,u1,v1,c)=>poly([RBF(f,x,y,w,d,z0,h,u0,v0),RBF(f,x,y,w,d,z0,h,u1,v0),RBF(f,x,y,w,d,z0,h,u1,v1),RBF(f,x,y,w,d,z0,h,u0,v1)],c);
+const rbSnow=c=>WIN()?mixC(c,SNOW,.78):c;
+/* fenêtres : cadre clair, vitre sombre ou éclairée, cintrées si arch */
+function rbWin(f,x,y,w,d,z0,h,rows,cols,o){o=o||{};const u0=o.u0!=null?o.u0:.05,u1=o.u1!=null?o.u1:.95,v0=o.v0!=null?o.v0:.1,v1=o.v1!=null?o.v1:.92,gw=o.gw||.56,gh=o.gh||.62;
+  let s=((o.seed||1)*977+cols*31)|0;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  const cu=(u1-u0)/cols,cv=(v1-v0)/rows,F=(u,v)=>RBF(f,x,y,w,d,z0,h,u,v);
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){if(o.skip&&o.skip(i,j))continue;const a=u0+j*cu+cu*(1-gw)/2,b=a+cu*gw,c=v0+i*cv+cv*(1-gh)/2,e=c+cv*gh,lit=r()<(o.lit!=null?o.lit:.22);
+    const P=[F(a,c),F(b,c),F(b,e),F(a,e)];if(o.arch){P.pop();P.pop();const n=6;for(let k=0;k<=n;k++){const t=k/n*Math.PI;P.push(F((a+b)/2+Math.cos(t)*(b-a)/2,e+Math.sin(t)*cv*.22))}}
+    poly(P,o.frame||'rgba(236,232,220,.85)');const q=.12;const I=P.map(p=>p);const cx=(F(a,c)[0]+F(b,e)[0])/2,cy=(F(a,c)[1]+F(b,e)[1])/2;
+    poly(I.map(p=>[cx+(p[0]-cx)*(1-q*2),cy+(p[1]-cy)*(1-q*2)]),lit?'rgba(255,214,140,.92)':(o.gc||'#3a4c5c'));
+    if(o.mull){ctx.strokeStyle='rgba(236,232,220,.7)';ctx.lineWidth=.4;const m0=F((a+b)/2,c),m1=F((a+b)/2,e);ctx.beginPath();ctx.moveTo(m0[0],m0[1]);ctx.lineTo(m1[0],m1[1]);ctx.stroke()}}}
+/* toit à deux pans (faîtage le long de x), pignon est visible */
+function rbGable(x,y,w,d,z,rh,c,wall,o){o=o||{};const ov=o.ov!=null?o.ov:1.4,x0=x-ov,x1=x+w+ov,y0=y-ov,y1=y+d+ov,ym=y+d/2,C=rbSnow(c);
+  poly([P3(x0,y0,z),P3(x1,y0,z),P3(x1,ym,z+rh),P3(x0,ym,z+rh)],sh(C,.9));
+  poly([P3(x+w,y,z),P3(x+w,y+d,z),P3(x+w,ym,z+rh)],sh(wall,.62));
+  poly([P3(x0,ym,z+rh),P3(x1,ym,z+rh),P3(x1,y1,z),P3(x0,y1,z)],sh(C,1.08));
+  ctx.strokeStyle='rgba(0,0,0,.16)';ctx.lineWidth=.5;ctx.beginPath();for(let k=x0+3;k<x1;k+=o.seam||3.5){const a=P3(k,ym,z+rh),b=P3(k,y1,z);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}ctx.stroke();
+  const a=P3(x0,ym,z+rh),b=P3(x1,ym,z+rh);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+/* toit en sheds (dents de scie) : vitrages tournés vers l'est */
+function rbSaw(x,y,w,d,z,n,th,c,wall){const tw=w/n,C=rbSnow(c);for(let i=0;i<n;i++){const a=x+i*tw,b=a+tw;
+  poly([P3(a,y,z),P3(b,y,z+th),P3(b,y+d,z+th),P3(a,y+d,z)],sh(C,1.05));
+  poly([P3(a,y+d,z),P3(b,y+d,z+th),P3(b,y+d,z)],sh(wall,.82));
+  poly([P3(b,y,z),P3(b,y+d,z),P3(b,y+d,z+th),P3(b,y,z+th)],'#5d7584');
+  ctx.strokeStyle='rgba(225,232,236,.6)';ctx.lineWidth=.4;ctx.beginPath();for(let k=1;k<8;k++){const p=P3(b,y+d*k/8,z),q=P3(b,y+d*k/8,z+th);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}const m0=P3(b,y,z+th*.5),m1=P3(b,y+d,z+th*.5);ctx.moveTo(m0[0],m0[1]);ctx.lineTo(m1[0],m1[1]);ctx.stroke()}}
+/* toit cintré (halle, hangar) le long de x, pignon est en demi-cercle */
+function rbVault(x,y,w,d,z,rh,c,o){o=o||{};const N=10,C=rbSnow(c),pt=t=>[y+d/2-Math.cos(t)*d/2,z+Math.sin(t)*rh];
+  for(let k=0;k<N;k++){const t0=k/N*Math.PI,t1=(k+1)/N*Math.PI,A=pt(t0),B=pt(t1),lit=.82+.32*Math.sin((t0+t1)/2)+.12*(k/N);poly([P3(x,A[0],A[1]),P3(x+w,A[0],A[1]),P3(x+w,B[0],B[1]),P3(x,B[0],B[1])],sh(C,lit))}
+  const E=[];for(let k=0;k<=N;k++)E.push(P3(x+w,...pt(k/N*Math.PI)));poly(E,o.end||sh(o.wall||'#d7dbdd',.7));
+  ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=.45;ctx.beginPath();for(let k=x+4;k<x+w;k+=4){for(let j=0;j<=N;j++){const p=P3(k,...pt(j/N*Math.PI));j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}}ctx.stroke()}
+/* épicéa (bleu devant les ministères, sombre ailleurs) */
+function rbSpruce(x,y,h,c){const C=WIN()?'#dfe6ea':(c||'#2f4a3a');ctx.fillStyle='rgba(12,18,32,.25)';ctx.beginPath();ctx.ellipse(x+h*.45,y+h*.28,3,1.8,.55,0,7);ctx.fill();
+  for(let l=0;l<3;l++){const z0=1+l*h*.24,r=3.2-l*.85,a=P3(x,y,z0),t=P3(x,y,z0+h*.5);poly([[a[0]-r,a[1]],[t[0],t[1]],[a[0]+r,a[1]]],sh(C,.85+l*.1))}
+  if(!WIN()){const t=P3(x,y,h*.9);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(t[0]-.5,t[1],1,2)}}
+/* voiture ou camion vus en volume */
+function rbCar(x,y,a,c,L,W){L=L||9;W=W||4.4;rbox(x,y,a,L,W,0,2,c||'#1b1c1e');rbox(x-Math.cos(a)*.6,y-Math.sin(a)*.6,a,L*.55,W*.86,2,1.6,sh(c||'#1b1c1e',1.2));const p=P3(x+Math.cos(a)*L*.28,y+Math.sin(a)*L*.28,3.4);ctx.fillStyle='rgba(130,170,200,.7)';ctx.fillRect(p[0]-.8,p[1]-.8,1.6,1.6)}
+function rbTruck(x,y,a,c){rbox(x+Math.cos(a)*5,y+Math.sin(a)*5,a,5,5,0,5,'#5f6b4b');rbox(x-Math.cos(a)*2,y-Math.sin(a)*2,a,11,5.2,0,5.4,c||'#6b7556',{t:sh(c||'#6b7556',1.12)})}
+/* grue portique jaune */
+function rbGantry(x,y,w,d,h,c){c=c||'#d9a72e';for(const xx of [x,x+w])for(const yy of [y,y+d]){const a=P3(xx,yy,0),b=P3(xx,yy,h);ctx.strokeStyle=sh(c,.75);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  box(x-1,y-1,w+2,2,h,1.8,c,{plain:1,nopar:1,noroof:1,nosnow:1});box(x-1,y+d-1,w+2,2,h,1.8,c,{plain:1,nopar:1,noroof:1,nosnow:1});box(x+w*.55,y,4,d,h+1.8,1.6,'#4a4f52',{plain:1,nopar:1,noroof:1});
+  const p=P3(x+w*.55+2,y+d*.5,h+1.8),q=P3(x+w*.55+2,y+d*.5,h*.35);ctx.strokeStyle='#2a2d30';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.fillStyle='#e0b030';ctx.fillRect(q[0]-1.2,q[1],2.4,1.6)}
+/* étoile rouge cerclée d'or, posée sur une face */
+function rbStarF(f,x,y,w,d,z0,h,u,v,R){const c=RBF(f,x,y,w,d,z0,h,u,v);ctx.fillStyle='#d4a53a';ctx.beginPath();ctx.arc(c[0],c[1],R*1.2,0,7);ctx.fill();const P=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?R*.42:R;P.push([c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr])}poly(P,'#c62828')}
+/* bordures peintes en blanc et noir (casernes russes) */
+function rbCurb(x0,y0,x1,y1){const n=Math.max(2,Math.round(Math.hypot(x1-x0,y1-y0)/3));for(let i=0;i<n;i++){const a=P3(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n,1.6),b=P3(x0+(x1-x0)*(i+1)/n,y0+(y1-y0)*(i+1)/n,1.6);ctx.strokeStyle=i%2?'#1e1f20':'#eceae2';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}
+/* ombres groupées : une seule forme (pas de surépaisseur aux recouvrements) */
+function rbShadow(L){ctx.fillStyle='rgba(12,18,32,.3)';ctx.beginPath();for(const q of L){if(q.length===3){const [cx,cy,r,h]=q;continue}const [x,y,w,d,h]=q;ctx.moveTo(x+w,y);ctx.lineTo(x+w+h*SDX,y+h*SDY);ctx.lineTo(x+w+h*SDX,y+d+h*SDY);ctx.lineTo(x+h*SDX,y+d+h*SDY);ctx.lineTo(x,y+d);ctx.lineTo(x,y);ctx.closePath()}ctx.fill('nonzero')}
+const RBM={};
+/* ===== PC : ministère de la Défense, gratte-ciel stalinien ===== */
+RBM.hq={H:110,f(x,y,w,h,tc){const S='#d8ceb0',S2='#e3dac0',GR='#7b766b',W=WIN();
+  pad(x,y,w,h,'#8a867b');ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=.6;for(let k=8;k<w;k+=8){ctx.beginPath();ctx.moveTo(x+k,y+2);ctx.lineTo(x+k,y+h-2);ctx.stroke();ctx.beginPath();ctx.moveTo(x+2,y+k);ctx.lineTo(x+w-2,y+k);ctx.stroke()}
+  rbShadow([[x+4,y+34,88,52,26],[x+28,y+22,40,46,64],[x+32,y+26,32,38,77],[x+41,y+36,14,18,100]]);
+  /* ailes basses sur socle de granit */
+  box(x+4,y+34,88,52,1.5,4,GR,{plain:1,nopar:1,noroof:1});
+  box(x+4,y+34,88,52,5.5,22,S,{plain:1,nopar:1,noroof:1,t:rbSnow('#c9bfa2')});rbWin('s',x+4,y+34,88,52,5.5,22,4,18,{seed:3,skip:(i,j)=>j>=7&&j<=10});rbWin('e',x+4,y+34,88,52,5.5,22,4,8,{seed:5});
+  for(const yy of [y+34]){const a=P3(x+4,yy+52,27.5),b=P3(x+92,yy+52,27.5);ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(const xx of [x+8,x+84])for(const yy of [y+38,y+80]){box(xx-2,yy-2,4,4,27.5,4,S2,{plain:1,nopar:1,noroof:1});const t=P3(xx,yy,31.5),s=P3(xx,yy,38);ctx.strokeStyle='#c9a23a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(s[0],s[1]);ctx.stroke()}
+  /* tour centrale à retraits successifs */
+  box(x+28,y+22,40,46,1.5,44,S2,{plain:1,nopar:1,noroof:1});rbWin('s',x+28,y+22,40,46,1.5,44,9,6,{seed:7,v0:.22,skip:(i,j)=>i<1&&j>=2&&j<=3});rbWin('e',x+28,y+22,40,46,1.5,44,9,7,{seed:9,v0:.08});
+  /* portique à colonnes */
+  box(x+38,y+68,20,6,1.5,1.4,GR,{plain:1,nopar:1,noroof:1});for(let i=0;i<6;i++)cyl(x+39.5+i*3.4,y+72.5,.9,2.9,11,'#ebe4cc',{nosnow:1});box(x+37,y+68,22,6,13.9,2.6,S2,{plain:1,nopar:1,noroof:1});
+  {const a=P3(x+37,y+74,16.5),b=P3(x+59,y+74,16.5),c=P3(x+48,y+74,21);poly([a,b,c],sh(S2,.95));ctx.fillStyle='#c9a23a';ctx.beginPath();ctx.arc(c[0],c[1]+2.6,1.6,0,7);ctx.fill()}
+  box(x+32,y+26,32,38,45.5,18,S,{plain:1,nopar:1,noroof:1});rbWin('s',x+32,y+26,32,38,45.5,18,4,5,{seed:11});rbWin('e',x+32,y+26,32,38,45.5,18,4,6,{seed:13});
+  for(const xx of [x+32,x+64])for(const yy of [y+26,y+64]){const t=P3(xx,yy,63.5),s=P3(xx,yy,70);ctx.strokeStyle='#c9a23a';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(s[0],s[1]);ctx.stroke()}
+  box(x+37,y+31,22,28,63.5,13,S2,{plain:1,nopar:1,noroof:1});rbWin('s',x+37,y+31,22,28,63.5,13,3,4,{seed:15});rbWin('e',x+37,y+31,22,28,63.5,13,3,5,{seed:17});
+  box(x+41,y+36,14,18,76.5,9,S,{plain:1,nopar:1,noroof:1});rbWin('s',x+41,y+36,14,18,76.5,9,2,3,{seed:19,arch:1});
+  RBQ('s',x+28,y+22,40,46,1.5,44,.42,.9,.58,.98,'#c9a23a');
+  /* flèche dorée et étoile */
+  {const B=[P3(x+44,y+41,85.5),P3(x+52,y+41,85.5),P3(x+52,y+49,85.5),P3(x+44,y+49,85.5)],T=P3(x+48,y+45,104);poly([B[3],B[2],T],'#e0bd5a');poly([B[2],B[1],T],'#b8922e');
+    const s=P3(x+48,y+45,107);ctx.fillStyle='#d4a53a';ctx.beginPath();ctx.arc(s[0],s[1],3.2,0,7);ctx.fill();const P=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?1.2:2.8;P.push([s[0]+Math.cos(a)*rr,s[1]+Math.sin(a)*rr])}poly(P,'#c62828')}
+  /* parvis : épicéas bleus, voitures officielles, drapeau d'équipe */
+  for(const xx of [x+10,x+18,x+26,x+70,x+78,x+86])rbSpruce(xx,y+91,11,'#3d5a5c');
+  rbCar(x+30,y+82,0,'#151618',8.6,3.8);rbCar(x+64,y+82,Math.PI,'#151618',8.6,3.8);
+  flagAt(x+6,y+90,1.5,tc);flagAt(x+92,y+30,27.5,tc)}};
+/* ===== baraquements : caserne en briques ocre, toit vert, place d'armes ===== */
+RBM.barracks={H:40,f(x,y,w,h,tc){const O='#d2ad62',R='#4f6d4c';
+  pad(x,y,w,h,'#6a6c66');rbCurb(x+3,y+38,x+61,y+38);rbCurb(x+61,y+38,x+61,y+61);rbCurb(x+3,y+61,x+61,y+61);rbCurb(x+3,y+38,x+3,y+61);
+  ctx.strokeStyle='rgba(240,238,228,.55)';ctx.lineWidth=.6;for(let i=0;i<4;i++)for(let j=0;j<3;j++)ctx.strokeRect(x+8+i*10,y+43+j*5.5,6,3);
+  shBox(x+4,y+5,56,26,24);box(x+4,y+5,56,26,1.5,15,O,{plain:1,nopar:1,noroof:1});
+  box(x+4,y+5,56,26,1.5,2.2,'#8b5a3c',{plain:1,nopar:1,noroof:1});rbWin('s',x+4,y+5,56,26,1.5,15,2,9,{seed:21,v0:.18,skip:(i,j)=>i===0&&j===4});rbWin('e',x+4,y+5,56,26,1.5,15,2,3,{seed:23,v0:.18});
+  rbGable(x+4,y+5,56,26,16.5,7,R,O);
+  box(x+28,y+31,8,4,1.5,7,O,{plain:1,nopar:1,noroof:1});RBQ('s',x+28,y+31,8,4,1.5,7,.2,0,.8,.8,'#3a2a20');box(x+27,y+31,10,5,8.5,1,'#5d6559',{plain:1,nopar:1,noroof:1});rbStarF('s',x+4,y+5,56,26,1.5,15,.5,.82,1.6);
+  for(const xx of [x+10,x+52]){const a=P3(xx,y+33,1.5);ctx.fillStyle='#2f3a30';ctx.fillRect(a[0]-2,a[1]-1.4,4,1.4)}
+  /* barre fixe et barres parallèles */
+  for(const xx of [x+48,x+56]){const a=P3(xx,y+45,1.5),b=P3(xx,y+45,9);ctx.strokeStyle='#3a3d40';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}{const a=P3(x+48,y+45,9),b=P3(x+56,y+45,9);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(const yy of [y+52,y+55]){const a=P3(x+48,yy,5),b=P3(x+57,yy,5);ctx.strokeStyle='#3a3d40';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  rbSpruce(x+6,y+34,8);rbSpruce(x+58,y+34,8);flagAt(x+40,y+50,1.5,tc);
+  const t=P3(x+60,y+18,16.5);ctx.fillStyle=tc;ctx.fillRect(t[0]-1,t[1]-1,2,2)}};
+/* ===== usine : Kurganmashzavod, halle en briques à sheds, cheminée, BMP-3 à la sortie ===== */
+RBM.factory={H:58,f(x,y,w,h,tc){const B='#8e4a36',B2='#a75a42';
+  pad(x,y,w,h,'#7d7b74');for(const yy of [y+57,y+60]){const a=P3(x+2,yy,1.6),b=P3(x+94,yy,1.6);ctx.strokeStyle='#4a4038';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  rbShadow([[x+4,y+4,66,46,24],[x+74,y+28,18,26,16]]);shCyl(x+84,y+10,3.6,58);
+  box(x+4,y+4,66,46,1.5,16,B,{plain:1,nopar:1,noroof:1});
+  for(let k=0;k<6;k++)RBQ('s',x+4,y+4,66,46,1.5,16,.04+k*.16,.02,.04+k*.16+.012,1,'rgba(60,30,22,.6)');
+  rbWin('s',x+4,y+4,66,46,1.5,16,1,6,{seed:31,v0:.3,v1:.92,gh:.85,gw:.62,mull:1,skip:(i,j)=>j===2||j===3});rbWin('e',x+4,y+4,66,46,1.5,16,1,4,{seed:33,v0:.3,gh:.85,mull:1});
+  RBQ('s',x+4,y+4,66,46,1.5,16,.33,0,.67,.82,'#4b5154');for(let k=1;k<6;k++)RBQ('s',x+4,y+4,66,46,1.5,16,.33,k*.14,.67,k*.14+.02,'rgba(0,0,0,.25)');RBQ('s',x+4,y+4,66,46,1.5,16,.33,.82,.67,.88,tc);
+  rbStarF('s',x+4,y+4,66,46,1.5,16,.5,.94,1.7);
+  rbSaw(x+4,y+4,66,46,17.5,6,6,'#6f706c',B);
+  /* bureaux et réservoirs */
+  box(x+74,y+28,18,26,1.5,14,'#cbbf9f',{plain:1,nopar:1,noroof:1});rbWin('s',x+74,y+28,18,26,1.5,14,3,3,{seed:35});rbWin('e',x+74,y+28,18,26,1.5,14,3,4,{seed:37});
+  for(const yy of [y+6,y+16])cyl(x+76,yy,3,1.5,8,'#9aa29a');pipe3([[x+76,y+6,9.5],[x+76,y+16,9.5],[x+70,y+16,9.5]],1);
+  /* cheminée en briques */
+  cyl(x+84,y+10,3.6,1.5,56,B2,{nosnow:1});for(let z=12;z<56;z+=11){const c=P3(x+84,y+10,z);ctx.strokeStyle='rgba(60,30,22,.6)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(c[0],c[1],3.7,.2,3.0);ctx.stroke()}
+  cyl(x+84,y+10,4.1,53,4,'#3a3533',{nosnow:1,hole:.6});
+  /* portique et BMP-3 qui sort */
+  rbGantry(x+40,y+54,40,9,14);
+  {const a=0;rbox(x+38,y+59,a,15,8,1.5,3.4,'#5e6a46');rbox(x+37,y+59,a,9,7,4.9,1.6,'#6b7852');rbox(x+44,y+59,a,9,.9,6.2,.9,'#2a2d2a');const t=P3(x+36,y+59,6.6);ctx.fillStyle=tc;ctx.fillRect(t[0]-1,t[1]-1,2,2)}
+  rbTruck(x+12,y+59,0);flagAt(x+92,y+54,1.5,tc)}};
+/* ===== usine d'armement : Alabuga, halles blanches, drones Geran sur palettes, rampe ===== */
+function rbGeran(x,y,a,z){const ca=Math.cos(a),sa=Math.sin(a),pt=(u,v)=>P3(x+u*ca-v*sa,y+u*sa+v*ca,z);poly([pt(4,0),pt(-3,-4.4),pt(-3.6,-4.4),pt(-2.2,0),pt(-3.6,4.4),pt(-3,4.4)],'#2c3033');poly([pt(4,0),pt(-3.4,-.7),pt(-3.4,.7)],'#3c4246');const q=pt(-3.8,0);ctx.fillStyle='#1c1e20';ctx.fillRect(q[0]-.6,q[1]-.6,1.2,1.2)}
+RBM.armsfac={H:40,f(x,y,w,h,tc){const Wt='#dfe3e6',BL='#2f6fb0';
+  pad(x,y,w,h,'#8a8c88');
+  rbShadow([[x+3,y+3,58,24,18],[x+3,y+31,58,22,16]]);box(x+3,y+3,58,24,1.5,10,Wt,{plain:1,nopar:1,noroof:1});RBQ('s',x+3,y+3,58,24,1.5,10,0,.55,1,.72,BL);
+  for(let k=0;k<5;k++)RBQ('s',x+3,y+3,58,24,1.5,10,.06+k*.19,0,.18+k*.19,.48,'#5b6266');RBQ('e',x+3,y+3,58,24,1.5,10,.25,0,.75,.5,'#5b6266');rbVault(x+3,y+3,58,24,11.5,7,'#d3d8db',{wall:Wt});
+  box(x+3,y+31,58,22,1.5,9,Wt,{plain:1,nopar:1,noroof:1});RBQ('s',x+3,y+31,58,22,1.5,9,0,.55,1,.72,BL);RBQ('s',x+3,y+31,58,22,1.5,9,.4,0,.62,.5,'#3e4549');RBQ('s',x+3,y+31,58,22,1.5,9,.4,.5,.62,.55,tc);rbVault(x+3,y+31,58,22,10.5,6,'#d3d8db',{wall:Wt});
+  rbWin('s',x+3,y+31,58,22,1.5,9,1,3,{seed:41,u0:.04,u1:.36,v0:.15,v1:.5,gc:'#2e3e4c',lit:.4});
+  /* conteneurs */
+  const CT=['#b03a2e','#2f6fb0','#3f7a4a','#c58a2a'];for(let i=0;i<3;i++){box(x+66,y+4+i*7,12,5.6,1.5,5,CT[i],{plain:1,nopar:1,noroof:1});RBQ('e',x+66,y+4+i*7,12,5.6,1.5,5,.1,.1,.9,.9,'rgba(0,0,0,.12)')}box(x+66,y+11,12,5.6,6.5,5,CT[3],{plain:1,nopar:1,noroof:1});
+  /* palettes de Geran-2 et rampe de lancement */
+  for(let i=0;i<3;i++)for(let j=0;j<2;j++){box(x+64+i*10,y+30+j*10,8,8,1.5,1.4,'#9b7a4c',{plain:1,nopar:1,noroof:1});rbGeran(x+68+i*10,y+34+j*10,-.4,3.2)}
+  {const x0=x+84,y0=y+50;for(const o of [-1.6,1.6]){const a=P3(x0-10,y0+o,2),b=P3(x0+8,y0+o,9);ctx.strokeStyle='#4a5054';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+    for(let k=0;k<4;k++){const a=P3(x0-8+k*5,y0,2+k*1.9-1.9),b=P3(x0-8+k*5,y0,2);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}rbGeran(x0+4,y0,0,8.4)}
+  rbTruck(x+72,y+58,Math.PI,'#cfd3d6');flagAt(x+92,y+28,1.5,tc)}};
+/* ===== usine lourde : Motovilikha (Perm), halles en briques à arcades, cheminées, wagon chargé d'un tube ===== */
+RBM.heavyfac={H:72,f(x,y,w,h,tc){const B='#9a5038',B2='#874430',R='#6b3a2e';
+  pad(x,y,w,h,'#7a776f');for(const yy of [y+86,y+90]){const a=P3(x+2,yy,1.6),b=P3(x+126,yy,1.6);ctx.strokeStyle='#4a4038';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(let k=4;k<126;k+=3){const a=P3(x+k,y+85,1.6),b=P3(x+k,y+91,1.6);ctx.strokeStyle='#5a4a3a';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  shCyl(x+108,y+10,4,70);shCyl(x+118,y+20,3.4,60);
+  rbShadow([[x+4,y+4,92,22,27],[x+4,y+30,92,22,30],[x+4,y+56,70,22,24],[x+80,y+56,44,24,18]]);
+  const hall=(x0,y0,L,D,H,rh,s)=>{box(x0,y0,L,D,1.5,H,B,{plain:1,nopar:1,noroof:1});for(let k=0;k<=8;k++)RBQ('s',x0,y0,L,D,1.5,H,k/8-.008,0,k/8+.008,1,B2);
+    rbWin('s',x0,y0,L,D,1.5,H,1,8,{seed:s,arch:1,v0:.18,v1:.78,gh:.9,gw:.5,mull:1});rbWin('e',x0,y0,L,D,1.5,H,1,Math.max(2,D/10|0),{seed:s+1,arch:1,v0:.18,v1:.78,gh:.9,mull:1});rbGable(x0,y0,L,D,H+1.5,rh,R,B,{seam:4})};
+  hall(x+4,y+4,92,22,18,9,51);hall(x+4,y+30,92,22,20,10,53);hall(x+4,y+56,70,22,16,8,55);
+  RBQ('s',x+4,y+56,70,22,1.5,16,.4,0,.6,.8,'#3c3f40');RBQ('s',x+4,y+56,70,22,1.5,16,.4,.8,.6,.86,tc);
+  /* cheminées en briques */
+  cyl(x+108,y+10,4,1.5,68,B2,{nosnow:1});cyl(x+108,y+10,4.6,66,4,'#3a3533',{nosnow:1,hole:.6});cyl(x+118,y+20,3.4,1.5,58,B,{nosnow:1});cyl(x+118,y+20,3.9,56,3.5,'#3a3533',{nosnow:1,hole:.6});
+  for(const [cx,cy,H] of [[108,10,66],[118,20,56]])for(let z=14;z<H;z+=12){const c=P3(x+cx,y+cy,z);ctx.strokeStyle='rgba(60,30,22,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(c[0],c[1],4,.2,3);ctx.stroke()}
+  /* atelier moderne gris-bleu et portique au-dessus des rails */
+  box(x+80,y+56,44,24,1.5,12,'#7f8c96',{plain:1,nopar:1,noroof:1});for(let k=0;k<11;k++)RBQ('s',x+80,y+56,44,24,1.5,12,k/11,0,k/11+.01,1,'rgba(0,0,0,.18)');RBQ('s',x+80,y+56,44,24,1.5,12,.25,0,.65,.75,'#3c4246');rbVault(x+80,y+56,44,24,13.5,4,'#8e9aa3',{wall:'#7f8c96'});
+  rbGantry(x+26,y+82,44,12,16);
+  /* wagon plat chargé d'un tube de canon */
+  {box(x+34,y+86,34,5,1.5,2,'#3a3d3a',{plain:1,nopar:1,noroof:1});for(const xx of [x+38,x+64]){const p=P3(xx,y+91,1.6);ctx.fillStyle='#1c1e1c';ctx.beginPath();ctx.arc(p[0],p[1],1.3,0,7);ctx.fill()}
+    rbox(x+50,y+88.5,0,30,2,3.5,2,'#4b5446');rbox(x+37,y+88.5,0,5,3.4,3,3,'#3f4a3a');const t=P3(x+36,y+88.5,6.2);ctx.fillStyle=tc;ctx.fillRect(t[0]-1,t[1]-1,2,2)}
+  /* canons exposés devant l'entrée (musée de l'usine) */
+  for(const xx of [x+92,x+108]){rbox(xx,y+86,-.5,10,1.2,3,1.2,'#3f4a3a');rbox(xx-3,y+87.5,-.5,4,4,1.5,2,'#4a5544')}
+  flagAt(x+124,y+84,1.5,tc)}};
+/* branchement (posé après la mise en place du jeu, pour passer avant le dessin russe du bloc v223) : sprites des bâtiments russes du lot 1, avec la vraie couleur d'équipe */
+setTimeout(()=>{const o=bldSprite;bldSprite=function(b){const m=RBM[b.type];if(!m||ffRuFac(b.team)!=='ru')return o.apply(this,arguments);
+  const k='ru4|'+b.type+'|'+b.team+'|'+G.season;let s=BCACHE.get(k);if(s)return s;
+  const w=b.w*TS,h=b.h*TS,H=Math.max(BMH[b.type]||20,m.H||40),Lm=H*KX+30,Tm=H*KY+30,Rm=H*SDX+40,Bm=H*SDY+30;
+  const c=document.createElement('canvas');c.width=Math.ceil((w+Lm+Rm)*CS);c.height=Math.ceil((h+Tm+Bm)*CS);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,Lm*CS,Tm*CS);NOLOD=true;
+  try{m.f(0,0,w,h,TC(b.team))}catch(e){console.warn('bâtiment russe',b.type,e)}finally{NOLOD=ol;ctx=old}
+  s={c,Lm,Tm,H};BCACHE.set(k,s);return s}},0);
+/* vignettes de la barre latérale : mêmes modèles */
+setTimeout(()=>{const o=sbThumb;sbThumb=function(t){const m=RBM[t];if(!m||!(G&&G.fac&&G.fac[0]==='ru'))return o.apply(this,arguments);
+  const q=thumbK(),k='ru4|'+t+'|'+(G?G.season:'')+'|'+q;if(RU_TH.has(k))return RU_TH.get(k);
+  const d=BT[t],w0=d.w*TS,h0=d.h*TS,H0=m.H||40,Lm=H0*KX+30,Tm=H0*KY+30,SW=w0+Lm+H0*SDX+40,SH=h0+Tm+H0*SDY+30;
+  const K=Math.max(1.6,Math.min(6,100*.65*q*1.3/(Math.max(w0,h0)+16)));
+  const c=document.createElement('canvas');c.width=Math.ceil(SW*K);c.height=Math.ceil(SH*K);
+  const old=ctx,ol=NOLOD;try{ctx=c.getContext('2d');NOLOD=true;ctx.setTransform(K,0,0,K,Lm*K,Tm*K);m.f(0,0,w0,h0,TC(0))}catch(e){}finally{ctx=old;NOLOD=ol}
+  const r=thumbCrop(c,Math.max(2,Math.round(K)));RU_TH.set(k,r);return r}},0);
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
