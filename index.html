@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v237';
+const GAME_VER='v238';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -24111,6 +24111,199 @@ RBD.offshore=(b,x,y,w,h)=>{const Z=28,t=P3(x+w+30,y-16,Z+36),r=6+2.5*Math.sin(G.
   const d=P3(x+48,y+60,Z+1);ctx.fillStyle=pwLow(b.team)?'#ff5b47':'#6fd08c';ctx.beginPath();ctx.arc(d[0]+30,d[1],2.2,0,7);ctx.fill()};
 /* branchement des animations (posé après la mise en place du jeu, pour passer avant le bloc v223 qui coupe les animations des bâtiments russes) */
 setTimeout(()=>{const o=bldDyn;bldDyn=function(b,x,y,w,h,tc){const d=RBD[b.type];if(d&&ffRuFac(b.team)==='ru'&&RBM[b.type]){if(b.prog>=1)try{d(b,x,y,w,h,tc)}catch(e){}return}return o.apply(this,arguments)}},0);
+/* ---------- v237 : bâtiments russes détaillés, lot 4 (défenses et armes stratégiques), avec leurs parties animées ---------- */
+/* faces d'un tronc de prisme tournant (tourelles) : anneaux bas et haut en coordonnées locales, triés et éclairés */
+function rdFrust(T,a,lo,hi,z0,z1,C,top){const ca=Math.cos(a),sa=Math.sin(a),F=[],n=lo.length;
+  for(let i=0;i<n;i++){const j=(i+1)%n,p=lo[i],q=lo[j],nx=q[1]-p[1],ny=-(q[0]-p[0]),wx=nx*ca-ny*sa,wy=nx*sa+ny*ca,L=Math.hypot(wx,wy)||1;
+    F.push({k:wx*KX+wy*KY,pts:[T(p[0],p[1],z0),T(q[0],q[1],z0),T(hi[j][0],hi[j][1],z1),T(hi[i][0],hi[i][1],z1)],lit:(-wx*.6-wy*.8)/L})}
+  F.sort((p,q)=>p.k-q.k);for(const f of F)poly(f.pts,sh(C,.68+.36*f.lit));poly(hi.map(p=>T(p[0],p[1],z1)),top||sh(C,1.12))}
+/* sacs de sable en arc */
+function rdBags(cx,cy,r,a0,a1,z,c){const C=WIN()?'#dfe5ea':(c||'#a8996f'),n=Math.max(3,Math.round((a1-a0)*r/3.2));for(let i=0;i<n;i++){const t=a0+(i+.5)/n*(a1-a0),p=P3(cx+Math.cos(t)*r,cy+Math.sin(t)*r,z);ctx.fillStyle=sh(C,.7);ctx.beginPath();ctx.ellipse(p[0],p[1]+.6,2,1.2,t,0,7);ctx.fill();ctx.fillStyle=sh(C,1);ctx.beginPath();ctx.ellipse(p[0],p[1],1.8,1,t,0,7);ctx.fill()}}
+/* étoile rouge peinte au sol ou sur un dessus */
+function rdStar(cx,cy,z,R){const c=P3(cx,cy,z),P=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?R*.42:R;P.push([c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr*.95])}poly(P,'#c62828')}
+/* voyant prêt / en charge */
+function rdLamp(p,ready){ctx.fillStyle=ready?((G.t*3|0)%2?'#ff3a2a':'#5a1a14'):'#3a8a4a';ctx.beginPath();ctx.arc(p[0],p[1],1.6,0,7);ctx.fill()}
+/* ===== tourelle : DOT (casemate en béton coiffée d'une tourelle de T-72) ===== */
+RBM.turret={H:22,f(x,y,w,h,tc){const W=WIN(),CO='#9d998d';
+  box(x+1,y+1,w-2,h-2,0,.8,'#6a6352',{t:W?'#dfe5ea':'#857a60',plain:1,nopar:1,noroof:1});rbShadow([[x+5,y+4,22,21,8.5]]);
+  box(x+5,y+4,22,21,.8,7.7,CO,{plain:1,nopar:1,noroof:1,t:rbSnow('#8c887e')});RBQ('s',x+5,y+4,22,21,.8,7.7,.3,.45,.7,.66,'#15181a');RBQ('e',x+5,y+4,22,21,.8,7.7,.35,.45,.65,.66,'#15181a');
+  for(const u of [.25,.5,.75])RBQ('s',x+5,y+4,22,21,.8,7.7,u,0,u+.008,1,'rgba(0,0,0,.12)');
+  {const c=P3(x+16,y+14.5,8.5);ctx.fillStyle='#2a2d2a';ctx.beginPath();ctx.arc(c[0],c[1],6.8,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=.6;ctx.stroke()}
+  rdBags(x+16,y+15,14,.35,2.8,1.4)}};
+RBD.turret=(b,x,y,w,h,tc)=>{const cx=x+16,cy=y+14.5,a=b.a||0,ca=Math.cos(a),sa=Math.sin(a),W=WIN(),C=W?'#8f9884':'#5e6b46';
+  const T=(f,r,z)=>P3(cx+f*ca-r*sa,cy+f*sa+r*ca,z);
+  const d=G.t-(b.lf==null?-9:b.lf),rk=d<.15?1-d/.15:0,fl=d<.06,el=.1+.04*Math.sin(G.t*.6+(b.id||0));
+  /* tourelle en dôme (avant en coin, briques Kontakt-5) */
+  const N=10,lo=[],hi=[];for(let i=0;i<N;i++){const t=i/N*6.283,f=Math.cos(t),r=Math.sin(t);lo.push([f*(f>0?7.6:6.2),r*6.8]);hi.push([f*(f>0?4.2:4.8)-.6,r*4.5])}
+  rdFrust(T,a,lo,hi,8.5,12.6,C,W?'#e6ebef':sh(C,1.1));
+  for(const s of [-1,1]){const p=[T(6.8,s*1.2,10),T(3.6,s*4.6,12.6),T(5.4,s*5.8,10.4),T(7.6,s*2.2,9)];poly(p,sh(C,.88));ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=.4;ctx.beginPath();for(let k=1;k<3;k++){const q=T(6.8-k*1.2,s*(1.2+k*1.4),10+k*.9),r=T(7.6-k*.8,s*(2.2+k*1.2),9+k*.5);ctx.moveTo(q[0],q[1]);ctx.lineTo(r[0],r[1])}ctx.stroke()}
+  /* tourelleau et mitrailleuse */
+  {const c=T(-1.6,-2.4,12.6);cyl(cx+(-1.6)*ca+2.4*sa,cy+(-1.6)*sa-2.4*ca,1.5,12.6,1.2,sh(C,.95),{nosnow:1});const m0=T(-1,-2.4,14.2),m1=T(4,-2.4,14.6);ctx.strokeStyle='#22261f';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(m0[0],m0[1]);ctx.lineTo(m1[0],m1[1]);ctx.stroke()}
+  {const p=T(-1,3,12.6);ctx.fillStyle='rgba(120,200,255,.8)';ctx.fillRect(p[0]-.6,p[1]-1.2,1.2,1)}
+  /* canon de 125 mm, manchon thermique, évacuateur, recul */
+  const L=24,pf=5.2-rk*2.6,pz=10.8,B0=T(pf,0,pz),B1=T(pf+L*Math.cos(el),0,pz+L*Math.sin(el)),dx=B1[0]-B0[0],dy=B1[1]-B0[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+  rbox(cx+(pf+.6)*ca,cy+(pf+.6)*sa,a,3,4.2,9.4,2.8,sh(C,.8));
+  ctx.lineCap='round';ctx.strokeStyle='#262b22';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(B0[0],B0[1]);ctx.lineTo(B1[0],B1[1]);ctx.stroke();
+  ctx.strokeStyle='#3c4433';ctx.lineWidth=3.1;ctx.beginPath();ctx.moveTo(B0[0]+dx*.36,B0[1]+dy*.36);ctx.lineTo(B0[0]+dx*.48,B0[1]+dy*.48);ctx.stroke();ctx.lineCap='butt';
+  ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=.5;ctx.beginPath();for(const f of [.2,.62,.8]){const q=[B0[0]+dx*f,B0[1]+dy*f];ctx.moveTo(q[0]+nx*1.2,q[1]+ny*1.2);ctx.lineTo(q[0]-nx*1.2,q[1]-ny*1.2)}ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(B0[0]-nx*.8,B0[1]-ny*.8);ctx.lineTo(B1[0]-nx*.8,B1[1]-ny*.8);ctx.stroke();
+  const tm=T(-5,0,12.6);ctx.fillStyle=tc;ctx.fillRect(tm[0]-2,tm[1]-1,4,2);
+  if(fl)flash2(B1[0]+dx/l*4,B1[1]+dy/l*4,7)};
+/* ===== Gatling : Kashtan (module de combat à deux canons à 6 tubes, 8 missiles, conduite de tir) ===== */
+RBM.ciws={H:34,f(x,y,w,h,tc){const W=WIN();
+  box(x+2,y+2,w-4,h-4,0,1.6,'#7d7d74',{t:W?'#dfe5ea':'#99978d',plain:1,nopar:1,roof:(a,b)=>{ctx.strokeStyle='rgba(230,181,60,.55)';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(a+14,b+14,11,0,7);ctx.stroke()}});
+  rbShadow([[x+9,y+9,14,14,9]]);rdBags(x+16,y+16,13,.3,3.0,1.6);
+  cyl(x+16,y+16,6.4,1.6,7.4,'#7b8388',{nosnow:1});{const c=P3(x+16,y+16,5);ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(c[0],c[1],6.4,.2,Math.PI-.2);ctx.stroke()}
+  box(x+22,y+22,6,5,1.6,3.4,'#5f6b4b',{plain:1,nopar:1,noroof:1})}};
+RBD.ciws=(b,x,y,w,h,tc)=>{const cx=x+16,cy=y+16,a=b.a||0,ca=Math.cos(a),sa=Math.sin(a),W=WIN(),C=W?'#c4ccd1':'#909ca2',D='#3c4246';
+  const P=(f,r,z)=>P3(cx+f*ca-r*sa,cy+f*sa+r*ca,z);const el=b.el==null?.3:b.el,heat=(b.heat||0)/CIWS_MAX,spin=b.spin||0,ce=Math.cos(el),se=Math.sin(el);
+  cyl(cx,cy,6.8,9,1.6,'#5e666b',{nosnow:1});
+  /* corps du module */
+  rbox(cx-ca*1.5,cy-sa*1.5,a,11,7.6,10.6,7.4,C,{t:W?'#eef1f3':sh(C,1.1)});
+  /* radar de conduite de tir et antenne tournante */
+  {const h0=[cx-ca*3,cy-sa*3];cyl(h0[0],h0[1],2.6,18,3.2,sh(C,1.04),{nosnow:1});const t=P3(h0[0],h0[1],22),r=G.t*3+(b.id||0);ctx.strokeStyle='#2a2e30';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(t[0]-Math.cos(r)*3.6,t[1]-Math.sin(r)*1.4);ctx.lineTo(t[0]+Math.cos(r)*3.6,t[1]+Math.sin(r)*1.4);ctx.stroke();
+    const e=P(.4,2.2,19.6);ctx.fillStyle='#14171a';ctx.beginPath();ctx.arc(e[0],e[1],1,0,7);ctx.fill()}
+  /* de chaque côté : canon GSh-6-30K et 4 conteneurs de missiles, côté caché d'abord */
+  const sd=(-sa*KX+ca*KY)>0?[-1,1]:[1,-1],hc=heat>.65?`rgb(${60+Math.round(140*(heat-.65)/.35)},40,30)`:'#1d2022',mz=[];
+  for(const s of sd){const r=s*5.6;
+    for(const [rr,zz] of [[r+s*.2,16.6],[r+s*2,16.6],[r+s*.2,18.6],[r+s*2,18.6]]){const p0=P(-3.5,rr,zz),p1=P(-3.5+8.5*ce,rr,zz+8.5*se);ctx.strokeStyle=sh('#b9c1bd',.75);ctx.lineWidth=2.1;ctx.beginPath();ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke();ctx.strokeStyle=W?'#eef1f3':'#c9d0cc';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(p0[0],p0[1]-.4);ctx.lineTo(p1[0],p1[1]-.4);ctx.stroke();ctx.fillStyle='#4a4f4a';ctx.beginPath();ctx.arc(p1[0],p1[1],1,0,7);ctx.fill()}
+    rbox(cx-ca*.5-sa*r,cy-sa*.5+ca*r,a,7,3.6,11.6,3.8,sh(C,.85));
+    const pf=3,pz=13.4,L=13,B0=P(pf,r,pz),B1=P(pf+L*ce,r,pz+L*se),dx=B1[0]-B0[0],dy=B1[1]-B0[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+    for(const o of [-.9,-.3,.3,.9]){ctx.strokeStyle=hc;ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(B0[0]+nx*o,B0[1]+ny*o);ctx.lineTo(B1[0]+nx*o*.8,B1[1]+ny*o*.8);ctx.stroke()}
+    ctx.strokeStyle=D;ctx.lineWidth=.9;ctx.beginPath();for(const f of [.4,.78]){const q=[B0[0]+dx*f,B0[1]+dy*f];ctx.moveTo(q[0]+nx*1.4,q[1]+ny*1.4);ctx.lineTo(q[0]-nx*1.4,q[1]-ny*1.4)}ctx.stroke();
+    ctx.fillStyle='#2a2d30';ctx.beginPath();ctx.arc(B1[0],B1[1],1.4,0,7);ctx.fill();
+    if(spin>0){const rr=G.t*40*spin+s;ctx.strokeStyle='rgba(200,205,200,.6)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(B1[0]+Math.cos(rr)*1.2,B1[1]+Math.sin(rr)*1.2);ctx.lineTo(B1[0]-Math.cos(rr)*1.2,B1[1]-Math.sin(rr)*1.2);ctx.stroke()}
+    mz.push([B1[0]+dx/l*2.2,B1[1]+dy/l*2.2])}
+  const tmk=P(-6,0,18);ctx.fillStyle=tc;ctx.fillRect(tmk[0]-1.6,tmk[1]-1,3.2,2);
+  if(b.fir&&!(b.oh>G.t)){const k=(G.t*30|0)%2;flash2(mz[k][0],mz[k][1],5.5)}
+  if(b.oh>G.t&&!LOD()&&Math.random()<.3)pAdd({s:'sw',x:cx+(3+13*ce)*ca,y:cy+(3+13*ce)*sa,z:(13.4+13*se)*KY,vz:rnd(8,14),vx:rnd(-4,4),r:2.4,gr:6,a:.4,life:1.4,dr:.3,w:1});
+  if(heat>.02||b.oh>G.t){const g=P3(cx,cy,40);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(g[0]-10,g[1]-3,20,4);ctx.fillStyle=b.oh>G.t?'#8be0ff':heat>.7?'#ff6a57':'#e6b53c';ctx.fillRect(g[0]-9.5,g[1]-2.5,19*(b.oh>G.t?1-(b.oh-G.t)/CIWS_COOL:heat),3)}};
+/* ===== Patriot : batterie S-300PMU2 (tour 40V6 et radar 30N6, poste de commandement, lanceur 5P85 à 4 tubes dressés) ===== */
+RBM.patriot={H:40,f(x,y,w,h,tc){const W=WIN(),G0='#5f6b45';
+  box(x+1,y+1,w-2,h-2,0,.8,'#6e6a58',{t:W?'#dfe5ea':'#8f8870',plain:1,nopar:1,roof:(a,b)=>{ctx.strokeStyle='rgba(230,181,60,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(a+37,b+35,17,0,7);ctx.stroke();ctx.strokeStyle='rgba(40,34,26,.3)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a+8,b+48);ctx.quadraticCurveTo(a+30,b+30,a+56,b+10);ctx.stroke()}});
+  rbShadow([[x+6,y+6,12,12,26],[x+5,y+45,22,9,8]]);
+  /* tour 40V6 */
+  lattice(x+6,y+6,1,24,12,'#6f7a5a');box(x+8,y+8,8,8,25,2,'#4a523c',{plain:1,nopar:1,noroof:1});
+  /* poste de commandement 54K6 (camion à abri) et groupe électrogène */
+  {rbox(x+16,y+49.5,0,22,8,1,3,'#333a2c');for(const f of [-7,-2,4,8]){const p=P3(x+16+f,y+53.6,1.6);ctx.fillStyle='#141614';ctx.beginPath();ctx.ellipse(p[0],p[1],1.7,1.4,0,0,7);ctx.fill()}
+    rbox(x+13,y+49.5,0,15,8,4,6,G0,{t:W?'#dbe2e7':sh(G0,1.1)});rbox(x+24,y+49.5,0,6,7.6,4,4.6,sh(G0,.9),{t:'#2e3a44'});const p=P3(x+13,y+53.5,7.5);ctx.fillStyle=tc;ctx.fillRect(p[0]-2,p[1]-1,4,2);antenna3(x+8,y+47,10,10)}
+  box(x+48,y+50,9,7,1,5,'#59633f',{plain:1,nopar:1,noroof:1});{ctx.strokeStyle='#1d1f1d';ctx.lineWidth=.5;ctx.beginPath();const a=P3(x+48,y+53,2),b=P3(x+30,y+44,1);ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+3,b[0],b[1]);ctx.stroke()}
+  flagAt(x+58,y+8,1,tc)}};
+RBD.patriot=(b,x,y,w,h,tc)=>{const W=WIN(),G0=W?'#8a9478':'#5f6b45',a=b.a||0,ca=Math.cos(a),sa=Math.sin(a),cx=x+37,cy=y+33;
+  const P=(f,r,z)=>P3(cx+f*ca-r*sa,cy+f*sa+r*ca,z),Q=(f,r)=>[cx+f*ca-r*sa,cy+f*sa+r*ca];
+  if(b.abm==null)b.abm=ABM_N;if(b._pa!=null&&b.abm<b._pa)b.lch=G.t;b._pa=b.abm;const lt=Math.min(G.t-(b.lch==null?-9:b.lch),G.t-(b.lf==null?-9:b.lf));
+  /* radar 30N6 au sommet de la tour, tourné vers la cible */
+  {const rc=[x+12,y+12];rbox(rc[0],rc[1],a,2.4,9,27,7,W?'#c9d1c0':'#6f7d58',{t:sh('#6f7d58',1.1)});const f=P3(rc[0]+ca*1.3,rc[1]+sa*1.3,30.5);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.4;ctx.beginPath();for(let k=-3;k<=3;k+=1.5){const p=P3(rc[0]+ca*1.3-sa*k,rc[1]+sa*1.3+ca*k,27.5),q=P3(rc[0]+ca*1.3-sa*k,rc[1]+sa*1.3+ca*k,33.5);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}ctx.stroke()}
+  /* vérins */
+  for(const [f,r] of [[-13,-6],[-13,6],[8,-6],[8,6]]){const p=P(f*.9,r*.7,3),q=P(f,r,0);ctx.strokeStyle='#33392b';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}
+  /* châssis MAZ-543 : roues, cabine double, compartiments */
+  for(const f of [9,5,-1,-5])for(const s of [-1,1]){const p=P(f,s*4.4,1.5);ctx.fillStyle='#141614';ctx.beginPath();ctx.ellipse(p[0],p[1],2.1,1.6,a,0,7);ctx.fill()}
+  rbox(cx,cy,a,27,8.4,1.6,2.8,'#343b2c');
+  for(const s of [-1,1]){const c=Q(10.5,s*2.6);rbox(c[0],c[1],a,4.6,3.4,4.4,3.6,G0,{t:sh(G0,1.08)});const wn=P(12.85,s*2.6,6.6);ctx.fillStyle='#2c3a46';ctx.fillRect(wn[0]-1.2,wn[1]-.8,2.4,1.4)}
+  {const c=Q(2,0);rbox(c[0],c[1],a,9,8,4.4,3.2,sh(G0,.92),{t:sh(G0,1.05)})}
+  /* 4 tubes dressés à l'arrière, du plus loin au plus proche */
+  const TB=[[-7.2,-2.2],[-7.2,2.2],[-11.4,-2.2],[-11.4,2.2]].map((q,i)=>({i,c:Q(q[0],q[1])})).sort((p,q)=>(p.c[0]*KX+p.c[1]*KY)-(q.c[0]*KX+q.c[1]*KY));
+  {const p=P(-3,0,4.4),q=P(-9.3,0,24);ctx.strokeStyle='#2c3226';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}
+  for(const t of TB){const full=t.i<b.abm;cyl(t.c[0],t.c[1],2.05,4.4,21,G0,{nosnow:1,t:full?(W?'#e6ebef':'#8fa06a'):'#0f1110'});const r=P3(t.c[0],t.c[1],22.5);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.beginPath();ctx.arc(r[0],r[1],2.05,.2,Math.PI-.2);ctx.stroke()}
+  const tm=P(10.5,0,8.2);ctx.fillStyle=tc;ctx.fillRect(tm[0]-2,tm[1]-1,4,2);
+  /* tir : lancement à froid, éjection puis allumage au-dessus du tube */
+  if(lt<.7){const k=1-lt/.7,c=Q(-9.3,0),tp=P3(c[0],c[1],25.4+lt*30);flash2(tp[0],tp[1],10*k+4);if(!LOD()&&Math.random()<.6)pAdd({s:W?'sw':'sg',x:c[0],y:c[1],z:20,vz:rnd(4,12),vx:rnd(-12,12),vy:rnd(-8,8),r:5,gr:14,a:.5,life:2.4,dr:.5,w:.7})}};
+/* ===== brouilleur : Krasukha-4 (camion antenne tournante, camion de commande, groupe électrogène) ===== */
+RBM.apdlab={H:36,f(x,y,w,h,tc){const W=WIN(),G0='#5f6b45',K=W?'#dbe2e7':sh(G0,1.1);
+  box(x+1,y+1,w-2,h-2,0,.8,'#6e6a58',{t:W?'#dfe5ea':'#8a846c',plain:1,nopar:1,noroof:1});rbShadow([[x+14,y+32,32,10,12],[x+8,y+8,24,9,10]]);
+  const truck=(cx,cy,L,kh)=>{for(let k=0;k<4;k++)for(const s of [-1,1]){const p=P3(cx-L/2+4+k*(L-8)/3,cy+s*4.6,1.6);ctx.fillStyle='#141614';ctx.beginPath();ctx.ellipse(p[0],p[1],2,1.5,0,0,7);ctx.fill()}
+    rbox(cx,cy,0,L,8.6,1.2,2.6,'#30362a');rbox(cx+L/2-3.6,cy,0,6.4,8.4,3.8,4.6,G0,{t:K});rbox(cx+L/2-.6,cy,0,.8,7.4,5.6,2.2,'#2c3a46');rbox(cx-3.4,cy,0,L-8.4,9,3.8,kh,G0,{t:K})};
+  truck(x+30,y+37,32,8);truck(x+20,y+12.5,24,6);
+  for(const [cx,cy] of [[x+30,y+37],[x+20,y+12.5]])for(let k=0;k<3;k++){const p=RBF('s',cx-14,cy-4.5,22,9,3.8,8,.15+k*.3,.6);ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(p[0]-1.5,p[1]-.8,3,1.6)}
+  {const p=P3(x+20,y+17,6.5);ctx.fillStyle=tc;ctx.fillRect(p[0]-2,p[1]-1,4,2)}antenna3(x+12,y+10,9.8,12);dish3(x+24,y+12,10.2,2.6,-.4);
+  /* groupe électrogène, câbles, filet de camouflage */
+  box(x+48,y+8,10,8,1,6,'#4f5a3c',{plain:1,nopar:1,noroof:1});{ctx.strokeStyle='#1d1f1d';ctx.lineWidth=.5;ctx.beginPath();const a=P3(x+48,y+14,2),b=P3(x+40,y+34,1);ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2+4,(a[1]+b[1])/2,b[0],b[1]);ctx.stroke()}
+  {ctx.fillStyle=W?'rgba(220,228,232,.75)':'rgba(70,84,52,.72)';const P=[[x+44,y+20],[x+60,y+22],[x+58,y+30],[x+46,y+29]].map(q=>P3(q[0],q[1],5));poly(P,ctx.fillStyle);ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=.4;ctx.beginPath();for(let k=1;k<4;k++){ctx.moveTo(P[0][0]+(P[1][0]-P[0][0])*k/4,P[0][1]+(P[1][1]-P[0][1])*k/4);ctx.lineTo(P[3][0]+(P[2][0]-P[3][0])*k/4,P[3][1]+(P[2][1]-P[3][1])*k/4)}ctx.stroke()}
+  /* mât de l'antenne */
+  cyl(x+27,y+37,1.6,11.8,8,'#4a523c',{nosnow:1});flagAt(x+6,y+58,1,tc)}};
+RBD.apdlab=(b,x,y)=>{const on=apdOn(b),a=G.t*.55+(b.id||0),W=WIN(),cx=x+27,cy=y+37;
+  rbox(cx,cy,a,2.2,22,19.6,11,W?'#c9d1c0':'#56603f',{t:sh('#56603f',1.15)});
+  {const ca=Math.cos(a),sa=Math.sin(a),f=(ca*KX+sa*KY)>0?-1.15:1.15;ctx.strokeStyle='rgba(15,18,14,.45)';ctx.lineWidth=.45;ctx.beginPath();for(let k=-10;k<=10;k+=2.5){const p=P3(cx+ca*f-sa*k,cy+sa*f+ca*k,20),q=P3(cx+ca*f-sa*k,cy+sa*f+ca*k,30);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}for(let z=22;z<30;z+=2.5){const p=P3(cx+ca*f+sa*10,cy+sa*f-ca*10,z),q=P3(cx+ca*f-sa*10,cy+sa*f+ca*10,z);ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}ctx.stroke()}
+  if(on&&!LOD()){const c=P3(cx,cy,26),ph=(G.t*.8)%1;for(const o of [0,.5]){const q=(ph+o)%1;ctx.strokeStyle='rgba(120,220,255,'+(.6-.6*q)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(c[0],c[1],8+q*34,(8+q*34)*.9,0,0,7);ctx.stroke()}}
+  const lp=P3(x+20,y+12.5,10.6);ctx.fillStyle=on?((G.t*2|0)%2?'#8be0ff':'#3a8aa0'):'#5a1a14';ctx.beginPath();ctx.arc(lp[0],lp[1],1.4,0,7);ctx.fill()};
+/* ===== bunker : DOT de la ligne Staline (casemate en béton enterrée, embrasures, coupole blindée) ===== */
+RBM.bunker={H:24,f(x,y,w,h,tc){const W=WIN(),CO='#a19d91',GR=W?'#e3e9ed':'#5f6f42';
+  box(x+1,y+1,w-2,h-2,0,.8,'#5d5a4c',{t:W?'#dfe5ea':'#7d7760',plain:1,nopar:1,noroof:1});
+  rbHeap(x+30,y+24,28,17,12,GR);
+  {ctx.fillStyle=W?'rgba(255,255,255,.25)':'rgba(40,60,30,.35)';for(let i=0;i<14;i++){const p=P3(x+12+((i*17)%38),y+14+((i*11)%16),4+(i%4)*1.8);ctx.beginPath();ctx.arc(p[0],p[1],1.4+(i%3)*.5,0,7);ctx.fill()}}
+  rbShadow([[x+8,y+30,46,16,11]]);
+  /* façade en béton à embrasures */
+  box(x+8,y+30,46,16,.8,10.5,CO,{plain:1,nopar:1,noroof:1,t:rbSnow(GR)});
+  for(const u of [.12,.44,.76]){RBQ('s',x+8,y+30,46,16,.8,10.5,u,.42,u+.14,.62,'#121416');RBQ('s',x+8,y+30,46,16,.8,10.5,u-.02,.3,u+.16,.42,sh(CO,.72))}
+  RBQ('e',x+8,y+30,46,16,.8,10.5,.3,.42,.6,.62,'#121416');
+  for(let k=1;k<6;k++)RBQ('s',x+8,y+30,46,16,.8,10.5,k/6,0,k/6+.006,1,'rgba(0,0,0,.1)');RBQ('s',x+8,y+30,46,16,.8,10.5,0,.88,1,.96,tc);
+  rbStarF('s',x+8,y+30,46,16,.8,10.5,.92,.62,1.8);
+  /* coupole blindée d'observation, périscope */
+  dome(x+40,y+22,4.6,10,'#4a4f4a');{const c=P3(x+40,y+22,12.4);ctx.fillStyle='#121416';for(const o of [-1,1])ctx.fillRect(c[0]+o*2-1,c[1]+1.5,2,.8)}antenna3(x+24,y+20,11,5);
+  /* entrée arrière (tranchée et porte blindée), sacs de sable */
+  box(x+4,y+8,10,6,0,1.4,'#3b3a33',{plain:1,nopar:1,noroof:1,nosnow:1});box(x+8,y+12,6,6,.8,5,CO,{plain:1,nopar:1,noroof:1});RBQ('e',x+8,y+12,6,6,.8,5,.2,0,.8,.85,'#3c423a');
+  rdBags(x+30,y+48,16,.15,2.9,.8)}};
+/* ===== silo : Voevoda (tête de silo et couvercle coulissant sur rails, abri de commande, clôture) ===== */
+RBM.silo={H:30,f(x,y,w,h,tc){const W=WIN(),cx=x+44,cy=y+48,CO='#a09c90';
+  box(x+1,y+1,w-2,h-2,0,.8,'#5c5a4e',{t:W?'#dfe5ea':'#7e7962',plain:1,nopar:1,roof:(a,b)=>{ctx.fillStyle='rgba(40,36,30,.22)';for(let i=0;i<18;i++)ctx.fillRect(a+((i*29)%88),b+((i*41)%88),3,2)}});
+  box(x+16,y+20,72,56,.8,1.8,'#8c897f',{t:W?'#e6ebef':'#9e9a8e',plain:1,nopar:1,noroof:1});
+  /* rails du couvercle (vers l'est) */
+  for(const o of [-14,14]){const p0=P3(cx,cy+o,2.8),p1=P3(cx+46,cy+o,2.8);ctx.strokeStyle='#3a3f3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke();ctx.strokeStyle='#9aa096';ctx.lineWidth=1;ctx.stroke()}
+  {const p=P3(cx+46,cy,3);ctx.fillStyle='#e6b53c';ctx.fillRect(p[0]-1,p[1]-16,2,32)}
+  /* tête du silo : couronne en béton, puits */
+  cyl(cx,cy,23,1.8,2.8,CO,{nosnow:1,t:W?'#e6ebef':sh(CO,1.08)});{const c=P3(cx,cy,4.6),g=ctx.createRadialGradient(c[0],c[1],2,c[0],c[1],19);g.addColorStop(0,'#05070a');g.addColorStop(.75,'#1d2124');g.addColorStop(1,'#4a4f52');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c[0],c[1],19,0,7);ctx.fill();ctx.strokeStyle='#e6b53c';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(c[0],c[1],21.2,0,7);ctx.stroke();ctx.setLineDash([])}
+  /* abri de commande enterré, mâts, projecteurs */
+  rbShadow([[x+8,y+76,20,12,7]]);box(x+8,y+76,20,12,.8,6,'#8a867a',{plain:1,nopar:1,noroof:1,t:rbSnow('#5f6f42')});RBQ('s',x+8,y+76,20,12,.8,6,.35,0,.6,.8,'#2e3236');RBQ('s',x+8,y+76,20,12,.8,6,0,.85,1,.95,tc);antenna3(x+12,y+78,6.8,14);dish3(x+22,y+80,7,2.4,-.5);
+  for(const [px,py] of [[x+18,y+18],[x+86,y+18],[x+86,y+78]]){cyl(px,py,.7,.8,12,'#555b55',{nosnow:1});const t=P3(px,py,13);ctx.fillStyle='#e8e6c8';ctx.fillRect(t[0]-1.4,t[1]-1,2.8,1.6)}
+  rdStar(x+70,y+68,2.7,4);
+  fence3(x+4,y+4,x+w-4,y+4,6);fence3(x+w-4,y+4,x+w-4,y+h-4,6);fence3(x+4,y+4,x+4,y+h-4,6);fence3(x+4,y+h-4,x+w-4,y+h-4,6)}};
+RBD.silo=(b,x,y,w,h,tc)=>{const cx=x+44,cy=y+48,W=WIN();b.so=(b.so||0)+((b.mis?1:0)-(b.so||0))*.05;const o=b.so*40;
+  /* missile R-36M dans son conteneur, visible quand le couvercle s'ouvre */
+  if(b.so>.15){const t=P3(cx,cy,3+b.so*7),c=P3(cx,cy,4.6);ctx.fillStyle='#4f5a44';ctx.beginPath();ctx.arc(c[0],c[1],9,0,7);ctx.fill();ctx.fillStyle='#d9dccf';ctx.beginPath();ctx.moveTo(c[0]-6,c[1]);ctx.quadraticCurveTo(c[0]-4,t[1]-2,t[0],t[1]-5);ctx.quadraticCurveTo(c[0]+4,t[1]-2,c[0]+6,c[1]);ctx.fill();ctx.fillStyle='#2a2e28';ctx.beginPath();ctx.arc(t[0],t[1]-4,1.4,0,7);ctx.fill()}
+  /* couvercle coulissant : béton et acier, bande jaune et noire */
+  const lx=cx+o,lz=4.6;cyl(lx,cy,20,lz,4.4,'#6f765f',{nosnow:1,t:W?'#e6ebef':'#7f876d'});const lt=P3(lx,cy,lz+4.4);
+  ctx.save();ctx.translate(lt[0],lt[1]);for(let k=0;k<24;k++){ctx.strokeStyle=k%2?'#1b1d1e':'#e0b030';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,18.4,k/24*6.283,(k+1)/24*6.283);ctx.stroke()}ctx.restore();
+  ctx.fillStyle='rgba(0,0,0,.25)';for(let k=0;k<12;k++){const a=k/12*6.283;ctx.fillRect(lt[0]+Math.cos(a)*14-.6,lt[1]+Math.sin(a)*14-.6,1.2,1.2)}
+  ctx.fillStyle=sh('#6f765f',.8);ctx.beginPath();ctx.arc(lt[0],lt[1],6,0,7);ctx.fill();rdStar(lx,cy,lz+4.5,4.2);
+  rdLamp(P3(x+18,y+80,7.4),b.mis)};
+/* ===== lanceur nucléaire : RS-28 Sarmat (silo à couvercle coulissant, séquence de tir du jeu) ===== */
+RBM.nlaunch={H:44,f(x,y,w,h,tc){const W=WIN(),cx=x+46,cy=y+50,CO='#a09c90';
+  box(x+1,y+1,w-2,h-2,0,.8,'#5c5a4e',{t:W?'#dfe5ea':'#7b7660',plain:1,nopar:1,roof:(a,b)=>{ctx.fillStyle='rgba(40,36,30,.22)';for(let i=0;i<20;i++)ctx.fillRect(a+((i*29)%88),b+((i*41)%88),3,2)}});
+  {const P=[[x+14,y+24],[x+86,y+8],[x+90,y+70],[x+18,y+84]].map(q=>P3(q[0],q[1],1.6));poly(P,W?'#e6ebef':'#9a968a');ctx.strokeStyle='rgba(230,181,60,.55)';ctx.lineWidth=1.4;ctx.setLineDash([5,4]);ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();ctx.setLineDash([])}
+  /* rails du couvercle (vers le nord-est) */
+  for(const o of [-15,15]){const p0=P3(cx+o*.5,cy+o*.87,4.2),p1=P3(cx+o*.5+44,cy+o*.87-30,4.2);ctx.strokeStyle='#3a3f3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.stroke();ctx.strokeStyle='#9aa096';ctx.lineWidth=1;ctx.stroke()}
+  /* couronne et puits */
+  cyl(cx,cy,28,1.6,2.8,CO,{nosnow:1,t:W?'#e6ebef':sh(CO,1.08)});{const c=P3(cx,cy,4.4),g=ctx.createRadialGradient(c[0],c[1],2,c[0],c[1],23);g.addColorStop(0,'#05070a');g.addColorStop(.7,'#1d2124');g.addColorStop(1,'#4a4f52');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c[0],c[1],23,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(150,150,140,.35)';ctx.lineWidth=.8;for(const r of [18,13,8]){ctx.beginPath();ctx.arc(c[0]+(22-r)*.1,c[1]+(22-r)*.35,r,0,7);ctx.stroke()}}
+  /* poste de commande blindé, mât, panneaux, projecteurs */
+  rbShadow([[x+8,y+8,22,14,9]]);box(x+8,y+8,22,14,1.6,8,'#8c887c',{plain:1,nopar:1,noroof:1,t:rbSnow('#5f6f42')});RBQ('s',x+8,y+8,22,14,1.6,8,.15,0,.38,.8,'#3c423a');for(let k=0;k<3;k++)RBQ('s',x+8,y+8,22,14,1.6,8,.5+k*.15,.45,.6+k*.15,.65,'#1c2226');RBQ('s',x+8,y+8,22,14,1.6,8,0,.86,1,.96,tc);antenna3(x+26,y+10,9.6,16);
+  for(const [px,py] of [[x+86,y+86],[x+10,y+86],[x+88,y+10]]){cyl(px,py,.7,.8,14,'#555b55',{nosnow:1});const t=P3(px,py,15);ctx.fillStyle='#e8e6c8';ctx.fillRect(t[0]-1.4,t[1]-1,2.8,1.6)}
+  for(let i=0;i<5;i++)box(x+66+i*5,y+86,3,3,.8,3,'#8a867a',{plain:1,nopar:1,noroof:1});
+  fence3(x+3,y+3,x+w-3,y+3,6);fence3(x+w-3,y+3,x+w-3,y+h-3,6);fence3(x+3,y+3,x+3,y+h-3,6);fence3(x+3,y+h-3,x+w-3,y+h-3,6)}};
+RBD.nlaunch=(b,x,y,w,h,tc)=>{const W=WIN(),cx=x+46,cy=y+50,s=b.seq,st=s?s.t:99,LC='#6a7058';
+  const tgt=s&&st<NL_SEQ.open+NL_SEQ.rise+NL_SEQ.close?1:0;b.lo=(b.lo||0)+(tgt-(b.lo||0))*.06;if(s&&st<NL_SEQ.open)b.lo=Math.min(1,st/NL_SEQ.open);
+  const lo=b.lo,dx=lo*44,dy=-lo*30;
+  /* missile Sarmat qui sort du puits, flamme et fumée */
+  if(lo>.02){let mz=-6;if(s&&st>NL_SEQ.open)mz=-6+Math.min(1,(st-NL_SEQ.open)/NL_SEQ.rise)**1.6*80;
+    if(b.nb||(s&&!s.rel)){const top=P3(cx,cy,mz+32),bot=P3(cx,cy,Math.max(4.4,mz));
+      if(top[1]<bot[1]){const g2=ctx.createLinearGradient(top[0]-7,0,top[0]+7,0);g2.addColorStop(0,'#eef0ea');g2.addColorStop(.6,'#c3c7bc');g2.addColorStop(1,'#767c70');ctx.fillStyle=g2;ctx.fillRect(top[0]-7,top[1],14,bot[1]-top[1]);
+        for(const f of [.3,.62]){ctx.fillStyle='#3e4a36';ctx.fillRect(top[0]-7,top[1]+(bot[1]-top[1])*f,14,2.2)}ctx.fillStyle=tc;ctx.fillRect(top[0]-2,top[1]+(bot[1]-top[1])*.45,4,3);ctx.fillStyle='#c62828';ctx.fillRect(top[0]+2.5,top[1]+(bot[1]-top[1])*.75,2.4,2.4)}
+      ctx.fillStyle='#d9dccf';ctx.beginPath();ctx.moveTo(top[0]-7,top[1]);ctx.quadraticCurveTo(top[0]-5,top[1]-12,top[0],top[1]-16);ctx.quadraticCurveTo(top[0]+5,top[1]-12,top[0]+7,top[1]);ctx.fill();ctx.fillStyle='#2a2e28';ctx.beginPath();ctx.moveTo(top[0]-2.4,top[1]-12);ctx.quadraticCurveTo(top[0],top[1]-17,top[0]+2.4,top[1]-12);ctx.fill();
+      if(s&&st>NL_SEQ.open){ctx.globalCompositeOperation='lighter';const f=P3(cx,cy,Math.max(4.4,mz-2)),g3=ctx.createRadialGradient(f[0],f[1],0,f[0],f[1],26);g3.addColorStop(0,'rgba(255,250,220,1)');g3.addColorStop(.3,'rgba(255,190,90,.85)');g3.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g3;ctx.beginPath();ctx.arc(f[0],f[1],26,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';
+        if(!LOD())for(let k=0;k<3;k++){const a=Math.random()*6.283;pAdd({s:W?'sw':'sg',x:cx+Math.cos(a)*24,y:cy+Math.sin(a)*24,z:4,vz:rnd(6,30),vx:Math.cos(a)*rnd(20,60),vy:Math.sin(a)*rnd(20,60),r:8,gr:22,a:.6,life:3.5+Math.random()*2,dr:.4,w:.8})}}}}
+  /* couvercle : disque d'acier vert olive, bande jaune et noire, étoile rouge */
+  const lx=cx+dx,ly=cy+dy,lz=4.4+Math.sin(Math.min(1,lo)*Math.PI)*3;cyl(lx,ly,27,lz,5.2,LC,{nosnow:1,t:W?'#e6ebef':sh(LC,1.12)});const lt=P3(lx,ly,lz+5.2);
+  ctx.save();ctx.translate(lt[0],lt[1]);for(let k=0;k<28;k++){ctx.strokeStyle=k%2?'#1b1d1e':'#e0b030';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,25,k/28*6.283,(k+1)/28*6.283);ctx.stroke()}ctx.restore();
+  ctx.fillStyle='rgba(0,0,0,.25)';for(let k=0;k<16;k++){const a=k/16*6.283;ctx.fillRect(lt[0]+Math.cos(a)*21-.6,lt[1]+Math.sin(a)*21-.6,1.2,1.2)}
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(lt[0]-20,lt[1]);ctx.lineTo(lt[0]+20,lt[1]);ctx.stroke();rdStar(lx,ly,lz+5.3,6.5);
+  /* recharge / bombe prête */
+  if(b.prog>=1&&!s){if(b.nb){const on=(G.t*2|0)%2;ctx.strokeStyle=on?'rgba(255,106,87,.95)':'rgba(255,106,87,.3)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(lt[0],lt[1],28,0,7);ctx.stroke()}
+    else{const p=(b.nt||0)/NL_RL;ctx.strokeStyle='#e6b53c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(lt[0],lt[1],29,-Math.PI/2,-Math.PI/2+p*6.283);ctx.stroke()}}
+  rdLamp(P3(x+16,y+16,10),!!b.nb)};
+/* les défenses tournent ou s'ouvrent aussi pendant la construction quand le jeu d'origine le fait : rien de plus ici. Lanceur nucléaire : animation même en chantier (comme l'OTAN) */
+setTimeout(()=>{const o=bldDyn;bldDyn=function(b,x,y,w,h,tc){if(b.type==='nlaunch'&&b.prog<1&&ffRuFac(b.team)==='ru'&&RBD.nlaunch){try{RBD.nlaunch(b,x,y,w,h,tc)}catch(e){}return}return o.apply(this,arguments)}},0);
+/* puits de gaz : torchère pleine seulement s'il est raccordé (comme l'OTAN), veilleuse sinon */
+RBD.gaswell=(b,x,y)=>{const r=3.4+1.2*Math.sin(G.t*12+b.id)+.6*Math.sin(G.t*27);rbFlame(P3(x+5,y+6,26.4),b.conn?r:r*.45,b)};
 
 /* ---------- différences de chiffres du camp russe (validées par Theo le 19/12) ---------- */
 const RU_UD={
