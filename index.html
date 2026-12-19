@@ -702,7 +702,7 @@ function updateVis(){
     const r=Math.ceil(s/TS),cx=x/TS|0,cy=y/TS|0;
     for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const tx=cx+i,ty=cy+j;if(tx>=0&&ty>=0&&tx<MW&&ty<MH&&i*i+j*j<=r*r)v[ty*MW+tx]=2}
   };
-  for(const u of G.units)if(same(u.team,0))mark(u.x,u.y,ffRuSight(u));
+  for(const u of G.units)if(same(u.team,0))mark(u.x,u.y,window.ffRuSight?ffRuSight(u):UT[u.type].sight);
   for(const b of G.blds)if(same(b.team,0)&&(!b.city||(b.cargo&&b.cargo.length))&&!(b.prog<1&&!b.city&&!b.roof))mark(b.x,b.y,BT[b.type].sight*fortK(b));
   if(!G.off)for(const s of G.sats)if(s.team===0)mark(s.x,s.y,SAT_R);
   for(const b of G.blds)if(same(b.team,0)&&!b.dead&&!b.city&&!b.roof&&b.prog<1)for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++){const tx=b.tx+i,ty=b.ty+j;if(tx>=0&&ty>=0&&tx<MW&&ty<MH&&v[ty*MW+tx]===0)v[ty*MW+tx]=1}
@@ -2525,7 +2525,7 @@ function updJammer(u,dt){
   u.jt=(u.jt||0)-dt;
   if(u.jt<=0){
     u.jt=.25;
-    for(const d of G.units.slice())if((d.type==='drone'||d.type==='idrone'||(d.type==='fpv'&&ffRuFac(d.team)==='ru'))&&foe(d.team,u.team)&&dist(d.x,d.y,u.x,u.y)<JAM_R*ffRuK(u.team,'jam')){
+    for(const d of G.units.slice())if((d.type==='drone'||d.type==='idrone'||(d.type==='fpv'&&window.ffRuFac&&ffRuFac(d.team)==='ru'))&&foe(d.team,u.team)&&dist(d.x,d.y,u.x,u.y)<JAM_R*(window.ffRuK?ffRuK(u.team,'jam'):1)){
       G.fx.push({k:'pg',x:d.x,y:d.y,t:0,max:.5,col:'#b98bff'});G.fx.push({k:'sp',x:d.x,y:d.y,t:0,max:.3,r:12});
       d.quiet=1;d.dead=1;G.units.splice(G.units.indexOf(d),1);const si=G.sel.indexOf(d);if(si>=0)G.sel.splice(si,1);
       addDecal({k:'cr',x:d.x,y:d.y,r:6,a:0});
@@ -2910,7 +2910,7 @@ const PWU={hq:-40,power:-120,nuke:-1200,nlaunch:2000,barracks:10,factory:20,turr
 function updPower(){
   for(const tm of [0,1,2,3,4]){
     let p=0,c=0;
-    for(const b of G.blds)if(b.team===tm&&b.prog>=1){const v=(PWU[b.type]||0)*(b.type==='nuke'?ffRuK(b.team,'nuke'):1);if(v<0)p-=v;else c+=v}
+    for(const b of G.blds)if(b.team===tm&&b.prog>=1){const v=(PWU[b.type]||0)*(b.type==='nuke'&&window.ffRuK?ffRuK(b.team,'nuke'):1);if(v<0)p-=v;else c+=v}
     for(const u of G.units)if(u.team===tm&&u.type==='laser')c+=LASER_PW;
     G.pw[tm]={p,c};
   }
@@ -3327,7 +3327,7 @@ function teamSees(tm,x,y){
   if(G.avT[tm]!==k){
     G.avT[tm]=k;const g=G.av[tm]=new Uint8Array(AVW*AVW);
     const mark=(x,y,s)=>{const r=Math.ceil(s/AVC),cx=x/AVC|0,cy=y/AVC|0;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const a=cx+i,b=cy+j;if(a>=0&&b>=0&&a<AVW&&b<AVW&&(i*i+j*j)<=r*r)g[b*AVW+a]=1}};
-    for(const u of G.units)if(same(u.team,tm))mark(u.x,u.y,ffRuSight(u)||0);
+    for(const u of G.units)if(same(u.team,tm))mark(u.x,u.y,(window.ffRuSight?ffRuSight(u):UT[u.type].sight)||0);
     for(const b of G.blds)if(same(b.team,tm)&&!b.bp&&!(b.prog<1&&!b.city&&!b.roof))mark(b.x,b.y,(BT[b.type].sight||0)*defuK(b));
     for(const z of G.sats)if(same(z.team,tm))mark(z.x,z.y,SAT_R);
   }
@@ -16326,7 +16326,7 @@ function mkSim(at,nA,dk,dtp,nD,o){
       let e=null,bd=1e9;for(const q of opp(u)){if(!can(u,q))continue;const d=dT(u,q);if(d<bd){bd=d;e=q}}
       if(!e)return;
       if(e.k==='u'&&isNav(e.type)){if(bd>TOR_R*.95){step2(u,e.x,e.y,UT.sub.sp,dt);return}
-        if(u.tq>0&&u.cd<=0){shot(u,e,TOR_DMG,TOR_SP,'torp');u.tq--;u.cd=.7;u.rev=S.t+SUB_VIS;if(u.tq<=0)u.trl=TOR_RL*ffRuK(u.team,'torRl')}}
+        if(u.tq>0&&u.cd<=0){shot(u,e,TOR_DMG,TOR_SP,'torp');u.tq--;u.cd=.7;u.rev=S.t+SUB_VIS;if(u.tq<=0)u.trl=TOR_RL*(window.ffRuK?ffRuK(u.team,'torRl'):1)}}
       else if(u.brl<=0){const d=dist(u.x,u.y,e.x,e.y);u.brl=SUB_BRL;u.rev=S.t+SUB_VIS;miss(u,e.x,e.y,'icbm',{R:MN_R,dU:SUB_DU,dB:MN_DB*HPK,h:140},clamp(d/330,4,13))}},
     tur(b,dt){const D=BT[b.type];if(!b.tg||b.tg.hp<=0||b.sc<=0){b.sc=.3;b.tg=near(b,D.rng)}const e=b.tg;if(!e||dT(b,e)>D.rng||!can(b,e)){b.tg=null;return}
       const q=turnA(b,'a',Math.atan2(e.y-b.y,e.x-b.x),b.type==='patriot'?7:6,dt);if(b.cd<=0&&q<.25){shot(b,e,D.dmg*mulOf(D,'u',e.type),SPD[b.type]||680,b.type);b.cd=D.cd}},
@@ -19558,7 +19558,7 @@ function subTick(u,dt){
   if(tg&&(!alive(tg)||!hostile(tg,u.team))){u.order=null;return}
   if(tg&&isNav(tg.type)&&tg.k==='u'){
     if(!canHit(u,tg)){u.order=null;return}
-    if(Math.max(0,dist(u.x,u.y,tg.x,tg.y)-tg.r)<=TOR_R&&u.tq>0&&u.tcd<=0){torLaunch(u,tg);u.tq--;u.tcd=.7;if(!u.tq)u.trl=TOR_RL*ffRuK(u.team,'torRl');subSurface(u)}
+    if(Math.max(0,dist(u.x,u.y,tg.x,tg.y)-tg.r)<=TOR_R&&u.tq>0&&u.tcd<=0){torLaunch(u,tg);u.tq--;u.tcd=.7;if(!u.tq)u.trl=TOR_RL*(window.ffRuK?ffRuK(u.team,'torRl'):1);subSurface(u)}
   }else if(tg||(o&&o.t==='fire')){
     const tx=tg?tg.x:o.x,ty=tg?tg.y:o.y;
     if(dist(u.x,u.y,tx,ty)<=UT.icbm.rng&&u.brl<=0){
@@ -19617,10 +19617,10 @@ function bargeTick(u,dt){
 function portTick(dt){
   for(const b of G.blds){
     if(b.dead||b.prog<1)continue;
-    if(b.type==='offshore'){if(pwLow(b.team))continue;b.oil=(b.oil||0)+dt;if(b.oil>=OIL_CYCLE){b.oil=0;const pay=Math.round((OFS_PAY[b.kind]||OFS_PAY.oil)*ffRuK(b.team,'ofs'));G.cr[b.team]+=pay;G.fx.push({k:'tx',x:b.x,y:b.y-30,t:0,max:1.4,s:'+'+pay})}continue}
+    if(b.type==='offshore'){if(pwLow(b.team))continue;b.oil=(b.oil||0)+dt;if(b.oil>=OIL_CYCLE){b.oil=0;const pay=Math.round((OFS_PAY[b.kind]||OFS_PAY.oil)*(window.ffRuK?ffRuK(b.team,'ofs'):1));G.cr[b.team]+=pay;G.fx.push({k:'tx',x:b.x,y:b.y-30,t:0,max:1.4,s:'+'+pay})}continue}
     if(b.type!=='port')continue;
     for(const u of G.units){if(u.team!==b.team||!isNav(u.type)||distTo(u,b)>TS*5)continue;
-      if(u.hp<u.mhp&&!pwLow(b.team)){u.hp=Math.min(u.mhp,u.hp+PORT_HEAL*ffRuK(b.team,'portHeal')*dt);u.rbm=G.t}
+      if(u.hp<u.mhp&&!pwLow(b.team)){u.hp=Math.min(u.mhp,u.hp+PORT_HEAL*(window.ffRuK?ffRuK(b.team,'portHeal'):1)*dt);u.rbm=G.t}
       if(u.type==='frigate'&&(u.nmn||0)<NMINE_N){u.nmr=(u.nmr||0)+dt;if(u.nmr>=6){u.nmr=0;u.nmn=(u.nmn||0)+1}}}
   }
 }
@@ -20573,10 +20573,10 @@ const portReach=(u,b)=>TS*5+((NVS[u.type]&&NVS[u.type].L)||0)*.3;
 portTick=function(dt){
   for(const b of G.blds){
     if(b.dead||b.prog<1)continue;
-    if(b.type==='offshore'){if(pwLow(b.team))continue;b.oil=(b.oil||0)+dt;if(b.oil>=OIL_CYCLE){b.oil=0;const pay=Math.round((OFS_PAY[b.kind]||OFS_PAY.oil)*ffRuK(b.team,'ofs'));G.cr[b.team]+=pay;G.fx.push({k:'tx',x:b.x,y:b.y-30,t:0,max:1.4,s:'+'+pay})}continue}
+    if(b.type==='offshore'){if(pwLow(b.team))continue;b.oil=(b.oil||0)+dt;if(b.oil>=OIL_CYCLE){b.oil=0;const pay=Math.round((OFS_PAY[b.kind]||OFS_PAY.oil)*(window.ffRuK?ffRuK(b.team,'ofs'):1));G.cr[b.team]+=pay;G.fx.push({k:'tx',x:b.x,y:b.y-30,t:0,max:1.4,s:'+'+pay})}continue}
     if(b.type!=='port')continue;
     for(const u of G.units){if(u.team!==b.team||u.dead||!isNav(u.type)||distTo(u,b)>portReach(u,b))continue;
-      if(u.hp<u.mhp&&!pwLow(b.team)){u.hp=Math.min(u.mhp,u.hp+PORT_HEAL*ffRuK(b.team,'portHeal')*dt);u.rbm=G.t;if(Math.random()<dt*3)G.fx.push({k:'tx',x:u.x+rnd(-14,14),y:u.y-18,t:0,max:.8,s:'+'})}
+      if(u.hp<u.mhp&&!pwLow(b.team)){u.hp=Math.min(u.mhp,u.hp+PORT_HEAL*(window.ffRuK?ffRuK(b.team,'portHeal'):1)*dt);u.rbm=G.t;if(Math.random()<dt*3)G.fx.push({k:'tx',x:u.x+rnd(-14,14),y:u.y-18,t:0,max:.8,s:'+'})}
       if(u.type==='frigate'&&(u.nmn||0)<NMINE_N){u.nmr=(u.nmr||0)+dt;if(u.nmr>=6){u.nmr=0;u.nmn=(u.nmn||0)+1}}}
   }
 };
@@ -22011,7 +22011,7 @@ let RU_CT='';
   const old=ctx,ol=NOLOD;try{ctx=c.getContext('2d');NOLOD=true;ctx.setTransform(K,0,0,K,Lm*K,Tm*K);m.f(0,0,w0,h0,RU_TC)}catch(e){}finally{ctx=old;NOLOD=ol}
   const r=thumbCrop(c,Math.max(2,Math.round(K)));RU_TH.set(k,r);return r}}
 /* ---------- menu : camp du joueur et de l'IA ---------- */
-{const so=showOverlay;showOverlay=function(kind){so.apply(this,arguments);try{
+const ruMenu=()=>{try{
   const card=$('card');const gs=card&&card.querySelector('.m2gs');if(!gs||gs.querySelector('.ruFac'))return;
   const grp=(title,key,opts,def)=>{const g=document.createElement('div');g.className='ruFac';g.innerHTML='<div class="m2gt"></div>';g.firstChild.textContent=title;
     const row=document.createElement('div');row.className='diff';const cur=ruGet(key,def);
@@ -22020,7 +22020,9 @@ let RU_CT='';
     g.appendChild(row);return g};
   gs.insertBefore(grp('Votre armée','ff_fac',[['nato','OTAN'],['ru','Russie']],'nato'),gs.firstChild);
   const ai=grp('Armée de l\'IA','ff_aifac',[['nato','OTAN'],['ru','Russie'],['rnd','Au hasard']],'nato');gs.insertBefore(ai,gs.children[1]);
-}catch(e){}}}
+}catch(e){}};
+{const so=showOverlay;showOverlay=function(kind){so.apply(this,arguments);ruMenu()}}
+ruMenu();
 try{Object.assign(EN_D,{'Votre armée':'Your army','OTAN':'NATO','Russie':'Russia',"Armée de l'IA":'AI army','Au hasard':'Random'})}catch(e){}
 
 }
