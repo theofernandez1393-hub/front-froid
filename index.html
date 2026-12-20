@@ -5480,7 +5480,7 @@ function showOverlay(kind){
    <div><b>Ville</b> (centre de la carte) : sélectionnez de l'infanterie et touchez un bâtiment pour l'occuper (maison 5, magasin 6, immeuble 10, HLM et gratte-ciel 15). Les occupants tirent depuis les étages, avec plus de portée en hauteur. Chars, avions, lance-missiles et silos peuvent raser un bâtiment ; il reste des décombres qu'un bulldozer déblaie avant de reconstruire. Les ennemis aussi occupent des immeubles. Caisses Patriot (niv. 5) à l'usine d'armement : un Chinook les accroche, survole un bâtiment occupé, puis Déployer et touchez le toit.</div>
    <div><b>Patrouille</b> (avions, hélicos, navires de guerre) : aller-retour vers le point choisi en attaquant tout ce qui croise la route ; frégate et destroyer poursuivent l’ennemi en vue puis reprennent leur route (porte-avions et sous-marin font seulement l’aller-retour : le sous-marin reste discret). <b>Drones</b> en mode Attaque : ils foncent vers le point et plongent sur les ennemis croisés.</div>
    <div><b>Bombardier B-52</b> (niveau 7, aéroport, 12 000) : lent, il prend une rangée entière de l'aéroport (2 B-52 = aéroport plein). « Bombarder », puis appuyez sur la cible et glissez : la flèche donne le sens de passage (sans glisser, ou en touchant directement une cible ennemie : dans le sens d'arrivée). 30 bombes (150 de dégâts aux unités, 175 aux bâtiments, rayon d'un obus de CAESAR), larguées une par une en une seule ligne droite d'environ 13 cases. Jusqu'à 20 fantassins montent à bord quand il est posé (sélectionnez-les puis touchez le B-52) ; « Parachuter », puis appuyez sur la zone et glissez pour la direction : ils sautent en ligne droite et sont intouchables pendant la descente. Bombes rechargées (90 s) et embarquement seulement à l'aéroport.</div>
-   <div><b>Capacités russes</b> : <b>Oreshnik</b> (lanceur lourd) et <b>silo Voevoda</b> tirent le même missile : lancement à froid (le capot saute, le gaz pousse le missile hors du tube, le moteur s'allume au-dessus), montée, arc haut qui accélère avant la redescente, puis séparation en <b>6 têtes</b> qui tombent autour de la cible (chacune 2/3 d'un missile balistique ; 2 Patriot par tête pour l'abattre). Rechargement 2 min ; le silo russe garde 2 missiles d'avance. <b>Tu-160</b> : 24 bombes. <b>Krasukha-4</b> alimenté : les satellites ennemis à moins d'environ 31 cases sont brouillés et ne voient plus rien. <b>Sandworm</b> : envoyé pirater une centrale ennemie, il coupe le courant de tout le camp adverse pendant 45 s (recharge 90 s).</div>
+   <div><b>Capacités russes</b> : <b>Oreshnik</b> (lanceur lourd) et <b>silo Voevoda</b> tirent le même missile : lancement à froid (le capot saute, le gaz pousse le missile hors du tube, le moteur s'allume au-dessus), montée, arc haut qui accélère avant la redescente, puis séparation en <b>6 têtes</b> hypersoniques, bien plus rapides que le missile, qui tombent autour de la cible (chacune 2/3 d'un missile balistique ; 2 Patriot par tête pour l'abattre). Rechargement 2 min ; le silo russe garde 2 missiles d'avance. <b>Tu-160</b> : 24 bombes. <b>Krasukha-4</b> alimenté : les satellites ennemis à moins d'environ 31 cases sont brouillés et ne voient plus rien. <b>Sandworm</b> : envoyé pirater une centrale ennemie, il coupe le courant de tout le camp adverse pendant 45 s (recharge 90 s).</div>
    <div><b>Hélicoptère de combat</b> : 30 missiles ; quand il n’en a plus, il retourne tout seul à l’aéroport le plus proche (ou au porte-avions), se recharge (12 s) puis reprend sa patrouille s’il en avait une. Sans aéroport, il reste sans tirer.</div>
    <div><b>Haut-parleurs</b> : sélectionnez un hélicoptère de combat ou un Chinook puis « ♪ Walkyries » : il diffuse la Chevauchée des Walkyries de Wagner (aucun effet sur le combat).</div>
    <div><b>Services secrets</b> : 4 maximum, mais <b>1 seul satellite par joueur</b> : il se déplace lentement et attend 30 s (relais) entre deux déplacements. Au niveau 7, le service secret propose la connexion satellite globale ($100 000) : toute la carte devient visible (sauf hors tension) et les anciens satellites sont désorbités.</div>
@@ -10655,7 +10655,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=213;
+const DUEL_VER=214;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -11660,7 +11660,7 @@ const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of buil
    <div><b>Patrol</b> (planes, helicopters, warships): round trips to the chosen point, attacking everything that crosses the route; frigates and destroyers chase enemies in sight, then resume their route (carriers and submarines only sail the route: the submarine stays hidden). <b>Drones</b> in Attack mode: they rush to the point and dive onto any enemy they meet.</div>
 
    <div><b>B-52 bomber</b> (level 7, airport, 12,000): slow, it takes a whole row of the airport (2 B-52s = full airport). “Bomb”, then press the target and drag: the arrow sets the direction of the pass (without dragging, or by tapping an enemy target directly: along its approach). 30 bombs (150 damage to units, 175 to buildings, the blast radius of a CAESAR shell), dropped one at a time in a single straight line about 13 tiles long. Up to 20 infantry board it while it is parked (select them, then tap the B-52); “Paradrop”, then press the area and drag for the direction: they jump in a straight line and cannot be hit while descending. Bombs reloaded (90 s) and boarding only at the airport.</div>
-   <div><b>Russian abilities</b>: the <b>Oreshnik</b> (heavy launcher) and the <b>Voevoda silo</b> fire the same missile: cold launch (the cap pops, gas pushes the missile out of the tube, the engine ignites above it), climb, high arc that speeds up before the descent, then separation into <b>6 warheads</b> falling around the target (each 2/3 of a ballistic missile; 2 Patriots per warhead to shoot it down). 2 min reload; the Russian silo keeps 2 missiles in reserve. <b>Tu-160</b>: 24 bombs. Powered <b>Krasukha-4</b>: enemy satellites within about 31 tiles are jammed and see nothing. <b>Sandworm</b>: sent to hack an enemy power plant, it cuts power for the whole enemy side for 45 s (90 s cooldown).</div>
+   <div><b>Russian abilities</b>: the <b>Oreshnik</b> (heavy launcher) and the <b>Voevoda silo</b> fire the same missile: cold launch (the cap pops, gas pushes the missile out of the tube, the engine ignites above it), climb, high arc that speeds up before the descent, then separation into <b>6 hypersonic warheads</b>, much faster than the missile, falling around the target (each 2/3 of a ballistic missile; 2 Patriots per warhead to shoot it down). 2 min reload; the Russian silo keeps 2 missiles in reserve. <b>Tu-160</b>: 24 bombs. Powered <b>Krasukha-4</b>: enemy satellites within about 31 tiles are jammed and see nothing. <b>Sandworm</b>: sent to hack an enemy power plant, it cuts power for the whole enemy side for 45 s (90 s cooldown).</div>
    <div><b>Combat helicopter</b>: 30 missiles; when it runs out, it flies back by itself to the nearest airport (or carrier), reloads (12 s), then resumes its patrol if it had one. With no airport it stays and cannot fire.</div>
     <div><b>Loudspeakers</b>: select a combat helicopter or a Chinook, then “♪ Valkyries”: it plays Wagner's Ride of the Valkyries (no effect on combat).</div>
    <div><b>Secret services</b>: 4 maximum, but <b>only 1 satellite per player</b>: it moves slowly and waits 30 s (relay) between two moves. At level 7, the secret service offers the global satellite link ($100,000): the whole map becomes visible (unless unpowered) and old satellites are deorbited.</div>
@@ -17880,7 +17880,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v262';
+const GAME_VER='v263';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -29501,7 +29501,7 @@ function oreConvert(m){m._oc=1;let mx,my,mz,src=null;const u=m.src;
   return true}
 function oreSep(m){const Q=busP(m,m.dur),T=oreTargets(m),out=[];
   for(let i=0;i<ORE.N;i++){const d=dist(Q[0],Q[1],T[i][0],T[i][1]);
-    out.push({kind:'owh',gid:m.gid,i,x0:Q[0],y0:Q[1],z0:Q[2],x1:T[i][0],y1:T[i][1],t:-i*.13,dur:clamp(d/150,3,5.8),team:m.team,src:m.src,lt:99,hit:0,inc:0,
+    out.push({kind:'owh',gid:m.gid,i,x0:Q[0],y0:Q[1],z0:Q[2],x1:T[i][0],y1:T[i][1],t:-i*.06,dur:clamp(d/420,1.3,2.4),team:m.team,src:m.src,lt:99,hit:0,inc:0,
       R:Math.round(MIS_R*ORE.K),dU:Math.round(BM_DU*ORE.K),dB:Math.round(BM_DB*HPK*ORE.K),_oc:1})}
   return out}
 /* ---------- effets : débris (capot, palette, 1er étage, coiffe), fumée, sons ---------- */
@@ -29535,7 +29535,7 @@ function oreFx(m,dt){const T=m.t,W=WIN();
       for(const s of [-1,1])deb({k:'fair',x:Q[0],y:Q[1],z:Q[2],vx:-Math.sin(a)*s*55,vy:Math.cos(a)*s*55,vz:20,g:60,s})}
   }else if(T>=0&&!m._w0){m._w0=1;const Q=whP(m,0),S=PJ(Q[0],Q[1],Q[2]);G.fx.push({k:'fl',x:S[0],y:S[1],t:0,max:.12,r:8})}
   /* traînée (positions monde) */
-  if(T>=(m.kind==='oresh'?ORE.L:0)){m.tq=(m.tq||0)-dt;if(m.tq<=0){m.tq=m.kind==='oresh'?.09:.06;const Q=oreP(m,Math.min(m.dur,T));(m.tr=m.tr||[]).push([Q[0],Q[1],Q[2],G.t]);if(m.tr.length>(m.kind==='oresh'?120:40))m.tr.shift()}}}
+  if(T>=(m.kind==='oresh'?ORE.L:0)){m.tq=(m.tq||0)-dt;if(m.tq<=0){m.tq=m.kind==='oresh'?.09:.025;const Q=oreP(m,Math.min(m.dur,T));(m.tr=m.tr||[]).push([Q[0],Q[1],Q[2],G.t]);if(m.tr.length>(m.kind==='oresh'?120:60))m.tr.shift()}}}
 function debTick(dt){for(let i=ORE.deb.length-1;i>=0;i--){const d=ORE.deb[i];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=d.g*dt;d.rt+=d.wr*dt;
   if(d.k==='stg'&&Math.random()<.5)pAt(d.x,d.y,d.z,{s:'tr',r:3,gr:8,a:.35,life:2+Math.random(),w:.6,dr:.5});
   if(d.z<=0||d.t>12){if(d.z<=0)pAt(d.x,d.y,1,{s:'sg',vx:rnd(-20,20),vy:rnd(-10,10),vz:10,r:4,gr:10,a:.4,life:1.5,dr:.8});ORE.deb.splice(i,1)}}}
@@ -29588,7 +29588,7 @@ function scrDir(m,T){const a=oreP(m,T),b=oreP(m,Math.min(m.dur,T+.05)),c=T+.05>m
   if(c){S2=S;S=PJ(c[0],c[1],c[2])}let dx=S2[0]-S[0],dy=S2[1]-S[1];const l=Math.hypot(dx,dy);if(l<1e-4){dx=-KX;dy=-KY}return Math.atan2(dy,dx)}
 function trailDraw(m){const tr=m.tr;if(!tr||tr.length<2)return;const now=G.t,wh=m.kind==='owh';ctx.lineCap='round';
   for(let i=1;i<tr.length;i++){const a=tr[i-1],b=tr[i],age=now-b[3],A=PJ(a[0],a[1],a[2]),B=PJ(b[0],b[1],b[2]);
-    if(wh){const k=Math.max(0,1-age/1.2);if(k<=0)continue;ctx.strokeStyle=`rgba(255,${150+60*k|0},90,${.55*k})`;ctx.lineWidth=1+2.5*k}
+    if(wh){const k=Math.max(0,1-age/.9);if(k<=0)continue;ctx.strokeStyle=`rgba(255,${150+80*k|0},${90+60*k|0},${.7*k})`;ctx.lineWidth=1.2+3.4*k}
     else{const k=Math.max(0,1-age/9);if(k<=0)continue;ctx.strokeStyle=`rgba(235,238,240,${.5*k})`;ctx.lineWidth=2+7*(1-k)}
     ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()}}
 function busDraw(m){const T=Math.max(0,Math.min(m.t,m.dur)),Q=busP(m,T),tc=TC(m.team);if(T<.35)return;
@@ -29606,10 +29606,10 @@ function busDraw(m){const T=Math.max(0,Math.min(m.t,m.dur)),Q=busP(m,T),tc=TC(m.
     const k=(T-(m.dur-.45))/.45;ctx.fillStyle='#8d948f';ctx.fillRect(-2,-3,6,6);
     for(let i=0;i<6;i++){const a=i/6*6.283,ox=4+Math.cos(a)*1.2,oy=Math.sin(a)*3.2*(1+k*.6);ctx.fillStyle='#2b2e32';ctx.beginPath();ctx.moveTo(ox,oy-1.4);ctx.lineTo(ox+5,oy);ctx.lineTo(ox,oy+1.4);ctx.fill()}}
   ctx.restore()}
-function whDraw(w){if(w.t<0)return;const T=Math.min(w.t,w.dur),Q=whP(w,T),S=PJ(Q[0],Q[1],Q[2]),v=T/w.dur,ang=scrDir(w,T),re=Math.max(0,Math.min(1,(v-.3)/.45));
+function whDraw(w){if(w.t<0)return;const T=Math.min(w.t,w.dur),Q=whP(w,T),S=PJ(Q[0],Q[1],Q[2]),v=T/w.dur,ang=scrDir(w,T),re=Math.max(0,Math.min(1,(v-.1)/.35));
   {const a=Math.max(.08,.32-Q[2]/1200);ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.beginPath();ctx.ellipse(Q[0],Q[1],3+Q[2]*.012,1.6+Q[2]*.006,0,0,7);ctx.fill()}
   ctx.save();ctx.translate(S[0],S[1]);ctx.rotate(ang);ctx.scale(1.6,1.6);
-  if(re>0){ctx.globalCompositeOperation='lighter';const L=10+30*re,g=ctx.createLinearGradient(4,0,-L,0);g.addColorStop(0,`rgba(255,220,160,${.7*re})`);g.addColorStop(.35,`rgba(255,140,50,${.45*re})`);g.addColorStop(1,'rgba(255,80,20,0)');
+  if(re>0){ctx.globalCompositeOperation='lighter';/* onde de choc hypersonique */ctx.strokeStyle=`rgba(255,240,220,${.55*re})`;ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-9-8*re,-6-4*re);ctx.quadraticCurveTo(4,-2.6,8.6,0);ctx.quadraticCurveTo(4,2.6,-9-8*re,6+4*re);ctx.stroke();const L=16+52*re,g=ctx.createLinearGradient(4,0,-L,0);g.addColorStop(0,`rgba(255,220,160,${.7*re})`);g.addColorStop(.35,`rgba(255,140,50,${.45*re})`);g.addColorStop(1,'rgba(255,80,20,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(6,-2.4-re);ctx.quadraticCurveTo(-L*.4,-4-re*2,-L,0);ctx.quadraticCurveTo(-L*.4,4+re*2,6,2.4+re);ctx.fill();
     const rg=ctx.createRadialGradient(6,0,0,6,0,5+7*re);rg.addColorStop(0,`rgba(255,255,230,${.8*re})`);rg.addColorStop(.5,`rgba(255,160,60,${.4*re})`);rg.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(6,0,5+7*re,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
   const g=ctx.createLinearGradient(0,-2.6,0,2.6);g.addColorStop(0,'#55595f');g.addColorStop(.4,'#2c2f34');g.addColorStop(1,'#141619');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-2.7);ctx.lineTo(7.5,-.5);ctx.quadraticCurveTo(8.3,0,7.5,.5);ctx.lineTo(0,2.7);ctx.fill();
