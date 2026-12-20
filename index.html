@@ -6555,11 +6555,11 @@ function drawBld3(b){
   const x=b.tx*TS,y=b.ty*TS,w=b.w*TS,h=b.h*TS,tc=TC(b.team),S=bldSprite(b);
   if(b.prog<1){
     const f=.12+.88*b.prog,sw=S.c.width,shh=S.c.height,sy=shh*(1-f);
-    ctx.globalAlpha=.6;ctx.drawImage(S.c,0,sy,sw,shh-sy,x-S.Lm,y-S.Tm+sy/CS,sw/CS,(shh-sy)/CS);ctx.globalAlpha=1;
+    ctx.globalAlpha=.6;ctx.drawImage(S.c,0,sy,sw,shh-sy,x-S.Lm,y-S.Tm+sy/(S.cs||CS),sw/(S.cs||CS),(shh-sy)/(S.cs||CS));ctx.globalAlpha=1;
     ctx.strokeStyle='rgba(230,181,60,.7)';ctx.lineWidth=1;const top=S.H*f;
     for(let i=0;i<=4;i++){const a=P3(x+i*w/4,y+h,0),c=P3(x+i*w/4,y+h,top);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.stroke()}
     for(let z=6;z<top;z+=8){const a=P3(x,y+h,z),c=P3(x+w,y+h,z);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(c[0],c[1]);ctx.stroke()}
-  }else ctx.drawImage(S.c,x-S.Lm,y-S.Tm,S.c.width/CS,S.c.height/CS);
+  }else ctx.drawImage(S.c,x-S.Lm,y-S.Tm,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));
   bldDyn(b,x,y,w,h,tc);bldDamageFx(b,(BMH[b.type]||14)*KY);
   if((b.type==='well'||b.type==='gaswell')&&b.team===0&&b.prog>=1){ctx.fillStyle=b.conn?'#6fd08c':'#ff6a57';ctx.beginPath();ctx.arc(x+TS-6,y+6,3.2,0,7);ctx.fill()}
   if(b.prog<1){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+4,y+h/2-3,w-8,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+5,y+h/2-2,(w-10)*b.prog,4)}
@@ -6608,7 +6608,7 @@ function citySprite(b){
 }
 function drawCity3(b){
   const d=BT[b.type],x=b.tx*TS,y=b.ty*TS,w=b.w*TS,h=b.h*TS,H=d.bh,occ=b.team!==NEU,S=citySprite(b);
-  ctx.drawImage(S.c,x-S.Lm,y-S.Tm,S.c.width/CS,S.c.height/CS);
+  ctx.drawImage(S.c,x-S.Lm,y-S.Tm,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));
   /* dégâts, occupation et toits armés */
   const rx=-H*KX,ry=-H*KY,dmg=1-b.hp/b.mhp;
   if(dmg>.3){ctx.fillStyle=`rgba(20,16,12,${Math.min(.55,dmg*.6)})`;for(let i=0;i<Math.ceil(dmg*6);i++){const q=(b.id*13+i*71)%97/97,q2=(b.id*7+i*37)%89/89;ctx.beginPath();ctx.arc(x+rx+6+q*(w-12),y+ry+6+q2*(h-12),5+q*7,0,7);ctx.fill()}}
@@ -6947,7 +6947,7 @@ function drawWall3(b){
   if(!S){const c=document.createElement('canvas'),M=30;c.width=c.height=Math.ceil((32+M*2)*CS);const old=ctx;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,M*CS,M*CS);NOLOD=true;try{wallModel(b.conc,m)}catch(e){}NOLOD=false;ctx=old;S={c,M};BCACHE.set(k,S)}
   const x=b.tx*TS,y=b.ty*TS;
   if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
-  ctx.drawImage(S.c,x-S.M,y-S.M,S.c.width/CS,S.c.height/CS);ctx.globalAlpha=1;
+  ctx.drawImage(S.c,x-S.M,y-S.M,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.globalAlpha=1;
   const dmg=1-b.hp/b.mhp;if(dmg>.4){ctx.fillStyle=`rgba(20,16,12,${Math.min(.5,dmg*.6)})`;ctx.beginPath();ctx.arc(x+16-5,y+16-8,5+dmg*4,0,7);ctx.fill()}
   if(b.prog<1){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
 }
@@ -11955,7 +11955,7 @@ function hqAnimDraw(b){
     ctx.restore();ctx.globalAlpha=1;
   }
   const x=b.tx*TS,y=b.ty*TS,w=b.w*TS,h=b.h*TS;
-  if(eE>0){const S=bldSprite(b);ctx.globalAlpha=eE;ctx.drawImage(S.c,x-S.Lm,y-S.Tm,S.c.width/CS,S.c.height/CS);ctx.globalAlpha=1}
+  if(eE>0){const S=bldSprite(b);ctx.globalAlpha=eE;ctx.drawImage(S.c,x-S.Lm,y-S.Tm,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.globalAlpha=1}
   /* poussière soulevée pendant les mouvements de la structure */
   if(!LOD()&&p>.1&&p<.9&&Math.random()<.15){const W=WIN(),an=rnd(0,6.283);pAdd({s:W?'sw':'du',x:b.x+Math.cos(an)*rnd(20,44),y:b.y+Math.sin(an)*rnd(16,36),z:1,vz:rnd(2,6),vx:Math.cos(an)*rnd(4,12),vy:Math.sin(an)*rnd(4,12),r:3,gr:8,a:W?.4:.3,life:1.2,dr:.6,w:.4})}
   const v=b.pk!=null?b.pk:b.prog;
@@ -14855,7 +14855,7 @@ function gateBtn(){
       const t=G.place.type,d=BT[t];
       if(MODELS[t]&&t!=='gate'){
         const S=bldSprite({type:t,team:0,w:d.w,h:d.h,tx:g.tx,ty:g.ty});
-        ctx.save();ctx.globalAlpha=g.ok?.55:.32;ctx.drawImage(S.c,g.tx*TS-S.Lm,g.ty*TS-S.Tm,S.c.width/CS,S.c.height/CS);ctx.restore();
+        ctx.save();ctx.globalAlpha=g.ok?.55:.32;ctx.drawImage(S.c,g.tx*TS-S.Lm,g.ty*TS-S.Tm,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.restore();
       }
     }
   }catch(e){}
@@ -15152,7 +15152,7 @@ function gate3Sprite(dx,dy,team){
 function drawGate3(b,alpha){
   const S=gate3Sprite(b.gd[0],b.gd[1],b.team);
   ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;else if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
-  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.restore();
   if(b.prog<1&&alpha==null){const x=b.tx*TS,y=b.ty*TS;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
 }
 {const db=drawBld;drawBld=function(b){
@@ -15392,7 +15392,7 @@ drawGate3=function(b,alpha){
   }
   const S=gate3Sprite(b.gd[0],b.gd[1],b.team,st);
   ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;else if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
-  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.restore();
   if(b.prog<1&&alpha==null){const x=b.tx*TS,y=b.ty*TS;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
 };
 window.__v139={gateWant,gate3Sprite:(...a)=>gate3Sprite(...a)};
@@ -15493,7 +15493,7 @@ function gateFloorSprite(dx,dy){
 function drawGateFloor(b,alpha){
   const S=gateFloorSprite(b.gd[0],b.gd[1]);
   ctx.save();ctx.globalAlpha=alpha!=null?alpha:b.prog<1?.4+.5*b.prog:1;
-  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.restore();
 }
 /* le sol des portails est dessiné avec le minerai, avant décors, épaves et unités */
 {const dor=drawOre;drawOre=function(x0,y0,x1,y1){
@@ -15546,7 +15546,7 @@ drawGate3=function(b,alpha){
   }
   const S=gate3Sprite(b.gd[0],b.gd[1],b.team,st,b.lk);
   ctx.save();if(alpha!=null)ctx.globalAlpha=alpha;else if(b.prog<1)ctx.globalAlpha=.4+.5*b.prog;
-  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.restore();
   if(b.prog<1&&alpha==null){const x=b.tx*TS,y=b.ty*TS;ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(x+2,y+TS/2-3,TS-4,6);ctx.fillStyle='#e6b53c';ctx.fillRect(x+3,y+TS/2-2,(TS-6)*b.prog,4)}
 };
 /* ---------- verrouillage ---------- */
@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v248';
+const GAME_VER='v249';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -22412,16 +22412,18 @@ function r2LB(){if(R2M==='h'||R2M==='t'){R2SV=ctx;ctx=R2NUL}else if(R2M==='l')ct
 function r2LE(){if(R2M==='h'||R2M==='t')ctx=R2SV;else if(R2M==='l')ctx=R2NUL}
 function r2run(type,fn,u,tc,mode){const real=ctx;R2M=mode;R2REAL=real;R2CT=type;if(mode==='t'||mode==='l')ctx=R2NUL;
   try{fn(u,tc)}finally{ctx=real;R2M='f'}}
-const R2C=new Map(),R2MAX=260,R2QS=2,R2NB=64;
+const R2C=new Map(),R2MAX=420,R2NB=64,R2PXMAX=16e6;let R2QS=2,R2PX=0,R2T0=0,R2SP=0;
 /* emprise des sprites (unités du modèle) : [demi-largeur caisse, portée tourelle] */
 const R2EXT={tank:[22,30],htank:[26,38],bmpt:[23,26],apc:[19,18],ifv:[18,18],aa:[20,16],gepard:[20,22],mlrs:[22,14],kodiak:[26,4],ugv:[14,12]};
-function r2sprite(key,R,up,draw){let s=R2C.get(key);if(s){R2C.delete(key);R2C.set(key,s);return s}
+function r2sprite(key0,R,up,draw){const key=key0+'|'+R2QS;let s=R2C.get(key);if(s){R2C.delete(key);R2C.set(key,s);return s}
+  {const now=performance.now();if(now-R2T0>40){R2T0=now;R2SP=0}if(R2SP>10)for(const q of [4,3,2]){const f=q!==R2QS&&R2C.get(key0+'|'+q);if(f)return f}}const t0=performance.now();
   const x0=R+up*KX+4,y0=R+up*KY+4,w=2*R+up*KX+10,h=2*R+up*KY+10,c=document.createElement('canvas');c.width=Math.ceil(w*R2QS);c.height=Math.ceil(h*R2QS);
   const g=c.getContext('2d'),old=ctx,od=R2D;ctx=g;ctx.setTransform(R2QS,0,0,R2QS,x0*R2QS,y0*R2QS);R2D=2;
   try{draw()}catch(e){console.warn('ru2 sprite',key,e)}finally{ctx=old;R2D=od}
-  s={c,x0,y0,w,h};R2C.set(key,s);if(R2C.size>R2MAX)R2C.delete(R2C.keys().next().value);return s}
+  R2SP+=performance.now()-t0;s={c,x0,y0,w,h,px:c.width*c.height};R2C.set(key,s);R2PX+=s.px;
+  while(R2C.size>1&&(R2C.size>R2MAX||R2PX>R2PXMAX)){const k=R2C.keys().next().value,o=R2C.get(k);R2PX-=o.px||0;R2C.delete(k)}return s}
 const r2snap=a=>{const k=((Math.round(a/(Math.PI*2)*R2NB)%R2NB)+R2NB)%R2NB;return [k,k*Math.PI*2/R2NB]};
-function r2drawCached(type,fn,u,tc,K){const ex=R2EXT[type]||[24,24],sea=(G&&G.season)+(WIN()?'w':''),A=r2snap(u.a),ta=u.ta==null?u.a:u.ta,T=r2snap(ta);
+function r2drawCached(type,fn,u,tc,K){{let sc=2;try{const m=ctx.getTransform();sc=Math.hypot(m.a,m.b)}catch(e){}R2QS=sc<=2.15?2:sc<=3.15?3:4}const ex=R2EXT[type]||[24,24],sea=(G&&G.season)+(WIN()?'w':''),A=r2snap(u.a),ta=u.ta==null?u.a:u.ta,T=r2snap(ta);
   const fu=Object.create(u);fu.a=A[1];fu.ta=A[1];fu.mv=0;
   const hs=r2sprite(type+'|h|'+sea+'|'+tc+'|'+A[0],ex[0]*K,22*K,()=>{ctx.scale(K,K);r2run(type,fn,fu,tc,'h')});
   ctx.drawImage(hs.c,-hs.x0,-hs.y0,hs.w,hs.h);
@@ -26173,12 +26175,12 @@ const nb2Draw=(t,w,h,tc,stat)=>{const d=NB2[t];const sv=NSTAT,rd=R2D;NSTAT=stat;
   try{if(d.site){PALM='nato';patSite(0,r2pal()[0],tc,stat?0:.75)}else if(d.m){NM[d.m].fn({a:0,ta:.3,id:1,mv:0},tc)}else if(!stat&&d.live){d.live({a:.4,id:1,cargo:[]},tc)}}
   finally{ctx.restore();NSTAT=sv;R2D=rd}};
 setTimeout(()=>{const o=bldSprite;bldSprite=function(b){if(!nb2On(b))return o.apply(this,arguments);const d=NB2[b.type];
-  const k='nb2|'+b.type+'|'+b.team+'|'+G.season;let s=BCACHE.get(k);if(s)return s;
+  return window.__bq('nb2|'+b.type+'|'+b.team+'|'+G.season,Q=>{
   const w=b.w*TS,h=b.h*TS,H=Math.max(BMH[b.type]||14,d.H),Lm=H*KX+30,Tm=H*KY+30,Rm=H*SDX+40,Bm=H*SDY+30;
-  const c=document.createElement('canvas');c.width=Math.ceil((w+Lm+Rm)*CS);c.height=Math.ceil((h+Tm+Bm)*CS);
-  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,Lm*CS,Tm*CS);NOLOD=true;
+  const c=document.createElement('canvas');c.width=Math.ceil((w+Lm+Rm)*Q);c.height=Math.ceil((h+Tm+Bm)*Q);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(Q,0,0,Q,Lm*Q,Tm*Q);NOLOD=true;
   try{nb2Draw(b.type,w,h,TC(b.team),true)}catch(e){console.warn('bâtiment OTAN v248',b.type,e)}finally{NOLOD=ol;ctx=old}
-  s={c,Lm,Tm,H};BCACHE.set(k,s);return s}},0);
+  return {c,Lm,Tm,H}})}},0);
 setTimeout(()=>{const o=bldDyn;bldDyn=function(b,x,y,w,h,tc){if(!nb2On(b))return o.apply(this,arguments);const d=NB2[b.type];
   const f=d.live||d.dyn;if(!f||(b.prog<1&&!d.live))return;const sv=R2D;R2D=LOD()?1:2;ctx.save();ctx.translate(x+w/2,y+h/2);try{d.live?d.live(b,tc):d.dyn(b,x+w/2,y+h/2,tc)}catch(e){}finally{ctx.restore();R2D=sv}}},0);
 setTimeout(()=>{const o=sbThumb;sbThumb=function(t){if(!NB2[t]||!G||(G.fac&&G.fac[0]==='ru'))return o.apply(this,arguments);
@@ -26312,15 +26314,20 @@ NBM.repairbay={H:34,f(x,y,w,h,tc){const BG='#c6b58f',DK='#2a2b28',OD='#5b6145';
   rbGantry(x+8,y+40,30,10,12,'#d9a72e');
   flagAt(x+92,y+44,1.5,tc)}};
 NBM.hq.dyn=(b,x,y,w,h,tc)=>flagAt(x+92,y+88,1.5,tc);
+/* v249 : sprites des bâtiments OTAN à la résolution de l'écran (1,6 à 4,8), un seul par bâtiment, 12 ms de rendu par 40 ms au plus */
+window.__bq=(base,make)=>{let sc=1;try{const m=ctx.getTransform();sc=Math.hypot(m.a,m.b)}catch(e){}const q=sc<=1.7?CS:sc<=2.5?2.4:sc<=3.3?3.2:4.8,k=base+'|'+q;
+  let s=BCACHE.get(k);if(s)return s;const H=window.__bqH||(window.__bqH=new Map()),pv=H.get(base),now=performance.now();
+  if(now-(window.__bqT||0)>40){window.__bqT=now;window.__bqS=0}if(pv&&BCACHE.get(pv.k)===pv&&window.__bqS>12)return pv;
+  const t0=performance.now();s=make(q);window.__bqS+=performance.now()-t0;s.cs=q;s.k=k;BCACHE.set(k,s);if(pv&&pv.k!==k)BCACHE.delete(pv.k);H.set(base,s);return s};
 /* branchement : bâtiments OTAN (toute équipe non russe) */
 const nbOn=b=>b&&NBM[b.type]&&b.team!==NEU&&ffRuFac(b.team)!=='ru';
 setTimeout(()=>{const o=bldSprite;bldSprite=function(b){if(!nbOn(b))return o.apply(this,arguments);const m=NBM[b.type];
-  const k='nb1|'+b.type+'|'+b.team+'|'+G.season;let s=BCACHE.get(k);if(s)return s;
+  return window.__bq('nb1|'+b.type+'|'+b.team+'|'+G.season,Q=>{
   const w=b.w*TS,h=b.h*TS,H=Math.max(BMH[b.type]||20,m.H||40),Lm=H*KX+30,Tm=H*KY+30,Rm=H*SDX+40,Bm=H*SDY+30;
-  const c=document.createElement('canvas');c.width=Math.ceil((w+Lm+Rm)*CS);c.height=Math.ceil((h+Tm+Bm)*CS);
-  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,Lm*CS,Tm*CS);NOLOD=true;
+  const c=document.createElement('canvas');c.width=Math.ceil((w+Lm+Rm)*Q);c.height=Math.ceil((h+Tm+Bm)*Q);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(Q,0,0,Q,Lm*Q,Tm*Q);NOLOD=true;
   try{m.f(0,0,w,h,TC(b.team))}catch(e){console.warn('bâtiment OTAN',b.type,e)}finally{NOLOD=ol;ctx=old}
-  s={c,Lm,Tm,H};BCACHE.set(k,s);return s}},0);
+  return {c,Lm,Tm,H}})}},0);
 setTimeout(()=>{const o=bldDyn;bldDyn=function(b,x,y,w,h,tc){if(!nbOn(b))return o.apply(this,arguments);const d=NBM[b.type].dyn;if(d&&b.prog>=1)try{d(b,x,y,w,h,tc)}catch(e){}}},0);
 setTimeout(()=>{const o=sbThumb;sbThumb=function(t){const m=NBM[t];if(!m||!G||(G.fac&&G.fac[0]==='ru'))return o.apply(this,arguments);
   const q=thumbK(),k='nb1|'+t+'|'+G.season+'|'+q;if(RU_TH.has(k))return RU_TH.get(k);
@@ -26370,7 +26377,7 @@ function ruHqAnim(b){
     ctx.save();ctx.translate(b.x,b.y);ctx.scale(k,k);ctx.globalAlpha=1-fade;
     try{r3AstroDep(fu,tc,{leg,eC})}catch(e){console.warn('ru hq anim',e)}finally{ctx.restore();ctx.globalAlpha=1;R2D=d0;R2ON=o0}}
   /* 2. le bâtiment du PC s'élève du sol : silhouette en filigrane, puis révélé de bas en haut, ligne de soudure dorée */
-  if(rise>0){const S=bldSprite(b),sx=x-S.Lm,sy=y-S.Tm,sw=S.c.width/CS,shh=S.c.height/CS;
+  if(rise>0){const S=bldSprite(b),sx=x-S.Lm,sy=y-S.Tm,sw=S.c.width/(S.cs||CS),shh=S.c.height/(S.cs||CS);
     if(S.ty==null){S.ty=18;S.by=shh;try{const cw=S.c.width,chh=S.c.height,d=S.c.getContext('2d').getImageData(0,0,cw,chh).data,row=j=>{for(let i=3;i<cw*4;i+=16)if(d[j*cw*4+i]>60)return 1;return 0};
       let j=0;while(j<chh&&!row(j))j++;S.ty=j/CS;j=chh-1;while(j>0&&!row(j))j--;S.by=(j+1)/CS}catch(e){}}
     const top=sy+S.ty,bot=sy+S.by,yc=bot-(bot-top)*rise;
@@ -26402,7 +26409,7 @@ function ruHqCrane(b){
   /* 2. le bâtiment : la base, puis les étages de bas en haut, échafaudage au niveau du chantier */
   let yc=null,S=null,sx=0,sy=0,rows=null;
   const lev=base<1?.2*base:.2+.8*rise;
-  if(lev>0){S=bldSprite(b);sx=x-S.Lm;sy=y-S.Tm;const sw=S.c.width/CS,shh=S.c.height/CS;rows=r3SprRows(S);
+  if(lev>0){S=bldSprite(b);sx=x-S.Lm;sy=y-S.Tm;const sw=S.c.width/(S.cs||CS),shh=S.c.height/(S.cs||CS);rows=r3SprRows(S);
     const top=sy+S.ty,bot=sy+S.by;yc=bot-(bot-top)*lev;
     ctx.save();ctx.beginPath();ctx.rect(sx-4,yc,sw+8,sy+shh-yc+4);ctx.clip();ctx.drawImage(S.c,sx,sy,sw,shh);ctx.restore();
     if(lev<1){const row=j=>{const k=Math.round((j-sy)*CS);return rows[k]||null};
@@ -28188,7 +28195,7 @@ const RUG3=new Map(),RUGF=new Map();
     try{ruGateFloorModel(Math.atan2(b.gd[1],b.gd[0]),Math.hypot(b.gd[0],b.gd[1])*96)}catch(e){console.warn('ru gatefloor',e)}finally{ctx=old;NOLOD=ol}
     S={c};RUGF.set(k,S)}
   ctx.save();ctx.globalAlpha=alpha!=null?alpha:b.prog<1?.4+.5*b.prog:1;
-  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/CS,S.c.height/CS);ctx.restore();
+  ctx.drawImage(S.c,(b.tx-1)*TS-G3M,(b.ty-1)*TS-G3M,S.c.width/(S.cs||CS),S.c.height/(S.cs||CS));ctx.restore();
 }}
 /* 2) Victoire d'un joueur russe : hymne russe (fichier de Theo, 19 s, niveau calé sur la Brabançonne) à la place de la Brabançonne */
 const VIC_RU={buf:null,load:null};
