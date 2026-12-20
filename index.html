@@ -17877,7 +17877,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v253';
+const GAME_VER='v254';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -26151,7 +26151,7 @@ NM.mechreme={L:12,fn(u,tc){PALM='mtp';const a=u.a;soldier(a,{pk:'mtp',V:'#6f6849
 NGAME=true;
 /* type de jeu : [clé du cache, modèle, échelle, sans cache (modèle très haut)] */
 const NT={tank:['n_tank','leo2a7',.95],htank:['n_htank','chall3',1.08],apc:['n_apc','griffon',1.2],ifv:['n_ifv','bradley',.95],aa:['n_aa','mshorad',.95],gepard:['n_gep','gepard',1],jammer:['n_jam','lmadis',1.25],ugv:['n_ugv','themis',1.2],kodiak:['n_kod','kodiak',.95],
- harv:['n_harv','mandump',1.2],mcv:['n_mcv','manpc',1.15],doz:['n_doz','d7',1.15],rep:['n_rep','m88',1.1,1],ambulance:['n_amb','boxeramb',1.05],mlrs:['n_mlrs','himars',1.25,0,u=>'~'+Math.round((u.mel||0)*5)],icbm:['n_icbm','darkeagle',1.5,1],caesar:['n_cae','caesar6',1.15],laser:['n_las','demshorad',1.15],swarm:['n_swm','fmtvcoy',1.3],
+ harv:['n_harv','mandump',1.2],mcv:['n_mcv','manpc',1.15],doz:['n_doz','d7',1.15],rep:['n_rep','m88',1.1,1],ambulance:['n_amb','boxeramb',1.05],mlrs:['n_mlrs','himars',1.25,u=>(u.mel>.002&&u.mel<.998)||u.sv>0,u=>'~'+Math.round((u.mel||0)*5)],icbm:['n_icbm','darkeagle',1.5,1],caesar:['n_cae','caesar6',1.15],laser:['n_las','demshorad',1.15],swarm:['n_swm','fmtvcoy',1.3],
  drone:['n_drn','warmate',1.1],fpv:['n_fpv','archer',1.1],idrone:['n_idr','roadrunner',1]};
 Object.assign(R2EXT,{n_tank:[24,37],n_htank:[24,37],n_apc:[20,14],n_ifv:[21,19],n_aa:[21,20],n_gep:[22,22],n_jam:[14,8],n_ugv:[13,10],n_kod:[28,4],
  n_harv:[18,4],n_mcv:[21,6],n_doz:[19,4],n_rep:[26,4],n_amb:[21,4],n_mlrs:[16,14],n_icbm:[27,4],n_cae:[23,4],n_las:[19,14],n_swm:[16,12],n_drn:[12,4],n_fpv:[12,4],n_idr:[12,4],n_tur:[24,26],n_patl:[26,4]});
@@ -26159,7 +26159,7 @@ R2LIVE.n_gep=1;
 {const o=drawUnit;drawUnit=function(u){const d=u&&NT[u.type];
   if(!d||(typeof isRuU==='function'&&isRuU(u)))return o.apply(this,arguments);
   const key=d[0],M=NM[d[1]],K=d[2],sv=VEH3[u.type];if(!M)return o.apply(this,arguments);R2D=(NOLOD||(HIQ()&&G.cam.z>=1))?2:(G.cam.z>=.7?1:0);
-  VEH3[u.type]=(uu,tc)=>{if(!NOLOD&&R2CACHE&&!d[3]){const kk=d[4]?key+d[4](uu):key;if(!R2EXT[kk])R2EXT[kk]=R2EXT[key];if(d[4]&&R2LIVE[key])R2LIVE[kk]=1;r2drawCached(kk,M.fn,uu,tc,K);return}R2CT=key;ctx.save();ctx.scale(K,K);try{M.fn(uu,tc)}finally{ctx.restore()}};
+  VEH3[u.type]=(uu,tc)=>{if(!NOLOD&&R2CACHE&&!(typeof d[3]==='function'?d[3](uu):d[3])){const kk=d[4]?key+d[4](uu):key;if(!R2EXT[kk])R2EXT[kk]=R2EXT[key];if(d[4]&&R2LIVE[key])R2LIVE[kk]=1;r2drawCached(kk,M.fn,uu,tc,K);return}R2CT=key;ctx.save();ctx.scale(K,K);try{M.fn(uu,tc)}finally{ctx.restore()}};
   const r0=R2ON;R2ON=!LOD();try{return o.apply(this,arguments)}finally{R2ON=r0;if(sv)VEH3[u.type]=sv;else delete VEH3[u.type]}}}
 
 /* bâtiments : modèle centré sur l'emprise (a = 0) ; « live » = partie redessinée à chaque image */
