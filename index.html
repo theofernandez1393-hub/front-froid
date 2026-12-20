@@ -2481,7 +2481,7 @@ function updArty(u,dt){
   else if(o&&o.t==='fire'){tx=o.x;ty=o.y}
   else if(o){u.order=null;return}
   else{
-    if(ic){if(u.er>0)lower();return}
+    if(ic){/* v256 : reste dressé */if(u.er>0&&!u.icn)lower();return}
     if(u.rl>0||u.sc>0)return;
     u.sc=.5;tg=findEnemy(u,D.rng);if(!tg)return;tx=tg.x;ty=tg.y;
   }
@@ -10654,7 +10654,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=209;
+const DUEL_VER=210;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17878,7 +17878,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v255';
+const GAME_VER='v256';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -26378,8 +26378,8 @@ const nMisDraw=(fn,x,y,K,tc,ang,tail,gr)=>{const rd=R2D;R2D=2;ctx.save();ctx.tra
 /* missile en vol (silo et sous-marin : sans « kind ») */
 window.__nMis=(m,x,y,h,ang,p)=>{if(!nMisOn(m.team))return false;const k=m.kind,sub=!k&&(m.mn||(m.src&&(m.src.type==='sub'||m.src.type==='icbm')));
   if(k!=='icbm'&&k!=='nbomb'&&!sub)return false;const tc=TC(m.team),big=k==='nbomb';
-  const sa=Math.max(.08,.3-h/1400);ctx.fillStyle=`rgba(0,0,0,${sa})`;ctx.beginPath();ctx.ellipse(x+h*.3,y+h*.18,(big?36:20)*(1+h/400),big?9:5,ang,0,7);ctx.fill();
-  if(big)nMisDraw(nTitan,x,y-h,3,tc,ang,-12.8,6.5);else nMisDraw(nDarkEagle,x,y-h,2.8,tc,ang,-10.6,4.6);return true};
+  const sa=Math.max(.08,.3-h/1400);ctx.fillStyle=`rgba(0,0,0,${sa})`;ctx.beginPath();ctx.ellipse(x+h*.3,y+h*.18,(big?36:13)*(1+h/400),big?9:3.4,ang,0,7);ctx.fill();
+  if(big)nMisDraw(nTitan,x,y-h,3,tc,ang,-12.8,6.5);else nMisDraw(nDarkEagle,x,y-h,1.8,tc,ang,-10.6,3.4);return true};
 /* intercepteurs : PAC-3 MSE pour l'OTAN */
 {const o=interceptor;interceptor=function(a){let tm=a.tm;if(tm==null&&a.m&&G.fac){const f=G.fac.findIndex((v,i)=>i!==a.m.team&&v!==undefined);tm=f<0?0:f}
   if(tm==null||!nMisOn(tm))return o.apply(this,arguments);const ang=Math.atan2(a.vy||0,a.vx||1);
