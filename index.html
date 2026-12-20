@@ -10655,7 +10655,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=215;
+const DUEL_VER=216;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17880,7 +17880,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v264';
+const GAME_VER='v265';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -29556,7 +29556,9 @@ function oreKillFx(m){const Q=oreP(m,Math.max(0,Math.min(m.t,m.dur))),S=PJ(Q[0],
       oreSepFx(m)}
     if(add.length)G.ms.push(...add)}}catch(e){if(typeof ffErr==='function')ffErr('Oreshnik',e)}
   const before=G.ms.filter(m=>m.kind==='owh');
-  const r=o.apply(this,arguments);
+  /* v265 : pour les Patriot, le porteur vise la vraie cible et sa trace au sol est sa vraie position */
+  const sw=[];try{for(const m of G.ms)if(m.kind==='oresh'&&!m.dead&&m.t<m.dur){const p=Math.min(.999,m.t/m.dur),Q=busP(m,m.t);sw.push([m,m.x0,m.y0,m.x1,m.y1]);m.x1=m.tx;m.y1=m.ty;m.x0=(Q[0]-m.tx*p)/(1-p);m.y0=(Q[1]-m.ty*p)/(1-p)}}catch(e){}
+  let r;try{r=o.apply(this,arguments)}finally{for(const a of sw){a[0].x0=a[1];a[0].y0=a[2];a[0].x1=a[3];a[0].y1=a[4]}}
   try{for(const w of before)if(!G.ms.includes(w)&&!w.dead)oreImpactFx(w)}catch(e){}
   return r}}
 {const o=mPos;mPos=function(m,p){if(oreK(m)){const T=Math.max(0,Math.min(m.dur,p*m.dur)),Q=oreP(m,T),S=PJ(Q[0],Q[1],Q[2]);return [S[0],S[1]+Q[2],Q[2],0]}return o.apply(this,arguments)}}
