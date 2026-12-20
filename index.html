@@ -2414,7 +2414,7 @@ function updMissiles(dt){
         const AR=ABM_R*defuK(b);if(dist(b.x,b.y,gx,gy)>AR&&!(dist(b.x,b.y,m.x1,m.y1)<AR&&dist(b.x,b.y,gx,gy)<AR*2.2))continue;
         while(b.abm>0&&m.hit+m.inc<2){
           b.abm--;m.inc++;
-          G.ab.push({x:b.x+rnd(-8,8),y:b.y-10,m,sp:ABM_SP+rnd(-30,30),t:0});
+          /* v252 : Patriot qui vise */b.a=Math.atan2((m.cy!=null?m.cy:m.y1)-b.y,(m.cx!=null?m.cx:m.x1)-b.x);b.abT=G.t;G.ab.push({x:b.x+rnd(-8,8),y:b.y-10,m,sp:ABM_SP+rnd(-30,30),t:0,tm:b.team});
           G.fx.push({k:'fl',x:b.x,y:b.y,t:0,max:.15,r:20});
         }
         if(m.hit+m.inc>=2)break;
@@ -17877,7 +17877,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v251';
+const GAME_VER='v252';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -19543,7 +19543,7 @@ function carrierGuns(u,dt){
     if(m.dead||!interceptable(m)||!(m.t>.6)||(m.hit||0)+(m.inc||0)>=2||!foe(u.team,m.team))continue;
     const p=Math.min(1,m.t/m.dur),gx=m.x0+(m.x1-m.x0)*p,gy=m.y0+(m.y1-m.y0)*p;
     if(dist(u.x,u.y,gx,gy)>ABM_R&&!(dist(u.x,u.y,m.x1,m.y1)<ABM_R&&dist(u.x,u.y,gx,gy)<ABM_R*2.2))continue;
-    while(u.abm>0&&(m.hit||0)+(m.inc||0)<2){u.abm--;m.inc=(m.inc||0)+1;const q=nvPt(u,CVW.p[0],CVW.p[1]);G.ab.push({x:q[0],y:q[1]-16,m,sp:ABM_SP+rnd(-30,30),t:0});G.fx.push({k:'fl',x:q[0],y:q[1]-16,t:0,max:.15,r:20})}
+    while(u.abm>0&&(m.hit||0)+(m.inc||0)<2){u.abm--;m.inc=(m.inc||0)+1;const q=nvPt(u,CVW.p[0],CVW.p[1]);G.ab.push({x:q[0],y:q[1]-16,m,sp:ABM_SP+rnd(-30,30),t:0,tm:u.team});G.fx.push({k:'fl',x:q[0],y:q[1]-16,t:0,max:.15,r:20})}
     if(u.abm<=0)break;
   }
   gatTick(u,0,CVW.g1[0],CVW.g1[1],dt);gatTick(u,1,CVW.g2[0],CVW.g2[1],dt);
@@ -22912,6 +22912,9 @@ const bolts=function(a,f0,f1,r,z,n){ctx.fillStyle='rgba(0,0,0,.35)';for(let i=0;
 const lamp=(a,f,r,z,c,rad)=>{const p=R2P(a,f,r,z);ctx.fillStyle=c||'#e8e2bd';ctx.beginPath();ctx.arc(p[0],p[1],rad||.5,0,7);ctx.fill()};
 
 const NM={},NMAP={};let TCC='#2f6fd6';
+let NWALK=null,NPTA=null;const NPF=-6;
+const NTA=(u,k,back)=>u&&u[k]!=null?u[k]:(u?u.a:0)+(back?Math.PI:0);
+const atPiv=(a,f,r,t,fn)=>{const w=R2W(a,f,r);ctx.save();ctx.translate(w[0],w[1]);try{fn(t)}finally{ctx.restore()}};
 let boxerHull,cab,carrier,fmtv,hemtt,hemttD,hiTrack,humvee,hxCab,jltv,manCab,manLauncher,patRadar,prone,soldier,strykerHull,tankHull,tankRear,tiltBox;
 /* --- m-usine.js --- */
 /* Lot « Usine » : chars, transports, antiaériens, robots, génie (OTAN). Repère : f avant, r droite, z haut. */
@@ -23923,9 +23926,10 @@ manLauncher=function manLauncher(a,C,tc,el){const W=10;r2shadow(a,r2sym([[16.5,5
   /* groupe et coffres derrière la cabine */
   r2box(a,7.6,0,3.6,9.4,3.3,4.8,sh(C,.92),{camo:'pat',cl:30,cw:10,edge:'rgba(0,0,0,.3)',snow:1});r2louv(a,6,9.2,-3.6,3.6,8.12,6);
   r2box(a,-4.6,0,21.4,9.6,3.3,.9,'#3a3c35',{edge:'rgba(0,0,0,.35)'});for(const s of [-1,1])r2box(a,-1,s*4.2,8,1.2,4.2,1.4,sh(C,.85));
-  /* lanceur relevé : 4 conteneurs (2 × 2) dans un cadre à treillis */
-  const f0=-15.4,z0=5.6,L=18.5,w=8.6,h=6.6,ce=Math.cos(el),se=Math.sin(el),P=(u,v,s)=>[f0+u*ce-s*se,v,z0+u*se+s*ce];
-  for(const s of [-1,1])r2ln(a,-2,s*3,4.4,...P(7,s*3,0),'#30332c',.8);
+  /* lanceur relevé : 4 conteneurs (2 × 2) dans un cadre à treillis (v252 : pivote autour de NPF vers NPTA) */
+  r2TB(a,NPF,0);{const aH=a;{const a=NPTA==null?aH:NPTA;
+  const f0=-15.4-NPF,z0=5.6,L=18.5,w=8.6,h=6.6,ce=Math.cos(el),se=Math.sin(el),P=(u,v,s)=>[f0+u*ce-s*se,v,z0+u*se+s*ce];
+  for(const s of [-1,1])r2ln(a,-2-NPF,s*3,4.4,...P(7,s*3,0),'#30332c',.8);
   tiltBox(a,f0,0,z0,L,w,h,el,C,{ribs:7});
   for(const s of [-1,1])if(r2vis(a,s)){ctx.strokeStyle='rgba(20,22,18,.55)';ctx.lineWidth=.3;ctx.beginPath();for(let k=0;k<6;k++){const u0=k*L/6,u1=(k+1)*L/6;const p=R2P(a,...P(u0,s*w/2,0)),q=R2P(a,...P(u1,s*w/2,h)),p2=R2P(a,...P(u0,s*w/2,h)),q2=R2P(a,...P(u1,s*w/2,0));ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.moveTo(p2[0],p2[1]);ctx.lineTo(q2[0],q2[1])}ctx.stroke();
     const m1=R2P(a,...P(0,s*w/2,h/2)),m2=R2P(a,...P(L,s*w/2,h/2));ctx.strokeStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.moveTo(m1[0],m1[1]);ctx.lineTo(m2[0],m2[1]);ctx.stroke()}
@@ -23933,7 +23937,7 @@ manLauncher=function manLauncher(a,C,tc,el){const W=10;r2shadow(a,r2sym([[16.5,5
   /* couvercles des 4 conteneurs au sommet */
   for(const v of [-1,1])for(const s0 of [0,1]){const v0=v<0?-w/2+.3:.3,v1=v<0?-.3:w/2-.3,a0=s0*h/2+.3,a1=s0*h/2+h/2-.3;r2q(a,[P(L+.02,v0,a0),P(L+.02,v1,a0),P(L+.02,v1,a1),P(L+.02,v0,a1)],sh(C,.9));
     const c=R2P(a,...P(L+.04,(v0+v1)/2,(a0+a1)/2));ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(c[0],c[1],.5,0,7);ctx.fill()}
-  r2mark(a,11.5,0,zc+.02,2,5,tc)}
+  }}r2TE();r2mark(a,11.5,0,zc+.02,2,5,tc)}
 patRadar=function patRadar(a,C){r2shadow(a,r2sym([[7,4],[-8,4]]),3);r2wheels(a,[-2.6,-5.6],8,1.6,1.4);r2ln(a,6,0,2,10,0,1.6,'#2b2d28',.6);
   r2box(a,0,0,14,8,2.2,1,'#2b2d28');r2box(a,-1,0,11,7.6,3.2,5.4,C,{camo:'prd',cl:14,cw:8,edge:'rgba(0,0,0,.3)',snow:1});
   /* antenne à balayage électronique, inclinée vers l'arrière */
@@ -24436,7 +24440,7 @@ NM.ffg62={L:48,nav:1,fn(u,tc){const a=u.a,C=HG(),D=SEAS('#5d6366','#6a6f72','#8d
   rail(a,[[28,0],[22,2.3],[14,3.4],[-26,3.6]],zD);rail(a,[[28,0],[22,-2.3],[14,-3.4],[-26,-3.6]],zD);
   /* plage avant : brise-lames, canon de 57 furtif, 32 cellules Mk 41, guindeau */
   r2q(a,[[24,-.3,zD+.01],[26.6,-.3,zD+.01],[26.6,.3,zD+.01],[24,.3,zD+.01]],'#3a3d40');for(const s of [-1,1])dot(a,25.4,s*.9,zD+.05,.3,'#3a3d40');
-  r2fr(a,[[19.6,-2.4],[18.6,-3],[18.6,3],[19.6,2.4]],zD,[[19.6,-2.4],[19.2,-2.8],[19.2,2.8],[19.6,2.4]],zD+.8,C);navGun(a,21.6,0,zD,C,2.8,1);
+  r2fr(a,[[19.6,-2.4],[18.6,-3],[18.6,3],[19.6,2.4]],zD,[[19.6,-2.4],[19.2,-2.8],[19.2,2.8],[19.6,2.4]],zD+.8,C);atPiv(a,21.6,0,NTA(u,'ta1'),t=>navGun(t,0,0,zD,C,2.8,1));
   r2fr(a,[[17.6,-2.1],[13.4,-2.1],[13.4,2.1],[17.6,2.1]],zD,[[17.6,-2.1],[13.4,-2.1],[13.4,2.1],[17.6,2.1]],zD+.3,sh(D,1.05));vls(a,15.5,0,4,8,zD+.31,'#7a8085');
   /* bloc passerelle à radars SPY-6 sur 3 faces */
   r2fr(a,[[12.6,-3.2],[4.4,-3.4],[4.4,3.4],[12.6,3.2]],zD,[[11.8,-2.9],[4.6,-3.1],[4.6,3.1],[11.8,2.9]],zD+3.6,C,{edge:'rgba(0,0,0,.3)',top:sh(C,1.03)});
@@ -24446,14 +24450,14 @@ NM.ffg62={L:48,nav:1,fn(u,tc){const a=u.a,C=HG(),D=SEAS('#5d6366','#6a6f72','#8d
   if(r2fvis(a,1))spy([[10.62,-1.3,zD+4],[10.62,1.3,zD+4],[10.3,1.2,zD+6.1],[10.3,-1.2,zD+6.1]]);for(const s of [-1,1])if(r2vis(a,s))spy([[9.4,s*2.82,zD+4],[7,s*2.92,zD+4],[7,s*2.6,zD+6.1],[9.4,s*2.5,zD+6.1]]);
   /* mât intégré, radars et antennes */
   frus(a,7.6,0,2.2,2,zD+6.4,2.4,.7,sh(C,.95));r2ln(a,7.6,0,zD+8.8,7.6,0,zD+14.6,'#4a4f53',.45);mastL(a,7.6,0,zD+10,4);r2box(a,7.6,0,.9,2.6,zD+11.6,.3,'#3a3d40');dot(a,7.6,0,zD+14.8,.35,'#e8eaeb');
-  for(const s of [-1,1]){dot(a,6.2,s*2.4,zD+6.9,.55,'#e8eaeb');r2gun(a,8.4,s*3.3,zD+3.9,1.4,.2,'#3a3d40',[])}
+  for(const s of [-1,1]){dot(a,6.2,s*2.4,zD+6.9,.55,'#e8eaeb');atPiv(a,8.4,s*3.3,NTA(u,'ta2'),t=>r2gun(t,0,0,zD+3.9,1.4,.2,'#3a3d40',[]))}
   /* milieu : lanceurs NSM, bossoirs, cheminée furtive */
   harpoon(a,2,-1.4,zD,-1);harpoon(a,2,1.4,zD,1);r2fr(a,[[1,-2.8],[-4.6,-3],[-4.6,3],[1,2.8]],zD,[[.6,-2.4],[-4.2,-2.6],[-4.2,2.6],[.6,2.4]],zD+3.4,C,{edge:'rgba(0,0,0,.3)'});
   r2fr(a,[[-.6,-1.6],[-3.6,-1.6],[-3.6,1.6],[-.6,1.6]],zD+3.4,[[-1.4,-1.1],[-3.4,-1.1],[-3.4,1.1],[-1.4,1.1]],zD+5.6,sh(C,.97));for(const s of [-1,1])r2q(a,[[-1.6,s*.25,zD+5.62],[-3.2,s*.25,zD+5.62],[-3.2,s*.9,zD+5.62],[-1.6,s*.9,zD+5.62]],'#1f2123');
   for(const s of [-1,1]){r2box(a,-6,s*3,1,.4,zD,1.6,'#4a4f53');lifeR(a,-9,s*3.3,zD,4)}
   /* hangar, RAM, plateforme hélicoptère */
   r2fr(a,[[-5,-3.4],[-12.6,-3.5],[-12.6,3.5],[-5,3.4]],zD,[[-5.4,-3.1],[-12.6,-3.2],[-12.6,3.2],[-5.4,3.1]],zD+3.6,C,{edge:'rgba(0,0,0,.3)'});if(r2fvis(a,-1))r2q(a,[[-12.62,-2.4,zD],[-12.62,2.4,zD],[-12.62,2.4,zD+3],[-12.62,-2.4,zD+3]],'#3a3f44');
-  bx(a,-8,0,2,2,zD+3.6,.8,sh(C,.9));vcy(a,-8,0,.9,zD+4.4,1,'#d7d9da',{nosnow:1});r2box(a,-7.4,0,1.2,1.6,zD+5,1,'#c7cacc');
+  bx(a,-8,0,2,2,zD+3.6,.8,sh(C,.9));atPiv(a,-8,0,NTA(u,'ta3',1),t=>{vcy(t,0,0,.9,zD+4.4,1,'#d7d9da',{nosnow:1});r2box(t,.6,0,1.2,1.6,zD+5,1,'#c7cacc');r2gun(t,1.1,0,zD+5.5,1.2,.22,'#3a3d40',[])});
   helideck(a,-20,0,13,7,zD+.01);r2q(a,[[-14.4,-.3,zD+.02],[-25.6,-.3,zD+.02],[-25.6,.3,zD+.02],[-14.4,.3,zD+.02]],'rgba(240,200,40,.55)');for(const s of [-1,1])r2box(a,-26.6,s*2.6,.6,.6,zD,.6,'#4a4f53');
   flagN(a,-27,0,zD+2,'#1e2f6e');r2mark(a,8.2,0,zD+6.42,1.4,1.4,tc0(tc))}};
 
@@ -24464,13 +24468,13 @@ NM.t45={L:56,nav:1,fn(u,tc){const a=u.a,C=SEAS('#a3a8ab','#aaaeb0','#b9bdc0'),D=
   rail(a,[[33.6,0],[26,2.7],[18,4.1],[-33,3.9]],zD);rail(a,[[33.6,0],[26,-2.7],[18,-4.1],[-33,-3.9]],zD);
   /* plage avant : guindeaux, canon 4,5 pouces, 48 Sylver, Harpoon */
   for(const s of [-1,1])dot(a,30.5,s*.8,zD+.05,.35,'#3a3d40');r2q(a,[[28.6,-.25,zD+.01],[32.4,-.25,zD+.01],[32.4,.25,zD+.01],[28.6,.25,zD+.01]],'#3a3d40');
-  r2fr(a,[[27.2,-1.4],[24.2,-1.6],[24.2,1.6],[27.2,1.4]],zD,[[26.6,-.9],[24.4,-1.1],[24.4,1.1],[26.6,.9]],zD+1.2,C,{edge:'rgba(0,0,0,.35)'});r2gun(a,26.6,0,zD+.7,3.4,.32,sh(C,.75),[[2.8,.42,0,'#3a3d40']]);
+  atPiv(a,25.7,0,NTA(u,'g1'),t=>{r2fr(t,[[1.5,-1.4],[-1.5,-1.6],[-1.5,1.6],[1.5,1.4]],zD,[[.9,-.9],[-1.3,-1.1],[-1.3,1.1],[.9,.9]],zD+1.2,C,{edge:'rgba(0,0,0,.35)'});r2gun(t,.9,0,zD+.7,3.4,.32,sh(C,.75),[[2.8,.42,0,'#3a3d40']])});
   for(const s of [-1,1]){r2fr(a,[[21.6,s*.4],[16.6,s*.4],[16.6,s*3],[21.6,s*3]],zD,[[21.6,s*.4],[16.6,s*.4],[16.6,s*3],[21.6,s*3]],zD+.35,sh(D,1.08));vls(a,19.1,s*1.7,8,4,zD+.36,'#5a5f63')}
   harpoon(a,14.6,-1.2,zD,-1);harpoon(a,14.6,1.2,zD,1);
   /* superstructure avant, passerelle, mât pyramidal Sampson */
   r2fr(a,[[13,-4],[3,-4.1],[3,4.1],[13,4]],zD,[[12.4,-3.6],[3.4,-3.7],[3.4,3.7],[12.4,3.6]],zD+3.4,C,{edge:'rgba(0,0,0,.3)'});
   r2fr(a,[[12.4,-3.3],[7,-3.4],[7,3.4],[12.4,3.3]],zD+3.4,[[11.8,-3],[7.4,-3.1],[7.4,3.1],[11.8,3]],zD+5.2,C,{edge:'rgba(0,0,0,.3)'});if(r2fvis(a,1))for(let k=-3;k<=3;k++)r2q(a,[[12.12,k*.85-.3,zD+4.2],[12.12,k*.85+.3,zD+4.2],[12,k*.83+.28,zD+4.9],[12,k*.83-.28,zD+4.9]],'#1b2933');
-  for(const s of [-1,1]){r2box(a,12,s*3.6,1.2,.6,zD+4.6,.2,'#4a4f53');ciwsM(a,5,s*3.4,zD+3.4)}
+  for(const s of [-1,1]){r2box(a,12,s*3.6,1.2,.6,zD+4.6,.2,'#4a4f53');atPiv(a,5,s*3.4,NTA(u,'gpa'),t=>ciwsM(t,0,0,zD+3.4))}
   r2fr(a,[[11,-2.8],[6.6,-2.8],[6.6,2.8],[11,2.8]],zD+5.2,[[9.4,-.9],[8.2,-.9],[8.2,.9],[9.4,.9]],zD+17,C,{edge:'rgba(0,0,0,.35)'});
   for(const s of [-1,1])if(r2vis(a,s))for(let z=zD+7;z<zD+15;z+=2.2)r2q(a,[[9.6,s*(2.6-(z-zD-5.2)*.16),z],[8.6,s*(2.6-(z-zD-5.2)*.16),z],[8.6,s*(2.5-(z-zD-5.2)*.16),z+.6],[9.6,s*(2.5-(z-zD-5.2)*.16),z+.6]],'#2a2f33');
   for(const s of [-1,1]){r2ln(a,8.8,0,zD+15.4,8.8,s*1.6,zD+15.4,'#3a3d40',.2);dot(a,8.8,s*1.7,zD+15.4,.32,'#e6e8ea')}
@@ -24483,7 +24487,7 @@ NM.t45={L:56,nav:1,fn(u,tc){const a=u.a,C=SEAS('#a3a8ab','#aaaeb0','#b9bdc0'),D=
   r2fr(a,[[-7,-3.8],[-15,-3.9],[-15,3.9],[-7,3.8]],zD,[[-7.4,-3.4],[-14.6,-3.5],[-14.6,3.5],[-7.4,3.4]],zD+3.6,C,{edge:'rgba(0,0,0,.3)'});
   r2fr(a,[[-8.4,-2.6],[-12,-2.6],[-12,2.6],[-8.4,2.6]],zD+3.6,[[-9.2,-1.6],[-11.4,-1.6],[-11.4,1.6],[-9.2,1.6]],zD+8.2,C,{edge:'rgba(0,0,0,.3)'});
   {const th=G.t*.9,c=Math.cos(th),s=Math.sin(th);const Q=[[-.25,-2.2],[.25,-2.2],[.25,2.2],[-.25,2.2]].map(p=>[-10.3+p[0]*c-p[1]*s,p[0]*s+p[1]*c]);r2fr(a,Q,zD+8.4,Q,zD+10.4,'#1d1f21',{top:'#2a2c2e'})}
-  ciwsM(a,-13.6,0,zD+3.6);
+  atPiv(a,-13.6,0,NTA(u,'gpb',1),t=>ciwsM(t,0,0,zD+3.6));
   /* hangar et plateforme hélicoptère (cercle et carré) */
   r2fr(a,[[-15,-3.6],[-20,-3.7],[-20,3.7],[-15,3.6]],zD,[[-15.3,-3.4],[-20,-3.5],[-20,3.5],[-15.3,3.4]],zD+3.2,C,{edge:'rgba(0,0,0,.3)'});if(r2fvis(a,-1))r2q(a,[[-20.02,-2.4,zD],[-20.02,2.4,zD],[-20.02,2.4,zD+2.6],[-20.02,-2.4,zD+2.6]],'#3a3f44');
   helideck(a,-26.6,0,13,7.6,zD+.01);{const p=R2P(a,-27,0,zD+.03);for(const k of [-1,1])r2ln(a,-23,k*.6,zD+.03,-30,k*3,zD+.03,'rgba(255,255,255,.5)',.1);r2q(a,[[-26.4,-.7,zD+.03],[-27.8,-.7,zD+.03],[-27.8,.7,zD+.03],[-26.4,.7,zD+.03]],'rgba(255,255,255,.35)')}
@@ -25244,7 +25248,7 @@ soldier=function soldier(a,o){const U=r2pal(),pk=o.pk,V=o.V||sh(U[0],.9),cm={cam
   iShadow(a,0,0,2.2);const kn=o.pose==='kneel',dz=kn?-1.9:0,KP='#2b2b25';
   /* jambes, genouillères, poche de cuisse */
   const legs=s=>{if(kn){if(s<0){r2box(a,-.9,s*.55,1.8,.8,0,.85,U[0],cm);r2box(a,-1.9,s*.55,.5,.7,0,.6,BOOT);r2box(a,.05,s*.55,.5,.84,0,.7,KP)}else{r2box(a,1.2,s*.55,.9,.8,0,2.2,U[0],cm);r2box(a,1.4,s*.55,1.1,.8,0,.5,BOOT);r2box(a,.5,s*.55,1.6,.85,1.6,.8,U[0],cm);r2box(a,1.5,s*.55,.5,.86,1.7,.7,KP)}}
-    else{const sw=o.walk?Math.sin(G.t*5+(s>0?0:3.14))*.5:(s>0?.35:-.25);r2box(a,sw,s*.55,1.05,.82,0,.85,BOOT);r2box(a,sw*.8,s*.55,.9,.8,.85,3.3,U[0],cm);r2box(a,sw*.8+.32,s*.55,.34,.7,1.7,.7,KP)}
+    else{const sw=NWALK!=null?Math.sin(NWALK+(s>0?0:3.14))*.85:o.walk?Math.sin(G.t*5+(s>0?0:3.14))*.5:(s>0?.35:-.25);r2box(a,sw,s*.55,1.05,.82,0,.85,BOOT);r2box(a,sw*.8,s*.55,.9,.8,.85,3.3,U[0],cm);r2box(a,sw*.8+.32,s*.55,.34,.7,1.7,.7,KP)}
     if(s>0&&!kn)r2box(a,.05,s*.98,.7,.3,2.6,1,sh(V,.9),{edge:'rgba(0,0,0,.3)'})};
   for(const s of [-1,1])if(!r2vis(a,s))legs(s);
   r2box(a,0,0,1.15,1.9,4.1+dz,.75,U[0],cm);r2box(a,0,0,1.25,2,4.5+dz,.4,'#2b2b25');
@@ -26175,7 +26179,11 @@ const NB2={
  bunker:{H:18,m:'maginot',dyn(b,cx,cy,tc){bunkPips(b,tc)}},
  well:{H:14,m:null,live(b,tc){NM.pumpjack.fn({a:0,ta:0,id:b.id,mv:0},tc)}},
  turret:{H:14,m:null,live(b,tc){r2drawCached('n_tur',NM.tcasemate.fn,{a:0,ta:b.a||0,id:b.id,mv:0,x:b.x,y:b.y},tc,1)}},
- patriot:{H:24,m:null,site:1,live(b,tc){ctx.save();const o=R2W(0,-2,-12);ctx.translate(o[0],o[1]);r2drawCached('n_patl',(u,t)=>{PALM='nato';manLauncher(u.a,r2pal()[0],t,.75)},{a:b.a||0,ta:b.a||0,id:b.id,mv:0,x:b.x,y:b.y},tc,1);ctx.restore()}}};
+ patriot:{H:24,m:null,site:1,live(b,tc){ctx.save();const o=R2W(0,-2,-12);ctx.translate(o[0],o[1]);
+   /* v252 : camion fixe, lanceur qui pivote vers la cible et se relève pour tirer */
+   const busy=!!(b.tg&&!b.tg.dead)||G.t-(b.abT==null?-99:b.abT)<3,tg=busy?.95:.5;b._pe=b._pe==null?tg:b._pe+(tg-b._pe)*.08;const q=Math.max(0,Math.min(3,Math.round((b._pe-.5)/.15))),el=.5+q*.15,key='n_patl'+q;
+   if(!R2EXT[key])R2EXT[key]=[26,22];
+   r2drawCached(key,(u,t)=>{PALM='nato';NPTA=u.ta;try{manLauncher(u.a,r2pal()[0],t,el)}finally{NPTA=null}},{a:0,ta:b.a==null?-.6:b.a,id:b.id,mv:0,x:b.x,y:b.y},tc,1);ctx.restore()}}};
 const nb2On=b=>b&&NB2[b.type]&&b.team!==NEU&&ffRuFac(b.team)!=='ru';
 const nb2Draw=(t,w,h,tc,stat)=>{const d=NB2[t];const sv=NSTAT,rd=R2D;NSTAT=stat;R2D=2;ctx.save();ctx.translate(w/2,h/2);
   try{if(d.site){PALM='nato';patSite(0,r2pal()[0],tc,stat?0:.75)}else if(d.m){NM[d.m].fn({a:0,ta:.3,id:1,mv:0},tc)}else if(!stat&&d.live){d.live({a:.4,id:1,cargo:[]},tc)}}
@@ -26244,7 +26252,7 @@ const nRing=(u,r)=>{if(!G.sel.includes(u))return;ctx.strokeStyle='#cfe8ff';ctx.l
     ctx.save();ctx.textAlign='center';ctx.font='700 '+px+'px IBM Plex Mono,monospace';ctx.lineWidth=px*.25;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='#ff8a6a';
     const y=s.y-Math.max(44,30/z);ctx.strokeText(t,s.x,y);ctx.fillText(t,s.x,y);ctx.restore()}}catch(e){}}}
 /* missile balistique OTAN (silo, sous-marin) en vol : Minuteman III, ombre au sol d'origine */
-{const o=missileBody;missileBody=function(m,x,y,h,ang,p){if(m.kind||!NM.mm3||m.team==null||m.team===NEU||ffRuFac(m.team)==='ru')return o.apply(this,arguments);
+{const o=missileBody;missileBody=function(m,x,y,h,ang,p){if(window.__nMis&&window.__nMis(m,x,y,h,ang,p))return;if(m.kind||!NM.mm3||m.team==null||m.team===NEU||ffRuFac(m.team)==='ru')return o.apply(this,arguments);
   const sa=Math.max(.08,.3-h/1400);ctx.fillStyle=`rgba(0,0,0,${sa})`;ctx.beginPath();ctx.ellipse(x+h*.3,y+h*.18,16*1.15*(1+h/400),4*1.15,ang,0,7);ctx.fill();
   const K=1.05,hv=HOV,az=AZ,rd=R2D,ds=dShadow;HOV=0;AZ=0;R2D=2;dShadow=()=>{};const zW=6*K;
   ctx.save();ctx.translate(x+zW*KX,y-h+zW*KY);ctx.scale(K,K);
@@ -26264,8 +26272,10 @@ const NINF={rifle:['frrifle',1.6],jav:['javteam',1.5],snip:['barrett',1.5],medic
 Object.assign(R2EXT,{ni_rifle:[9,4],ni_jav:[10,4],ni_snip:[10,4],ni_medic:[9,4],ni_mech:[9,4],ni_seal:[12,4],ni_fpvop:[12,4],ni_hacker:[9,4]});
 const nInfOn=u=>u&&NINF[u.type]&&!(typeof isRuU==='function'&&isRuU(u))&&u.team!==NEU&&NM[NINF[u.type][0]];
 function nInf(u,tc){const d=NINF[u.type],M=NM[d[0]],ga=ctx.globalAlpha;if(u.type==='seal'&&!(u.rev>G.t))ctx.globalAlpha=ga*.55;
-  const bob=u.mv?Math.abs(Math.sin(G.t*9+(u.id||0)))*.8:0;ctx.save();ctx.rotate(-u.a);ctx.translate(0,-bob);
-  try{if(NOLOD||!R2CACHE){ctx.scale(d[1],d[1]);M.fn(u,tc)}else r2drawCached('ni_'+u.type,M.fn,u,tc,d[1])}catch(e){console.warn('fantassin OTAN',u.type,e)}finally{ctx.restore();ctx.globalAlpha=ga}return true}
+  const bob=u.mv?Math.abs(Math.sin(G.t*10.7+(u.id||0)*2.3))*.6:0;ctx.save();ctx.rotate(-u.a);ctx.translate(0,-bob);
+  const wk=u.mv&&NWALKT[u.type],fr=wk?Math.floor((((G.t*1.7+(u.id||0)*.37)%1)+1)%1*6):-1,key='ni_'+u.type+(wk?'~'+fr:'');if(wk&&!R2EXT[key])R2EXT[key]=R2EXT['ni_'+u.type];NWALK=wk?fr/6*6.2832:null;
+  try{if(NOLOD||!R2CACHE){ctx.scale(d[1],d[1]);M.fn(u,tc)}else r2drawCached(key,M.fn,u,tc,d[1])}catch(e){console.warn('fantassin OTAN',u.type,e)}finally{NWALK=null;ctx.restore();ctx.globalAlpha=ga}return true}
+const NWALKT={rifle:1,medic:1,mech:1,seal:1,fpvop:1,hacker:1};
 {const o=drawSoldier;drawSoldier=function(u,tc){if(nInfOn(u))return nInf(u,tc);return o.apply(this,arguments)}}
 {const o=drawV26;drawV26=function(u,tc){if(nInfOn(u))return nInf(u,tc);return o.apply(this,arguments)}}
 /* bâtiments OTAN restants : port de Zeebrugge, base de Florennes, Phalanx, silo Minuteman, silo Titan II, T-walls, pipeline aérien */
@@ -26334,6 +26344,44 @@ window.__nMine=m=>{if(!m||m.team==null||m.team===NEU||ffRuFac(m.team)==='ru'||!N
   const cx=u.x,cy=u.y+34,sw=Math.sin(G.t*2.2)*2;ctx.strokeStyle='rgba(30,30,30,.85)';ctx.lineWidth=1;
   ctx.beginPath();ctx.moveTo(u.x-5,u.y+2);ctx.lineTo(cx-8+sw,cy-7);ctx.moveTo(u.x+5,u.y+2);ctx.lineTo(cx+8+sw,cy-7);ctx.moveTo(u.x,u.y+2);ctx.lineTo(cx+sw,cy-7);ctx.stroke();
   ctx.save();ctx.translate(cx+sw,cy+4);try{r2drawCached('n_crate',NM.cratepac.fn,{a:u.a||0,ta:u.a||0,id:1,mv:0},TC(u.team),.85)}catch(e){}finally{ctx.restore()}}}
+
+/* ---------- v252 : missiles OTAN (PAC-3 MSE, Dark Eagle, Titan II), sous-marin = Dark Eagle ---------- */
+const nCone=(a,f0,f1,R0,R1,z,c,hl)=>{const N=[[f0,-R0],[f1,-R1],[f1+R1*.6,0],[f1,R1],[f0,R0]];r2poly(N.map(p=>R2P(a,p[0],p[1],z)),c);
+  r2poly([[f0,-R0*.75],[f1,-R1*.7],[f1,-R1*.1],[f0,-R0*.15]].map(p=>R2P(a,p[0],p[1],z+R0*.35)),hl||'rgba(255,255,255,.16)')};
+const nFins=(a,f,z,R,L,H,c)=>{for(const [dr,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const P=[[f,dr*R,z+dz*R],[f+L,dr*R,z+dz*R],[f+L*.7,dr*(R+H),z+dz*(R+H)],[f-L*.1,dr*(R+H),z+dz*(R+H)]];r2poly(P.map(p=>R2P(a,p[0],p[1],p[2])),c)}};
+/* intercepteur PAC-3 MSE : corps blanc élancé, ogive sombre, gouvernes, petits propulseurs d'attitude */
+function nPAC3(a,z){plume2(a,-5.6,z,7,.55);nFins(a,-5.4,z,.34,1.2,.55,'#3a3d40');
+  tubeF(a,-5.4,3.6,0,z,.34,'#e8e9e4',[[-5.4,.3,'#9aa0a4'],[-1.4,.18,'#b8312a'],[1.8,.35,'#55585c']]);
+  nCone(a,3.6,6.2,.34,.06,z,'#2e3134');for(let k=0;k<6;k++)dot(a,3.2,Math.cos(k)*.25,z+Math.sin(k)*.25,.07,'#202224');nFins(a,-.6,z,.34,.9,.35,'#55585c')}
+/* Dark Eagle (LRHW) : propulseur à deux étages vert foncé, planeur hypersonique C-HGB noir */
+function nDarkEagle(a,z,tc){plume2(a,-10.6,z,13,1.15);nFins(a,-10.2,z,.95,1.6,.7,'#2c302a');
+  tubeF(a,-10.2,1.4,0,z,.95,'#4b5146',[[-10.2,.5,'#2f332c'],[-5,.15,'#6a7064'],[1,.4,'#2f332c']]);
+  tubeF(a,1.4,5.2,0,z,.9,'#596055',[[1.4,.25,'#7c8278'],[4.9,.3,'#2f332c']]);
+  nCone(a,5.2,10.4,.9,.12,z,'#1f2124','rgba(255,255,255,.1)');ringF(a,5.2,0,z,.9,'rgba(0,0,0,.45)',.14);
+  {const p=R2P(a,-3,0,z+.9);ctx.fillStyle=tc;ctx.fillRect(p[0]-.6,p[1]-.3,1.2,.6)}
+  {const p=R2P(a,-6,0,z+.7),w=R2W(a,1,0);let an=Math.atan2(w[1],w[0]);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(an);ctx.fillStyle='rgba(230,230,220,.75)';ctx.font='bold .6px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('U.S. ARMY',0,0);ctx.restore()}}
+/* Titan II (bombe nucléaire du lanceur) : corps blanc, inter-étage noir, véhicule de rentrée Mk 6 */
+function nTitan(a,z,tc){plume2(a,-12.4,z,16,1.6);for(const d of [-.6,.6]){r2ln(a,-11.6,d,z,-12.6,d*1.3,z,'#2a2b2c',.9);dot(a,-12.6,d*1.3,z,.45,'#141516')}
+  tubeF(a,-11.6,3.4,0,z,1.5,'#ecede8',[[-11.6,.6,'#3a3c3e'],[-6,.2,'#9aa0a4'],[2.6,.8,'#1f2124']]);
+  tubeF(a,3.4,8,0,z,1.5,'#ecede8',[[7.4,.6,'#1f2124']]);
+  nCone(a,8,13.6,1.5,.25,z,'#26282b');ringF(a,8,0,z,1.5,'rgba(0,0,0,.45)',.16);
+  {const p=R2P(a,-3,0,z+1.1),w=R2W(a,1,0);let an=Math.atan2(w[1],w[0]);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(an);ctx.fillStyle='rgba(176,30,40,.9)';ctx.font='bold 1.1px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('UNITED STATES',0,0);ctx.restore()}
+  {const p=R2P(a,5.5,0,z+1.4);ctx.fillStyle=tc;ctx.fillRect(p[0]-.8,p[1]-.4,1.6,.8)}}
+const nMisOn=t=>t!=null&&t!==NEU&&ffRuFac(t)!=='ru';
+const nMisDraw=(fn,x,y,K,tc,ang,tail,gr)=>{const rd=R2D;R2D=2;ctx.save();ctx.translate(x,y);ctx.scale(K,K);
+  try{if(tail!=null){const q=R2P(ang,tail,0,0),fl=gr*(.85+.3*Math.random());ctx.globalCompositeOperation='lighter';
+      const g=ctx.createRadialGradient(q[0],q[1],0,q[0],q[1],fl);g.addColorStop(0,'rgba(255,250,220,.95)');g.addColorStop(.35,'rgba(255,190,90,.7)');g.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(q[0],q[1],fl,0,7);ctx.fill();
+      const e=R2P(ang,tail-gr*1.3,0,0);ctx.strokeStyle='rgba(255,220,150,.8)';ctx.lineCap='round';ctx.lineWidth=gr*.35;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(e[0],e[1]);ctx.stroke();ctx.lineCap='butt';ctx.globalCompositeOperation='source-over'}
+    fn(ang,0,tc)}catch(e){}finally{ctx.restore();R2D=rd}};
+/* missile en vol (silo et sous-marin : sans « kind ») */
+window.__nMis=(m,x,y,h,ang,p)=>{if(!nMisOn(m.team))return false;const k=m.kind,sub=!k&&(m.mn||(m.src&&m.src.type==='sub'));
+  if(k!=='icbm'&&k!=='nbomb'&&!sub)return false;const tc=TC(m.team),big=k==='nbomb';
+  const sa=Math.max(.08,.3-h/1400);ctx.fillStyle=`rgba(0,0,0,${sa})`;ctx.beginPath();ctx.ellipse(x+h*.3,y+h*.18,(big?36:20)*(1+h/400),big?9:5,ang,0,7);ctx.fill();
+  if(big)nMisDraw(nTitan,x,y-h,3,tc,ang,-12.8,6.5);else nMisDraw(nDarkEagle,x,y-h,2.8,tc,ang,-10.6,4.6);return true};
+/* intercepteurs : PAC-3 MSE pour l'OTAN */
+{const o=interceptor;interceptor=function(a){let tm=a.tm;if(tm==null&&a.m&&G.fac){const f=G.fac.findIndex((v,i)=>i!==a.m.team&&v!==undefined);tm=f<0?0:f}
+  if(tm==null||!nMisOn(tm))return o.apply(this,arguments);const ang=Math.atan2(a.vy||0,a.vx||1);
+  nMisDraw(nPAC3,a.x,a.y,2.3,TC(tm),ang,-5.7,2.4);if(!LOD()&&Math.random()<.6)pAdd({s:'tr',x:a.x,y:a.y,z:0,r:2.2,gr:6,a:.45,life:1.4,w:.5,dr:1})}}
 
 }
 /* ---------- v246 : bâtiments OTAN détaillés, lot 1 (choix de Theo) : PC = siège de l'OTAN (Bruxelles), usine lourde = Rheinmetall Unterlüß, hôpital = Reine Astrid, service secret = MI6 Vauxhall Cross, garage = atelier blindé US ---------- */
