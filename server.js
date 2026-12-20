@@ -12,8 +12,10 @@ const TOPIC=/^ff\.[a-z]{1,6}$/,ROOM=/^[a-z0-9-]{1,40}$/,PEER=/^[a-z0-9]{4,16}$/;
 /* ---------- page du jeu ---------- */
 const PAGE=process.env.FF_PAGE||path.join(__dirname,'index.html');
 let page=null;
-function loadPage(){const raw=fs.readFileSync(PAGE);page={raw,gz:zlib.gzipSync(raw,{level:9}),br:zlib.brotliCompressSync(raw),etag:'"'+require('crypto').createHash('sha1').update(raw).digest('hex').slice(0,16)+'"'}}
+function loadPage(){const raw=fs.readFileSync(PAGE);page={raw,gz:zlib.gzipSync(raw,{level:9}),br:null,etag:'"'+require('crypto').createHash('sha1').update(raw).digest('hex').slice(0,16)+'"'}}
 loadPage();
+/* Brotli en arrière-plan (qualité 11 = 20 s+ sur un petit CPU) : le port s'ouvre tout de suite, gzip en attendant */
+{const cur=page;zlib.brotliCompress(cur.raw,(e,br)=>{if(!e&&page===cur)cur.br=br})}
 const server=http.createServer((req,res)=>{
   const url=(req.url||'/').split('?')[0];
   if(url==='/healthz'){res.writeHead(200,{'content-type':'text/plain'});return res.end('ok')}
@@ -22,7 +24,7 @@ const server=http.createServer((req,res)=>{
   const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache','etag':page.etag,'vary':'accept-encoding'};
   if(req.headers['if-none-match']===page.etag){res.writeHead(304,h);return res.end()}
   const ae=req.headers['accept-encoding']||'';
-  if(/\bbr\b/.test(ae)){h['content-encoding']='br';res.writeHead(200,h);return res.end(page.br)}
+  if(page.br&&/\bbr\b/.test(ae)){h['content-encoding']='br';res.writeHead(200,h);return res.end(page.br)}
   if(/\bgzip\b/.test(ae)){h['content-encoding']='gzip';res.writeHead(200,h);return res.end(page.gz)}
   res.writeHead(200,h);res.end(page.raw);
 });
