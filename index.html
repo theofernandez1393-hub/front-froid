@@ -17878,7 +17878,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v256';
+const GAME_VER='v257';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -25245,8 +25245,8 @@ const rifle2=(a,f,r,z,o)=>{const C=o.wc||'#1f2021',wl=o.wl||4.6;r2box(a,f+.7,r,1
 const flagPatch=(a,f,r,z,k)=>{const c=FLAGS[k]||FLAGS.us;for(let i=0;i<3;i++)r2q(a,[[f+.3-i*.2,r,z],[f+.1-i*.2,r,z],[f+.1-i*.2,r,z+.5],[f+.3-i*.2,r,z+.5]],c[i])};
 
 soldier=function soldier(a,o){const U=r2pal(),pk=o.pk,V=o.V||sh(U[0],.9),cm={camo:'u'+pk,cl:3,cw:3};
-  if(o.pose==='prone')return prone(a,o,U,V);
-  iShadow(a,0,0,2.2);const kn=o.pose==='kneel',dz=kn?-1.9:0,KP='#2b2b25';
+  if(o.pose==='prone'&&NWALK==null)return prone(a,o,U,V);
+  iShadow(a,0,0,2.2);const kn=o.pose==='kneel'&&NWALK==null,dz=kn?-1.9:0,KP='#2b2b25';
   /* jambes, genouillères, poche de cuisse */
   const legs=s=>{if(kn){if(s<0){r2box(a,-.9,s*.55,1.8,.8,0,.85,U[0],cm);r2box(a,-1.9,s*.55,.5,.7,0,.6,BOOT);r2box(a,.05,s*.55,.5,.84,0,.7,KP)}else{r2box(a,1.2,s*.55,.9,.8,0,2.2,U[0],cm);r2box(a,1.4,s*.55,1.1,.8,0,.5,BOOT);r2box(a,.5,s*.55,1.6,.85,1.6,.8,U[0],cm);r2box(a,1.5,s*.55,.5,.86,1.7,.7,KP)}}
     else{const sw=NWALK!=null?Math.sin(NWALK+(s>0?0:3.14))*.85:o.walk?Math.sin(G.t*5+(s>0?0:3.14))*.5:(s>0?.35:-.25);r2box(a,sw,s*.55,1.05,.82,0,.85,BOOT);r2box(a,sw*.8,s*.55,.9,.8,.85,3.3,U[0],cm);r2box(a,sw*.8+.32,s*.55,.34,.7,1.7,.7,KP)}
@@ -25316,7 +25316,7 @@ prone=function prone(a,o,U,V){const cm={camo:'u'+o.pk,cl:3,cw:3};iShadow(a,-1,0,
 /* ===== modèles choisis, avec leurs nouveaux équipements ===== */
 NM.frrifle={L:11,fn(u,tc){PALM='bme';soldier(u.a,{pk:'bme',V:'#857a5c',H:'#6b6a4e',cover:1,gog:1,wpn:'416',sup:1,pose:'aim',flag:'fr',radio:1});r2mark(u.a,-.2,0,7.22,.5,.8,tc)}};
 NM.javteam={L:14,fn(u,tc){PALM='ocp';const a=u.a;DS(a,[[1.4,-1.6,()=>atOff(a,1.4,-1.6,()=>soldier(a,{pk:'ocp',V:'#7d7258',H:'#7d6e52',wpn:'jav',pose:'kneel',flag:1}))],[-2.6,2,()=>atOff(a,-2.6,2,()=>{soldier(a,{pk:'ocp',V:'#7d7258',H:'#7d6e52',wpn:'m4',pose:'stand',pack:'#6d6450',tubeBack:1,radio:1,flag:1});r2mark(a,-.2,0,7.22,.5,.8,tc)})]])}};
-NM.barrett={L:14,fn(u,tc){PALM='marpat';soldier(u.a,{pk:'marpat',V:'#5e5d40',H:'#6b6b4a',hat:1,hr:.62,wpn:'m107',pose:'prone'});r2mark(u.a,-2,0,.97,.5,.8,tc)}};
+NM.barrett={L:14,fn(u,tc){PALM='marpat';soldier(u.a,{pk:'marpat',V:'#5e5d40',H:'#6b6b4a',hat:1,hr:.62,wpn:'m107',pose:'prone'});if(NWALK==null)r2mark(u.a,-2,0,.97,.5,.8,tc);else r2mark(u.a,-.2,0,7.22,.5,.8,tc)}};
 NM.sas={L:16,fn(u,tc){PALM='blk';squad(u.a,tc,{pk:'blk',V:'#1d1e20',H:'#18191a',bala:1,gog:1,gas:1,wpn:'mp5',wl:3.2,pose:'aim',walk:1,radio:1},[[4,0],[1.6,-2.2],[-.6,1.6],[-3,-1.4],[-5.2,1.2]])}};
 NM.opfpv={L:17,fn(u,tc){PALM='bme';const a=u.a;DS(a,[[-1.6,0,()=>atOff(a,-1.6,0,()=>{soldier(a,{pk:'bme',V:'#857a5c',H:'#6b6a4e',bala:1,fpvg:1,wpn:'fpv',pose:'stand',flag:'fr',relay:1});r2mark(a,-.2,0,7.22,.5,.8,tc)})],
   [4.4,.6,()=>fpvQuad(a,4.4,.6,9.5+.4*Math.sin(G.t*2),{spool:1,bc:'#2a2b2e',mc:'#e2762b',pr:1.05})]])}};
@@ -26277,7 +26277,7 @@ function nInf(u,tc){const d=NINF[u.type],M=NM[d[0]],ga=ctx.globalAlpha;if(u.type
   const bob=u.mv?Math.abs(Math.sin(G.t*10.7+(u.id||0)*2.3))*.6:0;ctx.save();ctx.rotate(-u.a);ctx.translate(0,-bob);
   const wk=u.mv&&NWALKT[u.type],fr=wk?Math.floor((((G.t*1.7+(u.id||0)*.37)%1)+1)%1*6):-1,key='ni_'+u.type+(wk?'~'+fr:'');if(wk&&!R2EXT[key])R2EXT[key]=R2EXT['ni_'+u.type];NWALK=wk?fr/6*6.2832:null;
   try{if(NOLOD||!R2CACHE){ctx.scale(d[1],d[1]);M.fn(u,tc)}else r2drawCached(key,M.fn,u,tc,d[1])}catch(e){console.warn('fantassin OTAN',u.type,e)}finally{NWALK=null;ctx.restore();ctx.globalAlpha=ga}return true}
-const NWALKT={rifle:1,medic:1,mech:1,seal:1,fpvop:1,hacker:1};
+const NWALKT={rifle:1,jav:1,snip:1,medic:1,mech:1,seal:1,fpvop:1,hacker:1};
 {const o=drawSoldier;drawSoldier=function(u,tc){if(nInfOn(u))return nInf(u,tc);return o.apply(this,arguments)}}
 {const o=drawV26;drawV26=function(u,tc){if(nInfOn(u))return nInf(u,tc);return o.apply(this,arguments)}}
 /* bâtiments OTAN restants : port de Zeebrugge, base de Florennes, Phalanx, silo Minuteman, silo Titan II, T-walls, pipeline aérien */
