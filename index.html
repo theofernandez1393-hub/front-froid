@@ -10655,7 +10655,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=214;
+const DUEL_VER=215;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17880,7 +17880,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v263';
+const GAME_VER='v264';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -29501,7 +29501,7 @@ function oreConvert(m){m._oc=1;let mx,my,mz,src=null;const u=m.src;
   return true}
 function oreSep(m){const Q=busP(m,m.dur),T=oreTargets(m),out=[];
   for(let i=0;i<ORE.N;i++){const d=dist(Q[0],Q[1],T[i][0],T[i][1]);
-    out.push({kind:'owh',gid:m.gid,i,x0:Q[0],y0:Q[1],z0:Q[2],x1:T[i][0],y1:T[i][1],t:-i*.06,dur:clamp(d/420,1.3,2.4),team:m.team,src:m.src,lt:99,hit:0,inc:0,
+    out.push({kind:'owh',gid:m.gid,i,x0:Q[0],y0:Q[1],z0:Q[2],x1:T[i][0],y1:T[i][1],t:-i*.03,dur:clamp(d/1260,.45,.8),team:m.team,src:m.src,lt:99,hit:0,inc:0,
       R:Math.round(MIS_R*ORE.K),dU:Math.round(BM_DU*ORE.K),dB:Math.round(BM_DB*HPK*ORE.K),_oc:1})}
   return out}
 /* ---------- effets : débris (capot, palette, 1er étage, coiffe), fumée, sons ---------- */
@@ -29535,7 +29535,7 @@ function oreFx(m,dt){const T=m.t,W=WIN();
       for(const s of [-1,1])deb({k:'fair',x:Q[0],y:Q[1],z:Q[2],vx:-Math.sin(a)*s*55,vy:Math.cos(a)*s*55,vz:20,g:60,s})}
   }else if(T>=0&&!m._w0){m._w0=1;const Q=whP(m,0),S=PJ(Q[0],Q[1],Q[2]);G.fx.push({k:'fl',x:S[0],y:S[1],t:0,max:.12,r:8})}
   /* traînée (positions monde) */
-  if(T>=(m.kind==='oresh'?ORE.L:0)){m.tq=(m.tq||0)-dt;if(m.tq<=0){m.tq=m.kind==='oresh'?.09:.025;const Q=oreP(m,Math.min(m.dur,T));(m.tr=m.tr||[]).push([Q[0],Q[1],Q[2],G.t]);if(m.tr.length>(m.kind==='oresh'?120:60))m.tr.shift()}}}
+  if(T>=(m.kind==='oresh'?ORE.L:0)){m.tq=(m.tq||0)-dt;if(m.tq<=0){m.tq=m.kind==='oresh'?.09:.012;const Q=oreP(m,Math.min(m.dur,T));(m.tr=m.tr||[]).push([Q[0],Q[1],Q[2],G.t]);if(m.tr.length>(m.kind==='oresh'?120:60))m.tr.shift()}}}
 function debTick(dt){for(let i=ORE.deb.length-1;i>=0;i--){const d=ORE.deb[i];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.vz-=d.g*dt;d.rt+=d.wr*dt;
   if(d.k==='stg'&&Math.random()<.5)pAt(d.x,d.y,d.z,{s:'tr',r:3,gr:8,a:.35,life:2+Math.random(),w:.6,dr:.5});
   if(d.z<=0||d.t>12){if(d.z<=0)pAt(d.x,d.y,1,{s:'sg',vx:rnd(-20,20),vy:rnd(-10,10),vz:10,r:4,gr:10,a:.4,life:1.5,dr:.8});ORE.deb.splice(i,1)}}}
@@ -29608,13 +29608,13 @@ function busDraw(m){const T=Math.max(0,Math.min(m.t,m.dur)),Q=busP(m,T),tc=TC(m.
   ctx.restore()}
 function whDraw(w){if(w.t<0)return;const T=Math.min(w.t,w.dur),Q=whP(w,T),S=PJ(Q[0],Q[1],Q[2]),v=T/w.dur,ang=scrDir(w,T),re=Math.max(0,Math.min(1,(v-.1)/.35));
   {const a=Math.max(.08,.32-Q[2]/1200);ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.beginPath();ctx.ellipse(Q[0],Q[1],3+Q[2]*.012,1.6+Q[2]*.006,0,0,7);ctx.fill()}
-  ctx.save();ctx.translate(S[0],S[1]);ctx.rotate(ang);ctx.scale(1.6,1.6);
+  ctx.save();ctx.translate(S[0],S[1]);ctx.rotate(ang);ctx.scale(.8,.8);
   if(re>0){ctx.globalCompositeOperation='lighter';/* onde de choc hypersonique */ctx.strokeStyle=`rgba(255,240,220,${.55*re})`;ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-9-8*re,-6-4*re);ctx.quadraticCurveTo(4,-2.6,8.6,0);ctx.quadraticCurveTo(4,2.6,-9-8*re,6+4*re);ctx.stroke();const L=16+52*re,g=ctx.createLinearGradient(4,0,-L,0);g.addColorStop(0,`rgba(255,220,160,${.7*re})`);g.addColorStop(.35,`rgba(255,140,50,${.45*re})`);g.addColorStop(1,'rgba(255,80,20,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(6,-2.4-re);ctx.quadraticCurveTo(-L*.4,-4-re*2,-L,0);ctx.quadraticCurveTo(-L*.4,4+re*2,6,2.4+re);ctx.fill();
     const rg=ctx.createRadialGradient(6,0,0,6,0,5+7*re);rg.addColorStop(0,`rgba(255,255,230,${.8*re})`);rg.addColorStop(.5,`rgba(255,160,60,${.4*re})`);rg.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(6,0,5+7*re,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
   const g=ctx.createLinearGradient(0,-2.6,0,2.6);g.addColorStop(0,'#55595f');g.addColorStop(.4,'#2c2f34');g.addColorStop(1,'#141619');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-2.7);ctx.lineTo(7.5,-.5);ctx.quadraticCurveTo(8.3,0,7.5,.5);ctx.lineTo(0,2.7);ctx.fill();
   ctx.fillStyle='#101113';ctx.beginPath();ctx.ellipse(0,0,.9,2.7,0,0,7);ctx.fill();
-  if(T<1.1&&Math.random()<.7){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(220,235,255,.85)';for(const s of [-1,1]){ctx.beginPath();ctx.arc(-1.2,s*1.9,.5+Math.random()*.8,0,7);ctx.fill()}ctx.globalCompositeOperation='source-over'}
+  if(T<.25&&Math.random()<.7){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(220,235,255,.85)';for(const s of [-1,1]){ctx.beginPath();ctx.arc(-1.2,s*1.9,.5+Math.random()*.8,0,7);ctx.fill()}ctx.globalCompositeOperation='source-over'}
   ctx.restore()}
 function zoneDraw(list){const z=G.cam&&G.cam.z||1,pu=.5+.5*Math.sin(G.t*7);const bus=list.filter(m=>m.kind==='oresh'),whs=list.filter(m=>m.kind==='owh');
   ctx.save();ctx.setLineDash([7,5]);
