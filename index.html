@@ -5445,7 +5445,7 @@ function uiTick(dt){
       const n=f.k==='b'?BT[f.type].n:UT[f.type].n;
       info=(f.team&&!(f.disg&&!same(f.team,0))?'Ennemi · ':'')+n+' · PV '+Math.max(0,Math.ceil(f.hp))+'/'+f.mhp;
       if(f.type==='harv'&&!f.team)info+=' · '+Math.round(f.load)+'/'+UT.harv.cap;
-      if(f.type==='jet'){info+=' · missiles '+f.ammo+'/'+UT.jet.missiles;if(f.parked)info+=f.rl>0?' · recharge '+fmt(f.rl):' · prêt';else info+=' · vol '+fmt(Math.max(0,FLT-(f.fl||0)))}
+      if(f.type==='jet'){info+=' · missiles '+f.ammo+'/'+UT.jet.missiles+flrInfo(f);if(f.parked)info+=f.rl>0?' · recharge '+fmt(f.rl):' · prêt';else info+=' · vol '+fmt(Math.max(0,FLT-(f.fl||0)))}
       if(f.type==='nlaunch')info+=f.nb?' · ☢ bombe prête':' · recharge '+fmt(Math.max(0,NL_RL-(f.nt||0)));
       if(f.type==='silo')info+=f.mis?' · missile prêt':f.q.length?' · préparation '+Math.round(f.q[0].p/UT.bmis.t*100)+'%':' · vide';
       if((f.type==='drone'||f.type==='idrone')&&f.fuel!=null)info+=' · signal '+Math.max(0,Math.round(f.fuel/UT[f.type].fuel*100))+'%';
@@ -5467,7 +5467,7 @@ function showOverlay(kind){
     :kind==='win'?`<h1 style="color:var(--ok)">Victoire</h1><p>Toutes les installations ennemies sont détruites. Durée : ${tm}.</p><p>Une autre partie ?</p>`
     :`<h1 style="color:var(--bad)">Défaite</h1><p>Votre base est tombée (plus de poste de commandement ni de camion PC) après ${tm}.</p><p>Une autre partie ?</p>`;
   card.innerHTML=head+`<div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:12px 0 0;gap:6px"><button class="btn${GFX.season==='winter'?' act':''}" data-se="winter"><span class="n">Hiver</span><small>Neige</small></button><button class="btn${GFX.season==='summer'?' act':''}" data-se="summer"><span class="n">Été</span><small>Herbe</small></button><button class="btn${GFX.season==='desert'?' act':''}" data-se="desert"><span class="n">Désert</span><small>5 villes</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr;margin:6px 0 0;gap:6px"><button class="btn${GFX.q==='high'?' act':''}" data-q="high"><span class="n">Élevée</span><small>Qualité</small></button><button class="btn${GFX.q==='eco'?' act':''}" data-q="eco"><span class="n">Éco</span><small>Fluide</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:8px 0 0"><button class="btn${teamMode==='classic'?' act':''}" data-m="classic"><span class="n">Classique</span><small>Tous contre vous</small></button><button class="btn${teamMode==='rand'?' act':''}" data-m="rand"><span class="n">Aléatoire</span><small>Équipes au hasard</small></button><button class="btn${teamMode==='cust'?' act':''}" data-m="cust"><span class="n">Personnalisée</span><small>Joueurs, équipes, départs</small></button></div><div id="custP"></div><div class="diff"><button class="btn" data-d="0"><span class="n">Facile</span></button><button class="btn" data-d="1"><span class="n">Normal</span></button><button class="btn" data-d="2"><span class="n">Difficile</span></button></div>`
-   +`<div class="help"><div><b>Niveaux</b> : construisez tous les types de bâtiments, puis payez le niveau suivant (3 000, 5 000, 8 000, 12 000, 18 000, 65 000). Niveau 2 : mine, usine d'armement (mines, drones), char lourd, centrale nucléaire, antichar Javelin (portée +25 % sur l'aviation). Niveau 3 : bulldozer (murs, portails, arbres), puits, raffinerie, garage, hôpital (médecins, ambulances), snipers. Niveau 4 (8 000) : aéroport, avions de chasse (vol 2 min, rechargement 3 min ; ils attaquent aussi en vol les avions de chasse, Chinook, TB2 et hélicoptères de combat), Patriot. Niveau 5 (12 000) : brouilleur anti-drone, service secret (satellite). Niveau 6 (18 000) : silo et missile balistique (4 000, interceptable par les Patriot). Niveau 7 (65 000, dernier niveau) : lanceur balistique mobile, laser antidrone, bombardier furtif, bombardier B-52, satellite global et <b>lanceur de fusée nucléaire</b> ($20 000, consomme 2 000 ⚡ et ne se construit qu'avec 2 000 ⚡ libres, soit environ 2 centrales nucléaires). Il charge 1 bombe toutes les 5 min s'il est alimenté. La bombe n'est pas interceptable et rase tout sur environ 17 cases, y compris vos propres unités : touchez Lancer ☢, puis la cible (carte ou minicarte).</div>
+   +`<div class="help"><div><b>Niveaux</b> : construisez tous les types de bâtiments, puis payez le niveau suivant (3 000, 5 000, 8 000, 12 000, 18 000, 65 000). Niveau 2 : mine, usine d'armement (mines, drones), char lourd, centrale nucléaire, antichar Javelin (portée +25 % sur l'aviation). Niveau 3 : bulldozer (murs, portails, arbres), puits, raffinerie, garage, hôpital (médecins, ambulances), snipers. Niveau 4 (8 000) : aéroport, avions de chasse (vol 2 min, rechargement 3 min ; ils attaquent aussi en vol les avions de chasse, Chinook, TB2 et hélicoptères de combat ; visés par un missile, ils lâchent des leurres : 3 s sans être touchés par les missiles, recharge 1 min), Patriot. Niveau 5 (12 000) : brouilleur anti-drone, service secret (satellite). Niveau 6 (18 000) : silo et missile balistique (4 000, interceptable par les Patriot). Niveau 7 (65 000, dernier niveau) : lanceur balistique mobile, laser antidrone, bombardier furtif, bombardier B-52, satellite global et <b>lanceur de fusée nucléaire</b> ($20 000, consomme 2 000 ⚡ et ne se construit qu'avec 2 000 ⚡ libres, soit environ 2 centrales nucléaires). Il charge 1 bombe toutes les 5 min s'il est alimenté. La bombe n'est pas interceptable et rase tout sur environ 17 cases, y compris vos propres unités : touchez Lancer ☢, puis la cible (carte ou minicarte).</div>
    <div><b>Formations</b> : sélectionnez au moins 2 unités puis « Formation » (ligne, rectangle, carré, triangle, V). Toutes les unités militaires au sol, les hélicoptères, Chinook, TB2 et les navires (chaque groupe à part). Elles se déplacent groupées jusqu'à « Briser ». <b>Construire</b> : sélectionnez un ou plusieurs bulldozers, la barre de construction s'ouvre.</div>
    <div><b>Niveau</b> : touchez la case Niveau en haut. <b>Ralliement</b> : sélectionnez le(s) bâtiment(s), puis appui long 1 s sur le terrain. <b>Minicarte</b> : double-tap pour l'agrandir ou la réduire. <b>Escorter</b> (deux bonhommes) : touchez l'unité à protéger ; l'escorte se place autour (1 : devant ; 2 : devant et derrière ; 3 : deux devant, un derrière ; 4 : aux quatre coins ; plus : en carré ; types différents alternés, un sur deux ou deux sur un), la suit, attaque les menaces proches et riposte si elle est visée, même de loin. <b>Escorte aérienne</b> : sélectionnez des avions de chasse et/ou des hélicoptères de combat, Escorter, puis touchez un de vos bombardiers B2 ou B-52 : ils se mettent en formation de part et d’autre (en échelon), décollent avec lui, abattent les appareils ennemis qui l’approchent, se posent quand il se pose et repartent avec lui (les hélicoptères, plus lents, ne suivent pas un B2). <b>Bunker</b> : posé par un bulldozer, 10 fantassins à l'abri ; sous 30 % de vie, les occupants deviennent vulnérables. <b>Bulldozer</b> : « Retirer » supprime les conduites ; un simple appui hors tracé le désélectionne. <b>Silos</b> : sélectionnez-les tous (double-tap), chaque missile acheté va dans un silo libre, chaque « Lancer » tire un missile.</div>
    <div><b>Sélection</b> : double-touchez une unité ou un bâtiment pour sélectionner tous ceux du même type à l'écran ; la production est alors répartie entre les bâtiments. <b>Niveau 5</b> : <b>tourelle Gatling</b> ($1 600, 20 ⚡, fragile) : cadence très élevée contre avions, hélicoptères, drones et infanterie, mais très imprécise sur les drones kamikazes ; elle peut aussi faire exploser en vol les roquettes ennemies (précision moyenne) ; elle ne tire pas plus de 5 s d'affilée puis refroidit 2,4 s (jauge au-dessus). Usine d'armement lourd (lance-roquettes : salve de 12 roquettes tirées une à une, recharge 1 min 30). <b>Niveau 6</b> : renfort +50 % des murs, portails et tourelles, portée +35 % et résistance +10 % des tourelles Gatling et des Patriot ($${money(DEFU_COST)}, sélectionnez l'une de ces défenses), production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin. <b>Niveau 7</b> : lanceur balistique mobile (camion 8×8 : il dresse son missile à la verticale, tire un missile balistique à très longue portée interceptable par les Patriot, recharge 2 min). Les drones ne sont interceptés que par le laser antidrone, les drones intercepteurs et la tourelle Gatling (très imprécise sur les drones kamikazes) ; aucune autre unité ne peut les prendre pour cible ; les brouilleurs mobiles neutralisent les drones radio (pas les FPV à fibre). Les Patriot n'attaquent que l'aviation et interceptent les missiles balistiques (2 tirs par missile, 4 en réserve, recharge 2 min) ; ni drones, ni roquettes, ni obus.</div>
@@ -10654,7 +10654,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=211;
+const DUEL_VER=212;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -11634,7 +11634,7 @@ function ciwsRkEngage(b,dt){
 }
 {const ct=ciwsTick;ciwsTick=function(b,dt){if(ciwsRkEngage(b,dt))return;ct(b,dt)}}
 /* ---------- langue : sélecteur dans le menu + aide en anglais ---------- */
-const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of building, then pay for the next level (3,000, 5,000, 8,000, 12,000, 18,000, 65,000). Level 2: mine, armaments factory (mines, drones), heavy tank, nuclear plant, Javelin anti-tank (+25% range against aircraft). Level 3: bulldozer (walls, gates, trees), wells, refinery, garage, hospital (medics, ambulances), snipers. Level 4 (8,000): airport, fighter jets (2 min flight, 3 min reload; they also attack airborne fighter jets, Chinooks, TB2s and attack helicopters), Patriot. Level 5 (12,000): anti-drone jammer, secret service (satellite). Level 6 (18,000): silo and ballistic missile (4,000, interceptable by Patriots). Level 7 (65,000, last level): mobile ballistic launcher, anti-drone laser, stealth bomber, B-52 bomber, global satellite and <b>nuclear rocket launcher</b> ($20,000, uses 2,000 ⚡ and can only be built with 2,000 ⚡ free, roughly 2 nuclear plants). It charges 1 bomb every 5 min while powered. The bomb cannot be intercepted and razes everything within about 17 tiles, including your own units: tap Launch ☢, then the target (map or minimap).</div>
+const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of building, then pay for the next level (3,000, 5,000, 8,000, 12,000, 18,000, 65,000). Level 2: mine, armaments factory (mines, drones), heavy tank, nuclear plant, Javelin anti-tank (+25% range against aircraft). Level 3: bulldozer (walls, gates, trees), wells, refinery, garage, hospital (medics, ambulances), snipers. Level 4 (8,000): airport, fighter jets (2 min flight, 3 min reload; they also attack airborne fighter jets, Chinooks, TB2s and attack helicopters; when a missile is fired at them they release flares: 3 s without being hit by missiles, 1 min reload), Patriot. Level 5 (12,000): anti-drone jammer, secret service (satellite). Level 6 (18,000): silo and ballistic missile (4,000, interceptable by Patriots). Level 7 (65,000, last level): mobile ballistic launcher, anti-drone laser, stealth bomber, B-52 bomber, global satellite and <b>nuclear rocket launcher</b> ($20,000, uses 2,000 ⚡ and can only be built with 2,000 ⚡ free, roughly 2 nuclear plants). It charges 1 bomb every 5 min while powered. The bomb cannot be intercepted and razes everything within about 17 tiles, including your own units: tap Launch ☢, then the target (map or minimap).</div>
 
    <div><b>Formations</b>: select at least 2 units, then “Formation” (line, rectangle, square, triangle, V). All military ground units, helicopters, Chinooks, TB2s and ships (each group on its own). They move together until you press “Break”. <b>Build</b>: select one or more bulldozers and the build bar opens.</div>
 
@@ -17878,7 +17878,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v258';
+const GAME_VER='v259';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -29146,6 +29146,156 @@ function phModel(b,x,y){
     ctx.fillStyle=g2;ctx.beginPath();ctx.arc(c[0],c[1],R,0,7);ctx.fill();
     ctx.restore()}catch(e){}}}
 window.__v258={get G(){return G},place:d=>phPlace(d),mk:(t,team,x,y)=>mkUnit(t,team,x,y),nf:(tx,ty)=>nearFree(tx,ty)};
+/* ===================== v259 : leurres (flares) des avions de chasse =====================
+   Theo : « les avions de chasse peuvent lâcher une salve de flares s'ils sont visés par des missiles ; le flare empêche
+   les missiles de le toucher pendant 3 secondes (impact et explosion sur les flares), après cela les missiles peuvent de
+   nouveau le toucher. Temps de rechargement 1 minute. »
+   - Automatique (joueurs, IA, invités, OTAN et Russie) : dès qu'un missile (kind missile, patriot, jav, heli) est tiré sur un
+     avion de chasse en vol et que ses leurres sont prêts, salve de FLR.n leurres.
+   - Pendant FLR.imm secondes, tout missile qui vise cet avion part sur un leurre (b.tg = null, b.lx/ly suivent le leurre)
+     et explose dessus. Ensuite les missiles le touchent de nouveau. Recharge FLR.cd secondes depuis la salve.
+   - Trajectoire des leurres = fonction de la salve (position, cap, graine) : même dessin chez l'hôte et chez l'invité.
+   - En ligne : u.fls (nombre de salves) et u.flc (secondes de recharge) répliqués (UF_I) ; l'invité dessine la salve
+     quand fls change. Les explosions arrivent par S.bm comme les autres.
+   Les canons (Gepard, Gatling, antiaérien, Kashtan) ne sont pas des missiles : ils ne sont pas trompés. */
+const FLR={imm:3,cd:60,n:8,life:3.4,trail:2.4,drag:1.5,maxFly:6,K:{missile:1,patriot:1,jav:1,heli:1}};
+const FLS=[];
+const flrGuest=()=>typeof DG!=='undefined'&&DG.on&&DG.role==='guest';
+function flrMk(u,seed){
+  const v=UT.jet.sp,r=mulb(seed|0);
+  const s={id:u.id,team:u.team,x:u.x,y:u.y,a:u.a,t0:G.t,n:FLR.n,k:0,hit:[],P:[]};
+  const fx=Math.cos(u.a)*v*.8,fy=Math.sin(u.a)*v*.8;
+  for(let j=0;j<s.n;j++){
+    const side=j%2?1:-1,k=j>>1,an=u.a+side*(Math.PI/2+.1+k*.3+r()*.12),sp=75+k*16+r()*35;
+    s.P.push({vx:Math.cos(an)*sp+fx,vy:Math.sin(an)*sp+fy,f:.75+r()*.55,ph:r()*6.283,d:r()*.12});
+    s.hit.push(-1);
+  }
+  FLS.push(s);if(FLS.length>48)FLS.shift();
+  return s;
+}
+/* position d'un leurre j de la salve s, t secondes après la salve */
+function flrPos(s,j,t){
+  const p=s.P[j];t=Math.max(0,Math.min(FLR.life,t-p.d));
+  const e=(1-Math.exp(-FLR.drag*t))/FLR.drag,g=t*t*p.f;
+  return [s.x+p.vx*e+2.2*g,s.y+p.vy*e+3.4*g];
+}
+function flrSnd(x,y,team){
+  try{sndPlay('flare',.4,x,y,1.6,(c,b,t)=>{
+    for(let i=0;i<6;i++)nz(c,b,t+i*.07,.11,'bandpass',2400-i*120,900,1.4,.42);
+    nz(c,b,t+.04,1.3,'bandpass',3400,1800,.8,.16);
+  },{team})}catch(e){}
+}
+function flrFire(u){
+  u.flS=G.t;u.flN=G.t+FLR.cd;u.flc=FLR.cd;u.fls=(u.fls||0)+1;
+  u._fs=u.fls;u._flr=flrMk(u,u.id*131+u.fls*7);
+  flrSnd(u.x,u.y,u.team);
+  return u._flr;
+}
+/* hôte et solo : avant le déplacement des projectiles */
+function flrHost(dt){
+  const now=G.t;
+  for(const u of G.units)if(u.type==='jet'&&u.flN!=null)u.flc=Math.max(0,u.flN-now);
+  for(const b of G.bul){
+    if(!FLR.K[b.kind])continue;
+    if(b.flr){
+      const s=b.flr,t=now+dt-s.t0,p=flrPos(s,b.flj,t);b.lx=p[0];b.ly=p[1];
+      const d=Math.hypot(p[0]-b.x,p[1]-b.y);
+      if(d<=b.sp*dt+3||now-b.flt>FLR.maxFly){
+        b.x=p[0];b.y=p[1];b.lx=p[0];b.ly=p[1];
+        if(s.hit[b.flj]<0)s.hit[b.flj]=now;
+        boom(p[0],p[1],b.kind==='jav'?.35:.5);
+        G.fx.push({k:'sp',x:p[0],y:p[1],t:0,max:.3,r:22});
+      }
+      continue;
+    }
+    const u=b.tg;
+    if(!u||u.k!=='u'||u.type!=='jet'||u.dead||!flying(u))continue;
+    if(b.src&&!hostile(u,b.src.team))continue;
+    let s=u._flr;
+    if(!(u.flS!=null&&now<u.flS+FLR.imm)){
+      if(u.flN!=null&&now<u.flN)continue;
+      s=flrFire(u);
+    }
+    if(!s)continue;
+    b.flr=s;b.flj=(s.k++)%s.n;b.flt=now;b.tg=null;
+    const p=flrPos(s,b.flj,now-s.t0);b.lx=p[0];b.ly=p[1];
+  }
+}
+{const o=updBullets;updBullets=function(dt){try{if(!flrGuest())flrHost(dt)}catch(e){ffErr('leurres',e)}return o.apply(this,arguments)}}
+/* invité : nouvelle salve vue dans l'instantané */
+function flrGuestTick(){
+  for(const u of G.units){
+    if(u.type!=='jet'||!u.fls||u.fls===u._fs)continue;
+    if(u._fs!==undefined||(u.flc||0)>=FLR.cd-6){flrMk(u,u.id*131+u.fls*7);flrSnd(u.x,u.y,u.team)}
+    u._fs=u.fls;
+  }
+}
+{const o=dGuestStep;dGuestStep=function(dt){const r=o.apply(this,arguments);try{flrGuestTick()}catch(e){ffErr('leurres (invité)',e)}return r}}
+try{if(!UF_I.includes('fls'))UF_I.push('fls','flc')}catch(e){}
+/* dessin : traînées blanches qui s'élargissent, cœur incandescent qui scintille */
+let FLSPR=null;
+function flrSpr(){
+  if(FLSPR)return FLSPR;
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.12,'rgba(255,252,225,1)');gr.addColorStop(.3,'rgba(255,214,120,.75)');
+  gr.addColorStop(.6,'rgba(255,140,40,.22)');gr.addColorStop(1,'rgba(255,110,20,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
+  return FLSPR=c;
+}
+function flrDraw(){
+  if(!FLS.length)return;
+  const now=G.t,hq=HIQ(),seg=hq?12:6,spr=flrSpr();
+  for(let i=FLS.length-1;i>=0;i--)if(now-FLS[i].t0>FLR.life+FLR.trail+.5||now<FLS[i].t0-1)FLS.splice(i,1);
+  ctx.save();ctx.lineCap='round';
+  for(const s of FLS){
+    const age=now-s.t0;if(age<0)continue;
+    const c0=flrPos(s,0,age);
+    if(s.team!==0&&visAt(c0[0],c0[1])<2&&visAt(s.x,s.y)<2)continue;
+    /* fumée */
+    ctx.globalCompositeOperation='source-over';
+    for(let j=0;j<s.n;j++){
+      const end=s.hit[j]>=0?Math.min(age,s.hit[j]-s.t0):Math.min(age,FLR.life),beg=Math.max(0,age-FLR.trail);
+      if(end<=beg)continue;
+      let q=flrPos(s,j,beg);
+      for(let k=1;k<=seg;k++){
+        const tt=beg+(end-beg)*k/seg,p=flrPos(s,j,tt),old=age-tt,a=Math.max(0,1-old/FLR.trail);
+        ctx.strokeStyle='rgba(238,240,238,'+(.6*a*Math.sqrt(a)).toFixed(3)+')';ctx.lineWidth=1.8+old*6;
+        ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();q=p;
+      }
+    }
+    /* cœurs incandescents */
+    ctx.globalCompositeOperation='lighter';
+    for(let j=0;j<s.n;j++){
+      if(age>FLR.life||(s.hit[j]>=0&&now>=s.hit[j]))continue;
+      const P=s.P[j],p=flrPos(s,j,age),fl=.75+.25*Math.sin(now*38+P.ph)+.12*Math.sin(now*61+P.ph*2),fade=age>FLR.life-.5?(FLR.life-age)/.5:1;
+      const r=(9+5*fl)*Math.max(.2,fade)*(age<.12?age/.12:1);
+      ctx.globalAlpha=Math.min(1,fade*1.2);ctx.drawImage(spr,p[0]-r,p[1]-r,r*2,r*2);
+    }
+    ctx.globalAlpha=1;
+    /* éclair au moment où un missile explose sur un leurre */
+    for(let j=0;j<s.n;j++){
+      const h=s.hit[j];if(h<0)continue;const k=now-h;if(k<0||k>.35)continue;
+      const p=flrPos(s,j,h-s.t0),r=18+60*k;ctx.globalAlpha=1-k/.35;ctx.drawImage(spr,p[0]-r,p[1]-r,r*2,r*2);
+    }
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+  /* vos avions sélectionnés : voyant des leurres sous la jauge de missiles (vert = prêt, anneau = recharge) */
+  for(const u of G.sel){
+    if(!u||u.type!=='jet'||u.team!==0||u.dead)continue;
+    const x=u.x+15,y=u.y+18,c=u.flc||0;
+    ctx.fillStyle='rgba(10,14,12,.75)';ctx.beginPath();ctx.arc(x,y,4.2,0,7);ctx.fill();
+    if(c<=0){ctx.fillStyle='#ffd36b';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill()}
+    else{ctx.strokeStyle='#ff9a3a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,3.2,-Math.PI/2,-Math.PI/2+6.283*(1-c/FLR.cd));ctx.stroke()}
+  }
+}
+{const o=drawMissiles;drawMissiles=function(){const r=o.apply(this,arguments);try{if(G)flrDraw()}catch(e){ffErr('leurres (dessin)',e)}return r}}
+function flrInfo(f){
+  if(!f||f.type!=='jet')return '';
+  const c=f.flc||0;return c>0?' · leurres '+Math.ceil(c)+' s':' · leurres prêts';
+}
+try{Object.assign(EN_D,{'leurres prêts':'flares ready','leurres':'flares'})}catch(e){}
+try{if(typeof ENC_U!=='undefined'&&ENC_U.jet&&ENC_U.jet.l){const l0=ENC_U.jet.l;ENC_U.jet.l=()=>[...l0(),[`Leurres : visé par un missile, il lâche une salve de leurres ; pendant ${FLR.imm} s les missiles explosent sur les leurres. Recharge ${FLR.cd} s.`,`Flares: when a missile is fired at it, it releases a salvo of flares; for ${FLR.imm} s missiles explode on the flares. Reload ${FLR.cd} s.`]]}}catch(e){}
+window.__v259={FLR,FLS,flrPos,flrFire,flrInfo,flrGuestTick};
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
