@@ -6081,7 +6081,7 @@ function terrClutter(g){
   }
 }
 /* ---------- v36 : détails des bâtiments et des unités, niveaux de détail au dézoom ---------- */
-let NOLOD=false;const ZMIN=.43,LOD=()=>!NOLOD&&G.cam.z<.55;
+let NOLOD=false,LODX=0;const ZMIN=.43,LOD=()=>!NOLOD&&!LODX&&G.cam.z<.55;
 function seedR(id){let s=((id*9301+49297)%233280)+1;return ()=>{s=(s*16807)%2147483647;return (s-1)/2147483646}}
 function acUnit(x,y,r){
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+2,y+2,12,9);
@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v249';
+const GAME_VER='v250';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -28680,6 +28680,9 @@ window.__v244={ampMap:()=>ampMap(),ampZ:(x,y,r)=>ampZ(x,y,r),st:tm=>{const A=G&&
   const tr=G.units.filter(u=>u.team===tm&&AMP_TR.includes(u.type));
   return {amp:A.amp,zt:A.ampZt,pass:G.units.filter(u=>u.team===tm&&u.fy).length,jobs:tr.filter(u=>u.fj).map(u=>u.type[0]+':'+u.fj.ph+':'+u.cargo.length),
     fwd:G.blds.some(b=>b.team===tm&&b.type==='hq'&&A.ampZt&&ampZe(b)===A.ampZt),op:G.cmds[tm]&&G.cmds[tm].op?G.cmds[tm].op.ph+(G.cmds[tm].op.amp?'*':''):''}}};
+/* ---------- v250 : au dézoom, les véhicules gardent leurs modèles détaillés (sprites en cache) au lieu de l'ancien dessin simplifié ---------- */
+setTimeout(()=>{const o=drawUnit;drawUnit=function(u){if(!u||!VEH3[u.type]||LODX||!LOD())return o.apply(this,arguments);
+  LODX=1;try{return o.apply(this,arguments)}finally{LODX=0}}},0);
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
