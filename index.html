@@ -17874,7 +17874,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v245';
+const GAME_VER='v246';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -23318,6 +23318,146 @@ R2LIVE.n_gep=1;
   const key=d[0],M=NM[d[1]],K=d[2],sv=VEH3[u.type];R2D=(NOLOD||(HIQ()&&G.cam.z>=1))?2:(G.cam.z>=.7?1:0);
   VEH3[u.type]=(uu,tc)=>{if(!NOLOD&&R2CACHE){r2drawCached(key,M.fn,uu,tc,K);return}R2CT=key;ctx.save();ctx.scale(K,K);try{M.fn(uu,tc)}finally{ctx.restore()}};
   const r0=R2ON;R2ON=!LOD();try{return o.apply(this,arguments)}finally{R2ON=r0;VEH3[u.type]=sv}}}
+}
+/* ---------- v246 : bâtiments OTAN détaillés, lot 1 (choix de Theo) : PC = siège de l'OTAN (Bruxelles), usine lourde = Rheinmetall Unterlüß, hôpital = Reine Astrid, service secret = MI6 Vauxhall Cross, garage = atelier blindé US ---------- */
+{
+/* façade vitrée : faces sud et est en verre, montants et lisses */
+const nbGlass=(x,y,w,d,z0,h,o)=>{o=o||{};const G0=o.g||'#56738a',F=o.f||'#c9ced2';box(x,y,w,d,z0,h,o.c||F,{plain:1,nopar:1,noroof:1,s:sh(G0,1),e:sh(G0,.78),t:o.t||rbSnow(o.top||'#b8bec3')});
+  const sm=o.sm||3.2,fl=o.fl||3.6;for(const f of ['s','e']){const L=f==='s'?w:d;
+    for(let k=sm;k<L;k+=sm)RBQ(f,x,y,w,d,z0,h,k/L-.004,0,k/L+.004,1,'rgba(225,232,238,.55)');
+    for(let z=fl;z<h-.5;z+=fl)RBQ(f,x,y,w,d,z0,h,0,z/h-.012,1,z/h+.012,'rgba(40,50,58,.55)');
+    RBQ(f,x,y,w,d,z0,h,.05,.55,.35,.95,'rgba(255,255,255,.08)')}};
+/* bardage nervuré (traits verticaux) */
+const nbRib=(f,x,y,w,d,z0,h,st,c)=>{const L=f==='s'?w:d;for(let k=st;k<L;k+=st)RBQ(f,x,y,w,d,z0,h,k/L-.003,0,k/L+.003,1,c||'rgba(0,0,0,.16)')};
+/* rangée de drapeaux (pays de l'Alliance) */
+const NB_FL=['#c8102e','#003399','#ffffff','#f1c40f','#009246','#000000','#d52b1e','#0055a4','#ff7900','#006aa7','#e30a17','#00843d'];
+const nbFlags=(x0,y0,x1,n,z)=>{for(let i=0;i<n;i++){const xx=x0+(x1-x0)*i/(n-1),a=P3(xx,y0,z),b=P3(xx,y0,z+13);ctx.strokeStyle='#d7dadc';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+  ctx.fillStyle=NB_FL[i%NB_FL.length];ctx.fillRect(b[0]+.3,b[1],3.4,2.3);ctx.fillStyle=NB_FL[(i*5+3)%NB_FL.length];ctx.fillRect(b[0]+.3,b[1]+1.15,3.4,1.15)}};
+/* rose des vents de l'OTAN au sol */
+const nbStar=(cx,cy,R,z)=>{const c=P3(cx,cy,z);ctx.save();ctx.translate(c[0],c[1]);ctx.fillStyle='#1d3c78';ctx.beginPath();ctx.arc(0,0,R*1.12,0,7);ctx.fill();ctx.strokeStyle='#f2f2ee';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(0,0,R*.55,0,7);ctx.stroke();
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.fillStyle='#f2f2ee';ctx.beginPath();ctx.moveTo(Math.cos(a)*R,Math.sin(a)*R);ctx.lineTo(Math.cos(a+.25)*R*.22,Math.sin(a+.25)*R*.22);ctx.lineTo(Math.cos(a-.25)*R*.22,Math.sin(a-.25)*R*.22);ctx.fill();
+    ctx.fillStyle='#9fb0c8';ctx.beginPath();ctx.moveTo(Math.cos(a)*R,Math.sin(a)*R);ctx.lineTo(Math.cos(a+.25)*R*.22,Math.sin(a+.25)*R*.22);ctx.lineTo(0,0);ctx.fill()}ctx.restore()};
+/* ambulance / véhicule blanc à bande */
+const nbVan=(x,y,a,c,band)=>{rbox(x,y,a,9,4.4,0,4,c||'#eef0ee',{t:sh(c||'#eef0ee',1.05)});const p=P3(x,y,4.02);if(band){ctx.fillStyle=band;ctx.fillRect(p[0]-3,p[1]-.4,6,.8);ctx.fillRect(p[0]-.4,p[1]-2.4,.8,4.8)}const g=P3(x+Math.cos(a)*4.4,y+Math.sin(a)*4.4,3);ctx.fillStyle='rgba(90,120,140,.85)';ctx.fillRect(g[0]-1,g[1]-.6,2,1.2)};
+/* arbre feuillu */
+const nbTree=(x,y,r)=>{const W=WIN();ctx.fillStyle='rgba(12,18,32,.22)';ctx.beginPath();ctx.ellipse(x+r*1.4,y+r*.9,r*1.1,r*.6,.5,0,7);ctx.fill();cyl(x,y,.5,0,r*.8,'#5a4632',{nosnow:1});
+  const c=P3(x,y,r*1.6),C=W?'#d6dde2':(G&&G.season==='desert'?'#7c8a4a':'#4e7a3e');ctx.fillStyle=sh(C,.8);ctx.beginPath();ctx.arc(c[0],c[1],r,0,7);ctx.fill();ctx.fillStyle=sh(C,1.08);ctx.beginPath();ctx.arc(c[0]-r*.3,c[1]-r*.35,r*.62,0,7);ctx.fill()};
+const NBM={};
+/* ===== PC : siège de l'OTAN (Bruxelles), ailes en verre entrecroisées comme des doigts ===== */
+NBM.hq={H:44,f(x,y,w,h,tc){const S='#c3c9ce',GL='#4f6e86';
+  pad(x,y,w,h,'#8d9196');ctx.fillStyle=WIN()?'#e2e7ea':'#9aa0a5';ctx.fillRect(x+4,y+80,88,14);
+  rbShadow([[x+6,y+16,84,13,24],[x+10,y+29,13,46,22],[x+30,y+29,13,46,22],[x+50,y+29,13,46,22],[x+70,y+29,13,46,22],[x+20,y+3,13,13,20],[x+40,y+3,13,13,20],[x+60,y+3,13,13,20]]);
+  /* ailes arrière (nord), dos de l'épine */
+  for(const xx of [x+20,x+40,x+60,x+80])nbGlass(xx-.5,y+3,13,13,1.5,18,{g:GL,top:S});
+  /* épine centrale */
+  nbGlass(x+6,y+16,86,13,1.5,24,{g:GL,top:'#aab2b8',sm:2.6});
+  /* ailes avant (sud) : hautes près de l'épine, plus basses au bout */
+  for(const xx of [x+10,x+30,x+50,x+70]){nbGlass(xx,y+29,13,22,1.5,22,{g:GL,top:S});nbGlass(xx,y+51,13,14,1.5,18,{g:GL,top:S});nbGlass(xx,y+65,13,10,1.5,14,{g:GL,top:S});
+    for(const yy of [y+29,y+51,y+65]){const a=P3(xx+6.5,yy+1,yy===y+29?23.6:(yy===y+51?19.6:15.6)),b=P3(xx+6.5,yy+(yy===y+65?9:yy===y+51?13:21),yy===y+29?23.6:(yy===y+51?19.6:15.6));ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}
+  /* agora : entrée vitrée entre deux ailes */
+  box(x+44,y+70,5,10,1.5,6,'#d4d8db',{plain:1,nopar:1,noroof:1,s:'#6d8aa0',t:rbSnow('#d4d8db')});
+  /* parvis : étoile de l'OTAN et drapeaux des pays */
+  nbStar(x+46,y+86,5,1.6);nbFlags(x+6,y+93,x+90,15,1.5);
+  for(const xx of [x+4,x+26,x+66,x+92])nbTree(xx,y+79,2.4);
+  rbCar(x+22,y+86,0,'#22252a',8,3.6);rbCar(x+72,y+86,Math.PI,'#1b1d20',8,3.6)}};
+/* ===== usine lourde : Rheinmetall Unterlüß, halles grises à bande bleue, abris à munitions, forêt de pins ===== */
+NBM.heavyfac={H:48,f(x,y,w,h,tc){const GR='#bcc3c7',BL='#1c4a8e';
+  pad(x,y,w,h,'#7f817c');
+  rbShadow([[x+4,y+6,70,34,20],[x+4,y+46,54,26,15],[x+84,y+6,34,22,14]]);shCyl(x+84,y+84,2.6,42);
+  /* grande halle de production */
+  box(x+4,y+6,70,34,1.5,18,GR,{plain:1,nopar:1,noroof:1,t:rbSnow('#9ea6ab')});nbRib('s',x+4,y+6,70,34,1.5,18,2);nbRib('e',x+4,y+6,70,34,1.5,18,2);
+  RBQ('s',x+4,y+6,70,34,1.5,18,0,.78,1,.9,BL);RBQ('e',x+4,y+6,70,34,1.5,18,0,.78,1,.9,BL);
+  for(const u of [.08,.36,.64])RBQ('s',x+4,y+6,70,34,1.5,18,u,0,u+.2,.66,'#3a4045');RBQ('s',x+4,y+6,70,34,1.5,18,.64,.66,.84,.7,tc);
+  rbWin('e',x+4,y+6,70,34,1.5,18,1,5,{seed:61,v0:.4,v1:.72,gh:.8,gc:'#3c5262'});
+  for(let k=0;k<4;k++){const xx=x+10+k*16;box(xx,y+10,10,26,19.5,1.6,'#d7dde0',{plain:1,nopar:1,noroof:1,t:WIN()?SNOW:'#8fb0c4'})}
+  /* deuxième halle, toit cintré */
+  box(x+4,y+46,54,26,1.5,12,'#c9ced1',{plain:1,nopar:1,noroof:1});nbRib('s',x+4,y+46,54,26,1.5,12,2.4);RBQ('s',x+4,y+46,54,26,1.5,12,0,.8,1,.92,BL);RBQ('s',x+4,y+46,54,26,1.5,12,.55,0,.85,.72,'#3a4045');rbVault(x+4,y+46,54,26,13.5,5,'#aab2b7',{wall:'#c9ced1'});
+  /* bureaux */
+  nbGlass(x+84,y+6,34,22,1.5,12,{g:'#4b6779',c:'#d9dcdc',top:'#c2c7ca',sm:2.8,fl:3.2});RBQ('s',x+84,y+6,34,22,1.5,12,0,.88,1,1,BL);
+  /* abris à munitions recouverts de terre */
+  for(let i=0;i<3;i++){const xx=x+70+i*18,yy=y+40;rbVault(xx,yy,14,26,1.5,7,G&&G.season==='desert'?'#a89a6e':'#5f7a46',{end:'#9a9c97'});RBQ('e',xx,yy,14,26,1.5,5,.3,0,.7,.8,'#4c5052')}
+  /* château d'eau */
+  for(const [dx,dy] of [[-2.6,-2.6],[2.6,-2.6],[-2.6,2.6],[2.6,2.6]]){const a=P3(x+84+dx,y+84+dy,1.5),b2=P3(x+84+dx*.4,y+84+dy*.4,30);ctx.strokeStyle='#7c8286';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b2[0],b2[1]);ctx.stroke()}cyl(x+84,y+84,4.6,29.5,7,'#d6dadc');{const c=P3(x+84,y+84,33);ctx.fillStyle=BL;ctx.fillRect(c[0]-4.6,c[1]-1,9.2,2)}
+  /* obus sur palettes, camion, pins */
+  for(let i=0;i<4;i++){box(x+8+i*9,y+78,7,7,1.5,1.2,'#9b7a4c',{plain:1,nopar:1,noroof:1});for(let a=0;a<3;a++)for(let b2=0;b2<3;b2++)cyl(x+9.6+i*9+a*1.9,y+79.6+b2*1.9,.75,2.7,4.4,'#c9a24a',{nosnow:1})}
+  rbTruck(x+58,y+86,0,'#5c6648');
+  for(const [xx,yy] of [[x+122,y+36],[x+124,y+50],[x+122,y+66],[x+124,y+82],[x+110,y+90],[x+96,y+92],[x+80,y+33],[x+124,y+12]])rbSpruce(xx,yy,12,'#2c4434');
+  flagAt(x+80,y+30,1.5,tc)}};
+/* ===== hôpital militaire Reine Astrid : barre blanche à bandeaux, aile basse, hélisurface ===== */
+NBM.hospital={H:46,f(x,y,w,h,tc){const WH='#e3e1d8',CR='#cf2a2a';
+  pad(x,y,w,h,'#8f918c');
+  rbShadow([[x+6,y+6,58,22,32],[x+6,y+30,82,18,11],[x+68,y+6,22,22,15]]);
+  /* barre de 8 étages */
+  box(x+6,y+6,58,22,1.5,32,WH,{plain:1,nopar:1,noroof:1,t:rbSnow('#c9cbc6')});
+  for(let k=1;k<9;k++){RBQ('s',x+6,y+6,58,22,1.5,32,.02,k/9-.035,.98,k/9+.02,'#33495a');RBQ('e',x+6,y+6,58,22,1.5,32,.04,k/9-.035,.96,k/9+.02,'#2a3d4c')}
+  for(let k=1;k<12;k++)RBQ('s',x+6,y+6,58,22,1.5,32,k/12-.005,.08,k/12+.005,.98,'rgba(227,225,216,.9)');
+  /* croix rouge sur la façade et sur le toit */
+  RBQ('s',x+6,y+6,58,22,1.5,32,.8,.68,.94,.78,'#ffffff');RBQ('s',x+6,y+6,58,22,1.5,32,.845,.6,.895,.86,'#ffffff');RBQ('s',x+6,y+6,58,22,1.5,32,.815,.7,.925,.76,CR);RBQ('s',x+6,y+6,58,22,1.5,32,.86,.63,.88,.83,CR);
+  box(x+12,y+10,10,8,33.5,3,'#c9ccc8',{plain:1,nopar:1,noroof:1});cyl(x+48,y+14,1.2,33.5,4,'#9aa0a4');
+  /* aile basse avec auvent d'entrée */
+  box(x+6,y+30,82,18,1.5,10,'#d6d3c8',{plain:1,nopar:1,noroof:1,t:rbSnow('#b9bbb6')});rbWin('s',x+6,y+30,82,18,1.5,10,2,14,{seed:71,gc:'#33495a',skip:(i,j)=>i===0&&(j===6||j===7)});
+  box(x+30,y+48,24,6,6.5,1.2,'#e9e7e0',{plain:1,nopar:1,noroof:1});for(const xx of [x+31,x+53])cyl(xx,y+53,.5,1.5,5,'#bfc3c6',{nosnow:1});RBQ('s',x+6,y+30,82,18,1.5,10,.34,0,.48,.5,'#2d3b45');
+  /* bloc d'urgences et hélisurface sur le toit */
+  box(x+68,y+6,22,22,1.5,14,WH,{plain:1,nopar:1,noroof:1,t:'#596066'});rbWin('s',x+68,y+6,22,22,1.5,14,2,4,{seed:73,gc:'#33495a'});
+  {const c=P3(x+79,y+17,15.6);ctx.strokeStyle='#f2f2ee';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(c[0],c[1],8,0,7);ctx.stroke();ctx.fillStyle='#f2f2ee';ctx.fillRect(c[0]-3,c[1]-4,1.2,8);ctx.fillRect(c[0]+1.8,c[1]-4,1.2,8);ctx.fillRect(c[0]-3,c[1]-.6,6,1.2)}
+  /* ambulances, arbres */
+  nbVan(x+20,y+57,0,'#eef0ee',CR);nbVan(x+64,y+57,Math.PI,'#eef0ee',CR);nbVan(x+80,y+57,Math.PI,'#d9dbd6',CR);
+  for(const xx of [x+4,x+12,x+92])nbTree(xx,y+58,2.6);flagAt(x+90,y+50,1.5,tc)}};
+/* ===== service secret : MI6, Vauxhall Cross, gradins de pierre claire et verre vert, au bord de la Tamise ===== */
+NBM.spy={H:48,f(x,y,w,h,tc){const ST='#e4d7b6',GV='#2f6a5c',W=WIN();
+  pad(x,y,w,h,'#9a978d');
+  /* Tamise et quai */
+  ctx.fillStyle=W?'#9fb3bf':'#47697a';ctx.fillRect(x,y+54,w,10);ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=.6;for(let k=0;k<6;k++){ctx.beginPath();ctx.moveTo(x+4+k*16,y+58+(k%2)*3);ctx.lineTo(x+12+k*16,y+58+(k%2)*3);ctx.stroke()}
+  box(x,y+50,w,4,0,3,'#b9b2a0',{plain:1,nopar:1,noroof:1});for(let k=0;k<w;k+=4){const a=P3(x+k,y+51,3),b=P3(x+k,y+51,5);ctx.strokeStyle='#3a3d40';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  rbShadow([[x+6,y+6,84,42,12],[x+6,y+6,16,42,30],[x+74,y+6,16,42,30],[x+30,y+12,36,26,40]]);
+  /* tranche en gradins */
+  const tier=(xx,yy,ww,dd,z,hh,n)=>{box(xx,yy,ww,dd,z,hh,ST,{plain:1,nopar:1,noroof:1,t:rbSnow('#d6c9a6')});RBQ('s',xx,yy,ww,dd,z,hh,.02,.25,.98,.8,GV);RBQ('e',xx,yy,ww,dd,z,hh,.04,.25,.96,.8,sh(GV,.85));
+    for(let k=1;k<n;k++)RBQ('s',xx,yy,ww,dd,z,hh,k/n-.006,.2,k/n+.006,.85,ST);RBQ('s',xx,yy,ww,dd,z,hh,0,.5,1,.55,ST)};
+  tier(x+6,y+6,84,42,1.5,10,14);tier(x+10,y+8,76,32,11.5,9,12);tier(x+16,y+10,64,24,20.5,8,10);
+  /* deux tours d'angle et tour centrale */
+  for(const xx of [x+6,x+74]){tier(xx,y+6,16,42,1.5,28,3);box(xx+2,y+8,12,8,29.5,3,'#cfc2a0',{plain:1,nopar:1,noroof:1})}
+  tier(x+30,y+12,36,22,28.5,10,6);tier(x+38,y+16,20,12,38.5,6,4);
+  for(const xx of [x+36,x+60]){const a=P3(xx,y+30,38.5),b=P3(xx,y+30,44);ctx.strokeStyle='#cfc2a0';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  /* antennes sur le toit, jardinières sur les gradins */
+  for(const xx of [x+42,x+52]){const a=P3(xx,y+20,44.5),b=P3(xx,y+20,50);ctx.strokeStyle='#4a4d50';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+  for(let k=0;k<6;k++){const p=P3(x+20+k*10,y+37,20.8);ctx.fillStyle=W?'#dfe5e8':'#4e7a3e';ctx.beginPath();ctx.arc(p[0],p[1],1.4,0,7);ctx.fill()}
+  flagAt(x+48,y+22,44.5,tc)}};
+/* ===== garage : atelier de maintenance blindé US (hangar beige, portes ouvertes, Abrams en réparation, pont roulant) ===== */
+NBM.repairbay={H:34,f(x,y,w,h,tc){const BG='#c6b58f',DK='#2a2b28',OD='#5b6145';
+  pad(x,y,w,h,'#8a8a84');ctx.fillStyle='rgba(30,30,28,.18)';for(const [a,b2,r] of [[x+24,y+52,3],[x+70,y+50,4],[x+48,y+58,2.4]]){ctx.beginPath();ctx.ellipse(a,b2,r*1.6,r,0,0,7);ctx.fill()}
+  rbShadow([[x+4,y+6,62,38,18],[x+70,y+6,22,16,9]]);
+  /* hangar en tôle nervurée, toit à deux pans */
+  box(x+4,y+6,62,38,1.5,14,BG,{plain:1,nopar:1,noroof:1});nbRib('s',x+4,y+6,62,38,1.5,14,1.6,'rgba(70,60,40,.25)');nbRib('e',x+4,y+6,62,38,1.5,14,1.6,'rgba(70,60,40,.25)');
+  for(const u of [.06,.53]){RBQ('s',x+4,y+6,62,38,1.5,14,u,0,u+.4,.82,DK);for(let k=1;k<5;k++)RBQ('s',x+4,y+6,62,38,1.5,14,u,.82*k/5,u+.4,.82*k/5+.01,'rgba(255,255,255,.05)')}
+  rbGable(x+4,y+6,62,38,15.5,6,'#a89b7c',BG,{seam:2.4});
+  /* Abrams sans tourelle en sortie de porte, tourelle posée à côté */
+  rbox(x+20,y+44,0,22,12,1.5,4.2,OD,{t:sh(OD,1.08)});rbox(x+20,y+44,0,22,13,1.5,1.4,'#262823');rbox(x+12,y+44,0,7,8,5.7,.5,'#3a3d33');
+  rbox(x+38,y+58,.3,11,9,1.5,3.2,OD,{t:sh(OD,1.1)});rbox(x+44,y+59.6,.3,11,1.2,3.4,1,'#2b2d27');
+  /* pack moteur sur chevalet, caisses, fûts */
+  box(x+56,y+52,8,6,1.5,4.6,'#454a3a',{plain:1,nopar:1,noroof:1});for(let i=0;i<3;i++)cyl(x+72+i*3.2,y+58,1.3,1.5,3.6,i%2?'#3e5a3a':'#6a4a2a',{nosnow:1});
+  for(let i=0;i<3;i++)box(x+80,y+30+i*6,10,4.6,1.5,3,'#6d7451',{plain:1,nopar:1,noroof:1});
+  /* bureaux en conteneur et pont roulant extérieur */
+  box(x+70,y+6,22,16,1.5,8,'#d9d3bd',{plain:1,nopar:1,noroof:1});rbWin('s',x+70,y+6,22,16,1.5,8,1,3,{seed:81,gc:'#33495a'});
+  rbGantry(x+8,y+40,30,10,12,'#d9a72e');
+  flagAt(x+92,y+44,1.5,tc)}};
+NBM.hq.dyn=(b,x,y,w,h,tc)=>flagAt(x+92,y+88,1.5,tc);
+/* branchement : bâtiments OTAN (toute équipe non russe) */
+const nbOn=b=>b&&NBM[b.type]&&b.team!==NEU&&ffRuFac(b.team)!=='ru';
+setTimeout(()=>{const o=bldSprite;bldSprite=function(b){if(!nbOn(b))return o.apply(this,arguments);const m=NBM[b.type];
+  const k='nb1|'+b.type+'|'+b.team+'|'+G.season;let s=BCACHE.get(k);if(s)return s;
+  const w=b.w*TS,h=b.h*TS,H=Math.max(BMH[b.type]||20,m.H||40),Lm=H*KX+30,Tm=H*KY+30,Rm=H*SDX+40,Bm=H*SDY+30;
+  const c=document.createElement('canvas');c.width=Math.ceil((w+Lm+Rm)*CS);c.height=Math.ceil((h+Tm+Bm)*CS);
+  const old=ctx,ol=NOLOD;ctx=c.getContext('2d');ctx.setTransform(CS,0,0,CS,Lm*CS,Tm*CS);NOLOD=true;
+  try{m.f(0,0,w,h,TC(b.team))}catch(e){console.warn('bâtiment OTAN',b.type,e)}finally{NOLOD=ol;ctx=old}
+  s={c,Lm,Tm,H};BCACHE.set(k,s);return s}},0);
+setTimeout(()=>{const o=bldDyn;bldDyn=function(b,x,y,w,h,tc){if(!nbOn(b))return o.apply(this,arguments);const d=NBM[b.type].dyn;if(d&&b.prog>=1)try{d(b,x,y,w,h,tc)}catch(e){}}},0);
+setTimeout(()=>{const o=sbThumb;sbThumb=function(t){const m=NBM[t];if(!m||!G||(G.fac&&G.fac[0]==='ru'))return o.apply(this,arguments);
+  const q=thumbK(),k='nb1|'+t+'|'+G.season+'|'+q;if(RU_TH.has(k))return RU_TH.get(k);
+  const d=BT[t],w0=d.w*TS,h0=d.h*TS,H0=m.H||40,Lm=H0*KX+30,Tm=H0*KY+30,SW=w0+Lm+H0*SDX+40,SH=h0+Tm+H0*SDY+30;
+  const K=Math.max(1.6,Math.min(6,100*.65*q*1.3/(Math.max(w0,h0)+16)));
+  const c=document.createElement('canvas');c.width=Math.ceil(SW*K);c.height=Math.ceil(SH*K);
+  const old=ctx,ol=NOLOD;try{ctx=c.getContext('2d');NOLOD=true;ctx.setTransform(K,0,0,K,Lm*K,Tm*K);m.f(0,0,w0,h0,TC(0))}catch(e){}finally{ctx=old;NOLOD=ol}
+  const r=thumbCrop(c,Math.max(2,Math.round(K)));RU_TH.set(k,r);return r}},0);
 }
 /* Gepard de l'OTAN dessiné en Skyranger 30, même cache que les modèles russes */
 /* v245 : le Gepard 1A2 remplace le Skyranger 30 (choix de Theo) */
