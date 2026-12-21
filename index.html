@@ -10656,7 +10656,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=225;
+const DUEL_VER=226;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -16508,7 +16508,7 @@ ntrans:{r:()=>[`Le navire le plus rapide : ${UT.ntrans.cap} fantassins et un vé
 barge:{r:['Emmène vos bulldozers et vos véhicules de réparation sur l’eau, et construit les plates-formes offshore.','Takes your bulldozers and repair vehicles across the water, and builds offshore platforms.'],d:'barge',
   c:()=>[[['Embarquer','Board'],['Contre le rivage, sélectionnez 2 bulldozers ou véhicules de réparation, ou 1 camion PC, puis touchez la barge.','Against the shore, select 2 bulldozers or repair vehicles, or 1 HQ truck, then tap the barge.'],null],[['Plate-forme offshore','Offshore platform'],[`Avec un bulldozer à bord, bouton Plate-forme offshore, puis touchez un gisement en mer : ${nf(OFS_PAY.oil)} (pétrole) ou ${nf(OFS_PAY.gas)} (gaz) toutes les 30 s.`,`With a bulldozer aboard, Offshore platform button, then tap a sea deposit: ${nf(OFS_PAY.oil)} (oil) or ${nf(OFS_PAY.gas)} (gas) every 30 s.`],null],[['Réparer en mer','Repair at sea'],['Un véhicule de réparation à bord répare les navires, le port et la plate-forme proches.','A repair vehicle aboard repairs nearby ships, the port and the platform.'],null],[['Débarquer','Unload'],['Contre un rivage, bouton Débarquer.','Against a shore, Unload button.'],null]],
   l:()=>[NOARM,[`Lente : ${n1(UT.barge.sp/TS)} case par seconde.`,`Slow: ${n1(UT.barge.sp/TS)} tile per second.`],['La plate-forme demande le niveau 5 et un port terminé.','The platform needs level 5 and a finished port.']]},
-destroyer:{r:()=>[`L’appui feu venu de la mer : canon CAESAR, salve de ${DST_RK} roquettes, et deux Gatling contre les appareils.`,`Fire support from the sea: a CAESAR gun, a ${DST_RK}-rocket salvo, and two Gatlings against aircraft.`],d:[1,'b','barracks',1],
+destroyer:{r:()=>[`L’appui feu venu de la mer : canon CAESAR, salve de ${DST_RK} roquettes, 3 canons lourds à tir tendu redoutables contre les navires, deux Gatling contre les appareils, drones et fantassins ; côté OTAN, un laser abat drones et missiles.`,`Fire support from the sea: a CAESAR gun, a ${DST_RK}-rocket salvo, 3 heavy direct-fire guns deadly against ships, two Gatlings against aircraft, drones and infantry; NATO ships add a laser that downs drones and missiles.`],d:[1,'b','barracks',1],
   c:()=>[ATK,STR,PAT,[['Escorter','Escort'],['Bouton Escorter, puis touchez le navire ou l’unité à protéger : il se place à côté, le suit et attaque ce qui le menace.','Escort button, then tap the ship or unit to protect: it takes position alongside, follows it and attacks threats.'],null],[['Réparer','Repair'],['Ramenez-le près de votre port militaire : il est réparé à moins de 5 cases.','Bring it back near your naval port: it is repaired within 5 tiles.'],null]],
   l:()=>[[`Roquettes : ${sec(UT.mlrs.rl)} de recharge après chaque salve.`,`Rockets: ${sec(UT.mlrs.rl)} to reload after each salvo.`],['Imprécis à longue portée : les obus tombent autour du point visé.','Inaccurate at long range: shells land around the aim point.'],['Ne voit pas un sous-marin en plongée.','Cannot see a submerged submarine.']]},
 carrier:{r:()=>[`Une base aérienne flottante : ${CV_CAP} avions de chasse, un Patriot et deux Gatling.`,`A floating air base: ${CV_CAP} fighter jets, a Patriot and two Gatlings.`],d:[1,'u','heli',2],
@@ -17881,7 +17881,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v274';
+const GAME_VER='v275';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -19846,7 +19846,7 @@ function shipOrders(sh,w,kind){
     if(sh.length===1){const u=first;let t='';
       if(u.type==='sub')t=(u.sb?'Immergé, invisible ':'En surface, visible ')+Math.ceil(u.sbt||0)+' s · torpilles '+(u.tq==null?TOR_N:u.tq)+'/'+TOR_N+((u.tq||0)<TOR_N&&u.trl>0?' (recharge '+Math.ceil(u.trl)+' s)':'')+' · missile '+(u.brl>0?'dans '+Math.ceil(u.brl)+' s':'prêt');
       else if(u.type==='carrier')t='Avions : '+cvJets(u).length+'/'+cvCap(u)+' · anti-balistique '+(u.abm==null?ABM_N:u.abm)+'/'+ABM_N+' · sélectionnez des avions puis touchez-le';
-      else if(u.type==='destroyer')t='Roquettes '+(u.rl>0?'dans '+Math.ceil(u.rl)+' s':'prêtes')+' · canon longue portée · 2 Gatling';
+      else if(u.type==='destroyer')t='Roquettes '+(u.rl>0?'dans '+Math.ceil(u.rl)+' s':'prêtes')+' · canon longue portée · 3 canons lourds à tir tendu'+(typeof isRuU==='function'&&isRuU(u)?'':' · laser anti-drones et anti-missiles')+' · 2 Gatling (air, drones, fantassins)';
       else if(u.type==='frigate')t='3 canons, portée '+Math.round(UT.frigate.rng/TS)+' cases · mines '+(u.nmn||0)+'/'+NMINE_N+' (rechargées au port)';
       else if(u.type==='ntrans')t='Embarquez depuis le rivage : 1 véhicule de combat + 10 fantassins';
       else if(u.type==='barge')t='À bord : '+(u.cargo.map(c=>UT[c.type].n).join(', ')||'vide')+' · bulldozers, véhicules de réparation, moissonneuses ou camion PC';
@@ -21292,6 +21292,95 @@ function hornPlay(){sndPlay('horn',3,null,null,6.8,(c,b,t)=>{const bf=SMPB.horn;
 /* ---- torpilles : 2 coulent tout navire (dégâts = la moitié de sa vie), sauf le porte-avions ---- */
 window.__torDmg=e=>e&&e.type!=='carrier'?Math.max(TOR_DMG,Math.ceil((e.mhp||UT[e.type].hp)/2)+1):TOR_DMG;
 window.__wetAt=wetAt;window.__wSplash=wSplash;
+}
+/* ---------- v275 : destroyers — 3 canons lourds à tir tendu (Russie et OTAN), très efficaces contre les navires ;
+   destroyer OTAN : laser contre les drones, les missiles et les roquettes ; Gatling des navires : seulement avions, hélicos, drones et fantassins ---------- */
+{
+const DGUN={dmg:120,cd:2.5,rng:300,mulB:.9,mulV:1,mulI:.45,mulJ:0},DG_NAV=2.6,DG_SP=900;
+const DLZ={rng:340,cd:.25,dmg:60,lock:.5,mcd:.9};
+/* emplacements (f le long du navire, r sur le côté, z0 hauteur du socle au-dessus du pont, home : 0 vers l'avant, π vers l'arrière) */
+const DG_POS={ru:[[54,0,0,0],[26,0,6,0],[-34,0,0,Math.PI]],nato:[[47,0,0,0],[33,0,5,0],[-27,0,9,Math.PI]]};
+const DLZ_POS=[-6,0,22];
+const dIsRu=u=>typeof isRuU==='function'&&isRuU(u);
+const dPos=u=>DG_POS[dIsRu(u)?'ru':'nato'];
+try{UF_B.push('h1','h2','h3')}catch(e){}
+function dgHeavy(u,dt){
+  const M=dPos(u);u.hcd=u.hcd||[0,0,0];
+  const shipOk=e=>groundOk(u)(e)&&e.k==='u'&&isNav(e.type);
+  /* les navires d'abord, sinon le reste au sol */
+  let tg=null;const o=u.order;
+  if(o&&o.t==='atk'&&alive(o.tg)&&groundOk(u)(o.tg)&&inRng(u,o.tg,DGUN.rng))tg=o.tg;
+  if(!tg){u._shs=(u._shs||0)-1;if(u._shs<=0||!(alive(u._sht)&&nvFoe(u,u._sht)&&inRng(u,u._sht,DGUN.rng))){u._shs=12;u._sht=nvScan(u,DGUN.rng,shipOk)||nvScan(u,DGUN.rng,e=>groundOk(u)(e)&&(e.k==='b'||teamSees(u.team,e.x,e.y)))}tg=alive(u._sht)?u._sht:null}
+  for(let i=0;i<3;i++){const k='h'+(i+1),[f,r,z0,home]=M[i];u.hcd[i]-=dt;if(u[k]==null)u[k]=u.a+home;
+    let want=u.a+home;const P=nvPt(u,f,r);if(tg)want=Math.atan2(tg.y-P[1],tg.x-P[0]);
+    const da=wrapA(want-u[k]);u[k]+=clamp(da,-2.2*dt,2.2*dt);
+    if(tg&&u.hcd[i]<=0&&Math.abs(da)<.12&&inRng(u,tg,DGUN.rng)){const ang=u[k],fm=f+Math.cos(ang-u.a)*13,rm=r+Math.sin(ang-u.a)*13;
+      if(nvFire(u,tg,DGUN,'htank',fm,rm,NVS.destroyer.z+z0+3)){u.hcd[i]=DGUN.cd*(1+Math.random()*.15);
+        const bl=G.bul[G.bul.length-1];if(bl&&bl.src===u){bl.sp=DG_SP;bl.dg=1;if(tg.k==='u'&&isNav(tg.type))bl.dmg*=DG_NAV}}}}
+}
+/* laser du destroyer OTAN : drones d'abord, puis missiles et roquettes ennemis qui passent à portée */
+function dgLaser(u,dt){
+  if(dIsRu(u))return;
+  u.lzc=(u.lzc||0)-dt;u.lzm=(u.lzm||0)-dt;if(u.lzc>0)return;u.lzc=DLZ.cd;
+  const R=DLZ.rng;let best=null,bd=1e9;
+  for(const e of G.units){if(e.dead||!foe(e.team,u.team)||!isDrn(e.type)||e.parked||e.cvp)continue;const d=dist(u.x,u.y,e.x,e.y);if(d<=R&&d<bd){bd=d;best=e}}
+  if(best){best.hp-=DLZ.dmg;best.lastHit={src:u,t:G.t};u.lz={x:best.x,y:best.y,t:G.t};u.lzz=8;if(best.hp<=0)kill(best);u.lzk=null;return}
+  if(u.lzm>0)return;
+  /* missiles et roquettes (G.ms) : visée pendant DLZ.lock s, puis détruit */
+  let m=u.lzk;
+  const mxy=q=>{const p=Math.min(1,q.t/q.dur);return q.cx!=null?[q.cx,q.cy]:[q.x0+(q.x1-q.x0)*p,q.y0+(q.y1-q.y0)*p]};
+  const okM=q=>q&&!q.dead&&G.ms.includes(q)&&foe(q.team,u.team)&&!['shell','bomb','nbomb'].includes(q.kind)&&q.t/q.dur>.15&&q.t/q.dur<.97&&(()=>{const p=mxy(q);return dist(u.x,u.y,p[0],p[1])<=R})();
+  if(!okM(m)){m=null;let bp=-1;for(const q of G.ms){if(!okM(q))continue;const p=q.t/q.dur;if(p>bp){bp=p;m=q}}u.lzk=m;u.lzt0=G.t}
+  if(m){const p=mxy(m),h=(()=>{try{return mPos(m,Math.min(1,m.t/m.dur))[2]||40}catch(e){return 40}})();u.lz={x:p[0],y:p[1],t:G.t};u.lzz=Math.min(h,260);
+    if(G.t-(u.lzt0||G.t)>=DLZ.lock){m.dead=1;u.lzk=null;u.lzm=DLZ.mcd;G.fx.push({k:'ex',x:p[0],y:p[1]-Math.min(h,260),t:0,max:.35,r:20});G.fx.push({k:'fl',x:p[0],y:p[1]-Math.min(h,260),t:0,max:.18,r:30})}
+    return}
+  /* missiles tirés par les avions et les hélicos (projectiles) */
+  for(let i=G.bul.length-1;i>=0;i--){const b=G.bul[i];if(!(b.kind==='missile'||b.kind==='jav'||b.kind==='heli'))continue;const s=b.src;if(!s||!foe(s.team,u.team))continue;
+    if(dist(u.x,u.y,b.x,b.y)>R)continue;G.bul.splice(i,1);u.lz={x:b.x,y:b.y,t:G.t};u.lzz=10;u.lzm=.6;G.fx.push({k:'ex',x:b.x,y:b.y-10,t:0,max:.3,r:14});break}
+}
+{const og=destroyerGuns;destroyerGuns=function(u,dt){const r=og.apply(this,arguments);try{dgHeavy(u,dt);dgLaser(u,dt)}catch(e){}return r}}
+/* Gatling des navires : jamais sur un navire ni un véhicule ou un bâtiment — appareils, drones et fantassins seulement */
+{const ot=ciwsTarget;ciwsTarget=function(b){
+  if(!b||!b.nav)return ot.apply(this,arguments);
+  let best=null,bs=1e18;const R=BT.ciws.rng*defuK(b);
+  forNear(b.x,b.y,R,u=>{if(u.dead||!foe(u.team,b.team)||!canHit(b,u))return;const air=flying(u)||isDrn(u.type);if(!air&&!isInf(u.type))return;
+    const d=(u.x-b.x)**2+(u.y-b.y)**2;if(d>R*R)return;const sc=d+(air?-1e7:0);if(sc<bs){bs=sc;best=u}});
+  return best}}
+/* ---- dessin : 3 tourelles lourdes, laser OTAN, faisceau ---- */
+function dgTurret(u,f,r,z,ang,tc,ru){
+  const ca=Math.cos(u.a),sa=Math.sin(u.a),cx=f*ca-r*sa,cy=f*sa+r*ca,k=1.15;
+  if(z>NVS.destroyer.z+.5){const h=z-NVS.destroyer.z;rbox(cx,cy,u.a,12*k,11*k,NVS.destroyer.z,h,'#59626a')}
+  cyl(cx,cy,5.6*k,z,1.3,'#4f585f',{nosnow:1});
+  /* tourelle à facettes (Mk 45 / AK-130 simplifiés) */
+  rbox(cx,cy,ang,11*k,9*k,z+1.3,3.8*k,ru?'#7a858a':'#8a949a');
+  rbox(cx+Math.cos(ang)*3.2*k,cy+Math.sin(ang)*3.2*k,ang,4.6*k,7*k,z+1.3+3.8*k,.9*k,ru?'#6c767b':'#7b858b');
+  for(const s of ru?[-1.4,1.4]:[0]){const ox=-Math.sin(ang)*s*k,oy=Math.cos(ang)*s*k,bx=cx+ox+Math.cos(ang)*11.5*k,by=cy+oy+Math.sin(ang)*11.5*k;rbox(bx,by,ang,13*k,1.5*k,z+2.6*k,1.4*k,'#262b2f')}
+  if(u.lf&&G.t-u.lf<.08){}
+  const t=P3(cx-Math.cos(ang)*3,cy-Math.sin(ang)*3,z+5.2*k);ctx.fillStyle=tc;ctx.fillRect(t[0]-1.3,t[1]-1,2.6,2);
+}
+function dgLaserMount(u,tc){
+  const [f,r,z0]=DLZ_POS,z=NVS.destroyer.z+z0,ca=Math.cos(u.a),sa=Math.sin(u.a),cx=f*ca-r*sa,cy=f*sa+r*ca;
+  const ta=u.lz&&G.t-u.lz.t<1.2?Math.atan2(u.lz.y-u.y-cy,u.lz.x-u.x-cx):u.a+Math.sin(G.t*.5+u.id)*1.2;
+  cyl(cx,cy,3.2,z,1.4,'#4c555c',{nosnow:1});
+  rbox(cx,cy,ta,6,5,z+1.4,4,'#d6dadd');
+  const on=u.lz&&G.t-u.lz.t<.3,lp=P3(cx+Math.cos(ta)*3.2,cy+Math.sin(ta)*3.2,z+3.6);
+  ctx.fillStyle=on?'#ff5a3a':'#22323e';ctx.beginPath();ctx.arc(lp[0],lp[1],1.4,0,7);ctx.fill();
+  if(on){const tz=u.lzz||8,tp=[u.lz.x-u.x-tz*KX,u.lz.y-u.y-tz*KY];ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+    const fl=.7+.3*Math.sin(G.t*60);
+    ctx.strokeStyle=`rgba(139,224,255,${.4*fl})`;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(lp[0],lp[1]);ctx.lineTo(tp[0],tp[1]);ctx.stroke();
+    ctx.strokeStyle='rgba(240,252,255,.95)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='rgba(200,245,255,.85)';ctx.beginPath();ctx.arc(tp[0],tp[1],3.5+Math.random()*2,0,7);ctx.fill();ctx.restore()}
+}
+function dgDraw(u,tc){
+  if(u.type!=='destroyer'||u.dead)return;
+  const ru=dIsRu(u),M=dPos(u),z=NVS.destroyer.z;
+  if(window.__dgRuler){for(let f=-70;f<=70;f+=10){const p=P3(f*Math.cos(u.a),f*Math.sin(u.a),z);ctx.fillStyle=f===0?'#f0f':f>0?'#ff0':'#0ff';ctx.fillRect(p[0]-1.5,p[1]-1.5,3,3)}}
+  for(let i=0;i<3;i++){const [f,r,z0,home]=M[i],k='h'+(i+1);dgTurret(u,f,r,z+z0,u[k]!=null?u[k]:u.a+home,tc,ru)}
+  if(!ru)dgLaserMount(u,tc);
+}
+/* après les dessins russe et OTAN (posés en setTimeout) */
+setTimeout(()=>{const ob=drawShipBody;drawShipBody=function(u,tc){const r=ob.apply(this,arguments);try{if(u&&u.type==='destroyer'&&!LOD())dgDraw(u,tc)}catch(e){}return r}},60);
+window.__dg={DGUN,DLZ,DG_POS,DLZ_POS};
 }
 /* cercle de la zone touchée pendant le vol (pour tous ceux qui voient le missile) */
 {const dm=drawMissiles;drawMissiles=function(){
