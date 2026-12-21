@@ -10656,7 +10656,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=228;
+const DUEL_VER=229;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -18288,7 +18288,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v277';
+const GAME_VER='v278';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -20253,7 +20253,7 @@ function shipOrders(sh,w,kind){
     if(sh.length===1){const u=first;let t='';
       if(u.type==='sub')t=(u.sb?'Immergé, invisible ':'En surface, visible ')+Math.ceil(u.sbt||0)+' s · torpilles '+(u.tq==null?TOR_N:u.tq)+'/'+TOR_N+((u.tq||0)<TOR_N&&u.trl>0?' (recharge '+Math.ceil(u.trl)+' s)':'')+' · missile '+(u.brl>0?'dans '+Math.ceil(u.brl)+' s':'prêt');
       else if(u.type==='carrier')t='Avions : '+cvJets(u).length+'/'+cvCap(u)+' · anti-balistique '+(u.abm==null?ABM_N:u.abm)+'/'+ABM_N+' · sélectionnez des avions puis touchez-le';
-      else if(u.type==='destroyer')t='Roquettes '+(u.rl>0?'dans '+Math.ceil(u.rl)+' s':'prêtes')+' · canon longue portée · '+(typeof isRuU==='function'&&isRuU(u)?'2 tourelles AK-130 à l’avant, 1 AK-190 à l’arrière':'tourelle triple à l’avant · laser anti-drones et anti-missiles')+' · 2 Gatling (air, drones, fantassins)';
+      else if(u.type==='destroyer')t='Roquettes '+(u.rl>0?'dans '+Math.ceil(u.rl)+' s':'prêtes')+' · canon longue portée · '+(typeof isRuU==='function'&&isRuU(u)?'tourelle double AK-130 à l’avant et à l’arrière':'tourelle triple à l’avant · laser anti-drones et anti-missiles')+' · 2 Gatling (air, drones, fantassins)';
       else if(u.type==='frigate')t='3 canons, portée '+Math.round(UT.frigate.rng/TS)+' cases · mines '+(u.nmn||0)+'/'+NMINE_N+' (rechargées au port)';
       else if(u.type==='ntrans')t='Embarquez depuis le rivage : 1 véhicule de combat + 10 fantassins';
       else if(u.type==='barge')t='À bord : '+(u.cargo.map(c=>UT[c.type].n).join(', ')||'vide')+' · bulldozers, véhicules de réparation, moissonneuses ou camion PC';
@@ -22644,15 +22644,15 @@ function r2smoke(a,f,r,z,n,dir){for(let i=0;i<n;i++){const t=dir+(i-(n-1)/2)*.22
 /* marque d'équipe : bande peinte en travers (signe de reconnaissance) */
 const r2mark=(a,f,r,z,L,W,tc)=>{const P=[[f-L/2,r-W/2],[f+L/2,r-W/2],[f+L/2,r+W/2],[f-L/2,r+W/2]].map(p=>R2P(a,p[0],p[1],z+.02));r2poly(P,tc)};
 let R2D=2,R2CACHE=true;
-/* ---------- v275 (refait en v277) : destroyers — canons lourds à tir tendu, très efficaces contre les navires : OTAN une tourelle triple à l'avant (type Iowa),
-   Russie deux tourelles doubles AK-130 à l'avant et une AK-190 à l'arrière ;
+/* ---------- v275 (refait en v277, v278) : destroyers — canons lourds à tir tendu, très efficaces contre les navires : OTAN une tourelle triple à l'avant (type Iowa),
+   Russie une tourelle double AK-130 à l'avant et une à l'arrière (4 tubes) ;
    destroyer OTAN : laser contre les drones, les missiles et les roquettes ; Gatling des navires : seulement avions, hélicos, drones et fantassins ---------- */
 {
 const DGUN={dmg:120,cd:2.5,rng:300,mulB:.9,mulV:1,mulI:.45,mulJ:0},DG_NAV=2.6,DG_SP=900;
 const DLZ={rng:340,cd:.25,dmg:60,lock:.5,mcd:.9};
 /* tourelles : f le long du navire, socle au-dessus du pont, orientation de repos (0 avant, π arrière), type, tubes [écart latéral, longueur] */
-const DG_T={ru:[{f:49,r:0,ped:0,home:0,k:'ak130',b:[[-1.6,19],[1.6,19]]},{f:32,r:0,ped:5,home:0,k:'ak130',b:[[-1.6,19],[1.6,19]]},{f:-42,r:0,ped:0,home:Math.PI,k:'ak190',b:[[0,19]]}],
-  nato:[{f:41,r:0,ped:0,home:0,k:'iowa',s:.72,b:[[-5,40],[0,40],[5,40]]}]};
+const DG_T={ru:[{f:48,r:0,ped:0,home:0,k:'ak130',s:.72,b:[[-1.6,19],[1.6,19]]},{f:-42,r:0,ped:0,home:Math.PI,k:'ak130',s:.72,b:[[-1.6,19],[1.6,19]]}],
+  nato:[{f:43,r:0,ped:0,home:0,k:'iowa',s:.52,b:[[-5,40],[0,40],[5,40]]}]};
 const DG_DECK={ru:7,nato:6};
 const DLZ_POS=[-6,0,22];
 const dIsRu=u=>typeof isRuU==='function'&&isRuU(u);
@@ -22662,8 +22662,8 @@ function dgHeavy(u,dt){
   const sd=dSide(u),T=DG_T[sd],zd=DG_DECK[sd];
   /* un tube = un canon : 3 tubes en tout (OTAN : 3 dans la même tourelle) */
   /* 3 canons : OTAN = les 3 tubes de la tourelle ; Russie = une tourelle par canon (tourelle double : les tubes tirent à tour de rôle) */
-  const guns=sd==='nato'?[[0,0],[0,1],[0,2]]:[[0,-1],[1,-1],[2,0]];
-  u.hcd=u.hcd||[0,0,0];u.hrc=u.hrc||[];u.hbi=u.hbi||[0,0,0];
+  const guns=sd==='nato'?[[0,0],[0,1],[0,2]]:[[0,0],[0,1],[1,0],[1,1]],gcd=DGUN.cd*guns.length/3;
+  u.hcd=u.hcd||[0,0,0,0];u.hrc=u.hrc||[];u.hbi=u.hbi||[0,0,0];
   const shipOk=e=>groundOk(u)(e)&&e.k==='u'&&isNav(e.type);
   let tg=null;const o=u.order;
   if(o&&o.t==='atk'&&alive(o.tg)&&groundOk(u)(o.tg)&&inRng(u,o.tg,DGUN.rng))tg=o.tg;
@@ -22672,14 +22672,14 @@ function dgHeavy(u,dt){
   T.forEach((q,i)=>{const k='h'+(i+1);if(u[k]==null)u[k]=u.a+q.home;
     let want=u.a+q.home;const P=nvPt(u,q.f,q.r);if(tg)want=Math.atan2(tg.y-P[1],tg.x-P[0]);
     const da=wrapA(want-u[k]);u[k]+=clamp(da,-(q.k==='iowa'?1.4:2.2)*dt,(q.k==='iowa'?1.4:2.2)*dt);ok[i]=Math.abs(da)<.12});
-  for(let n=0;n<3;n++){u.hcd[n]-=dt}
+  for(let n=0;n<4;n++){u.hcd[n]=(u.hcd[n]||0)-dt}
   if(!tg||!inRng(u,tg,DGUN.rng))return;
-  for(let n=0;n<3;n++){if(u.hcd[n]>0)continue;const [i,jj]=guns[n],q=T[i];if(!ok[i])continue;
+  for(let n=0;n<guns.length;n++){if(u.hcd[n]>0)continue;const [i,jj]=guns[n],q=T[i];if(!ok[i])continue;
     const j=jj<0?(u.hbi[i]=(u.hbi[i]||0)^1):jj;
     const sc=q.s||1,ang=u['h'+(i+1)],d=ang-u.a,rr=q.b[j][0]*sc,len=q.b[j][1],mf=(len+(q.k==='iowa'?10:7))*sc,fm=q.f+Math.cos(d)*mf-Math.sin(d)*rr,rm=q.r+Math.sin(d)*mf+Math.cos(d)*rr;
     if(nvFire(u,tg,DGUN,'htank',fm,rm,zd+q.ped+(q.k==='iowa'?6.5:4.5)*sc)){
       /* l'OTAN tire une bordée : les 3 tubes à 0,15 s d'écart */
-      u.hcd[n]=DGUN.cd*(1+Math.random()*.12);if(q.k==='iowa'){for(let m=n+1;m<3;m++)u.hcd[m]=Math.max(u.hcd[m],.15*(m-n))}
+      u.hcd[n]=gcd*(1+Math.random()*.12);if(q.k==='ak130'){const o2=n^1;u.hcd[o2]=Math.max(u.hcd[o2],gcd*.5)}if(q.k==='iowa'){for(let m=n+1;m<3;m++)u.hcd[m]=Math.max(u.hcd[m],.15*(m-n))}
       u.hrc[i*3+j]=G.t;
       const bl=G.bul[G.bul.length-1];if(bl&&bl.src===u){bl.sp=DG_SP;bl.dg=1;if(tg.k==='u'&&isNav(tg.type))bl.dmg*=DG_NAV}}}
 }
