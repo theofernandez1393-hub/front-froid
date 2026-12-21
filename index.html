@@ -2407,7 +2407,7 @@ function updMissiles(dt){
     const gx=m.x0+(m.x1-m.x0)*p,gy=m.y0+(m.y1-m.y0)*p;
     {const Q=mPos(m,p);m.cx=Q[0];m.cy=Q[1]-Q[2]}
     if(m.dead){G.ms.splice(i,1);continue}
-    if(m.lt<=0&&m.kind==='mlrs'){m.lt=HIQ()?.022:.07;rkTrail(m)}else if(m.lt<=0&&!m.de){m.lt=.05;G.fx.push({k:'sm',x:m.cx,y:m.cy,vx:0,vy:0,t:0,max:m.kind==='mlrs'?.6:1.1,r:m.kind==='mlrs'?4:m.kind==='icbm'?9:6})}
+    if(m.lt<=0&&m.kind==='mlrs'){m.lt=HIQ()?.022:.07;rkTrail(m)}else if(m.lt<=0&&!m.de&&!(window.__subCold&&window.__subCold(m))){m.lt=.05;G.fx.push({k:'sm',x:m.cx,y:m.cy,vx:0,vy:0,t:0,max:m.kind==='mlrs'?.6:1.1,r:m.kind==='mlrs'?4:m.kind==='icbm'?9:6})}
     /* interception : 2 missiles Patriot par missile balistique */
     if(interceptable(m)&&m.t>.6&&m.hit+m.inc<2){
       for(const b of G.blds){
@@ -5717,7 +5717,7 @@ function gfxUpdate(dt){
   const tq=HIQ()?1:.5;
   for(const b of G.bul)if(b.kind==='missile'||b.kind==='jav'||b.kind==='patriot'||b.kind==='heli'){if(Math.random()<dt*40*tq)pAdd({s:'tr',x:b.x,y:b.y,z:0,r:2.5,gr:7,a:.5,life:1.6+Math.random()*1.4,w:.6,dr:1})}
   for(const m of G.ms){
-    /* v258 : traînée */if(m.de)continue;if(m.kind==='nbomb'&&window.__m51On&&window.__m51On(m.team))continue;const p=Math.min(1,m.t/m.dur),hh=m.h||140,Q=mPos(m,p),x=Q[0],y=Q[1],h=Q[2];
+    /* v258 : traînée */if(m.de||window.__subCold&&window.__subCold(m))continue;if(m.kind==='nbomb'&&window.__m51On&&window.__m51On(m.team))continue;const p=Math.min(1,m.t/m.dur),hh=m.h||140,Q=mPos(m,p),x=Q[0],y=Q[1],h=Q[2];
     if(Math.random()<dt*(m.kind==='nbomb'||m.kind==='icbm'?60:30)*tq)pAdd({s:'tr',x,y,z:h,r:m.kind==='nbomb'?6:3,gr:m.kind==='nbomb'?14:8,a:.55,life:2.5+Math.random()*2,w:.8,dr:.6});
   }
   /* marques au sol : chenilles, roues et pas */
@@ -10656,7 +10656,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=219;
+const DUEL_VER=220;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17881,7 +17881,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v268';
+const GAME_VER='v269';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -26679,6 +26679,58 @@ function deCap(a,u,s,f0,z0,L,el,C){const ce=Math.cos(el),se=Math.sin(el),P=(v,h)
       pAdd({s:'tr',t:.3,x:px+rnd(-1,1),y:py+rnd(-1,1),z:0,vx:rnd(-4,4),vy:big?rnd(-2,4):0,r:big?4.5:2.6,gr:big?15:8,a:big?.6:.42,life:(big?4:2.6)+Math.random()*2,w:.7,dr:.6})}}
   return true}}
 window.__deOn=t=>nMisOn(t);
+/* ---------- v269 : lancement à froid des missiles de sous-marin (OTAN et Russie) ---------- */
+/* Theo : « c'est un cold launch comme l'Oreshnik, pour la Russie et l'OTAN ; le missile reste le même et sa courbe aussi ».
+   Le missile est chassé du tube par le gaz : il crève la surface dans une gerbe d'eau, monte sans flamme, ralentit,
+   bascule un peu vers la cible, s'allume au-dessus de l'eau (éclair et vapeur), puis suit la même courbe qu'avant.
+   Même durée de vol, même point d'impact, mêmes dégâts. */
+const SC_UP=.6,SC_IG=.82;
+const scOn=m=>!!m&&!m.kind&&!!m.mn;
+const scHL=m=>nMisOn(m.team)?18.7:11.5;
+const scSS=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
+window.__subCold=m=>scOn(m)&&m.t<SC_IG;
+/* hauteur du centre du missile pendant l'éjection (négative = encore sous l'eau) */
+function scH(m,t){const hl=scHL(m),top=hl+7;if(t<SC_UP){const q=t/SC_UP;return -hl+(top+hl)*(1-Math.pow(1-q,2.2))}return top-3*scSS((t-SC_UP)/(SC_IG-SC_UP))}
+function scAngC(m,t){const at=Math.atan2(m.y1-m.y0,m.x1-m.x0);return -Math.PI/2+.2*Math.sign(Math.cos(at)||1)*scSS((t-.3)/.5)}
+{const o=mPos;const P=(m,t)=>{const tg=Math.max(0,(t-SC_IG)/Math.max(.5,m.dur-SC_IG)),r=o(m,Math.min(1,tg));return [r[0],r[1],r[2]+(scHL(m)+4)*(1-scSS(tg/.12))]};
+  mPos=function(m,p){if(!scOn(m))return o(m,p);const t=p*m.dur;
+    if(t<SC_IG)return [m.x0,m.y0,scH(m,t),scAngC(m,t)];
+    const A=P(m,t),u=P(m,t-.02),v=P(m,t+.02),ca=Math.atan2((v[1]-v[2])-(u[1]-u[2]),v[0]-u[0]),k=scSS((t-SC_IG)/.45),c0=scAngC(m,SC_IG);
+    let d=ca-c0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;A.push(c0+d*k);return A}}
+/* lancement : plus de flamme ni de fumée au départ (le tir part sous l'eau), seulement un remous */
+{const o=launchRk;launchRk=function(u,x,y,kind){const nf=G.fx.length,r=o.apply(this,arguments);
+  if(u&&u.type==='sub'&&kind==='icbm'){for(let i=G.fx.length-1;i>=nf;i--){const f=G.fx[i];if(f.k==='fl'||f.k==='sm')G.fx.splice(i,1)}G.shake=Math.max(0,(G.shake||0)-.2)}
+  return r}}
+/* eau : bouillonnement, gerbe, anneau d'écume, puis vapeur à l'allumage */
+function scWater(m,x0,y0,t,h){const lod=LOD(),hq=HIQ();
+  /* anneau d'écume qui s'étale */
+  {const k=Math.max(0,1-t/3.2),r=5+24*Math.min(1,t/1.4)+t*3;ctx.strokeStyle=`rgba(235,245,250,${.55*k})`;ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(x0,y0,r,r*.5,0,0,7);ctx.stroke();
+    ctx.fillStyle=`rgba(225,240,246,${.28*k})`;ctx.beginPath();ctx.ellipse(x0,y0,r*.8,r*.4,0,0,7);ctx.fill()}
+  /* bouillonnement avant la sortie */
+  if(t<.35){const k=t/.35;ctx.fillStyle=`rgba(240,250,255,${.55*k})`;ctx.beginPath();ctx.ellipse(x0,y0,7*k+2,3.5*k+1,0,0,7);ctx.fill()}
+  /* gerbe d'eau quand le missile crève la surface */
+  if(t>.12&&t<1.5){const q=(t-.12)/1.38,hh=34*Math.sin(Math.min(1,q*1.6)*Math.PI*.5)*(1-q*.55),al=.7*(1-q);
+    /* colonne d'embruns : bulles laiteuses superposées, plus larges en bas */
+    for(let i=0;i<7;i++){const f=i/6,yy=y0-hh*f,r=(4+11*q)*(1-f*.55)+2,a=al*(1-f*.6)*.95,gr=ctx.createRadialGradient(x0,yy,0,x0,yy,r);gr.addColorStop(0,`rgba(240,248,252,${a})`);gr.addColorStop(1,'rgba(240,248,252,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x0+Math.sin(i*2.1+t*3)*1.2,yy,r,r*.8,0,0,7);ctx.fill()}
+    /* gouttes qui retombent */
+    ctx.fillStyle=`rgba(240,248,252,${al})`;for(let i=0;i<10;i++){const a=i*.63+1,v=14+i%4*6,tt=Math.min(t-.12,1.2),dx=Math.cos(a)*v*.9*tt,dy=-v*1.6*tt+38*tt*tt;if(dy>2)continue;ctx.fillRect(x0+dx-.5,y0+dy+Math.sin(a)*2-.5,1.1,1.1)}}
+  /* l'eau ruisselle du missile qui sort */
+  if(t>.15&&t<SC_IG+.3&&!lod){const n=Math.random()<(hq?.8:.35)?1:0;for(let i=0;i<n;i++)pAdd({s:'sw',x:x0+rnd(-2,2),y:y0+rnd(-1,1),z:Math.max(0,h-scHL(m)*.6),vx:rnd(-12,12),vz:rnd(-6,4),r:2,gr:7,a:.45,life:1.1+Math.random(),w:.2,dr:.9})}
+  /* allumage au-dessus de l'eau : éclair et nuage de vapeur */
+  const ti=t-SC_IG;if(ti>-.02&&ti<.5){const k=1-Math.max(0,ti)/.5;ctx.globalCompositeOperation='lighter';const yy=y0-Math.max(0,h-scHL(m)),gr=ctx.createRadialGradient(x0,yy,0,x0,yy,26*k+6);gr.addColorStop(0,`rgba(255,245,215,${.8*k})`);gr.addColorStop(.4,`rgba(255,170,80,${.4*k})`);gr.addColorStop(1,'rgba(255,110,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x0,yy,26*k+6,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
+  if(ti>0&&ti<1.2&&!lod){if(!m._sv){m._sv=1;for(let i=0;i<(hq?18:8);i++){const a=Math.random()*6.283,v=rnd(25,70);pAdd({s:'sw',x:x0+rnd(-3,3),y:y0+rnd(-2,2),z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:rnd(4,16),r:5,gr:rnd(14,24),a:.6,life:2.6+Math.random()*2,w:.4,dr:.9})}}
+    if(Math.random()<(hq?.6:.25))pAdd({s:'sw',x:x0+rnd(-4,4),y:y0+rnd(-2,2),z:1,vx:rnd(-30,30),vy:rnd(-10,10),vz:rnd(4,14),r:4,gr:16,a:.5,life:2+Math.random()*1.5,w:.4,dr:.9})}}
+/* dessin : pendant l'éjection, même missile sans flamme, caché sous la surface */
+{const o=missileBody;missileBody=function(m,x,y,h,ang,p){if(!scOn(m)||m.t>SC_IG+1.6)return o.apply(this,arguments);
+  const t=m.t,x0=m.x0,y0=m.y0;scWater(m,x0,y0,t,h);
+  if(t>=SC_IG)return o.apply(this,arguments);
+  const nt=nMisOn(m.team),q=nt?R2P(ang,-10.4,0,0).map(v=>v*1.8):[Math.cos(ang)*-11.5,Math.sin(ang)*-11.5],Tx=x+q[0],Ty=y-h+q[1];
+  const ux=-q[0],uy=-q[1],ul=Math.hypot(ux,uy)||1,Ux=ux/ul,Uy=uy/ul,Nx=-Uy,Ny=Ux;
+  ctx.save();ctx.beginPath();ctx.moveTo(Tx+Nx*60,Ty+Ny*60);ctx.lineTo(Tx-Nx*60,Ty-Ny*60);ctx.lineTo(Tx-Nx*60+Ux*120,Ty-Ny*60+Uy*120);ctx.lineTo(Tx+Nx*60+Ux*120,Ty+Ny*60+Uy*120);ctx.closePath();ctx.clip();
+  ctx.beginPath();ctx.rect(x0-80,y0-200,160,200);ctx.clip();
+  const ns=NSTAT;NSTAT=true;try{o.apply(this,[m,x,y,h,ang,p])}finally{NSTAT=ns;ctx.restore()}
+  /* mouillé : reflet clair sur le corps qui sort */
+  if(h>-scHL(m)&&t<SC_IG){ctx.fillStyle='rgba(220,238,246,.35)';ctx.beginPath();ctx.ellipse(x0,y0,4,1.8,0,0,7);ctx.fill()}}}
 
 }
 /* ---------- v246 : bâtiments OTAN détaillés, lot 1 (choix de Theo) : PC = siège de l'OTAN (Bruxelles), usine lourde = Rheinmetall Unterlüß, hôpital = Reine Astrid, service secret = MI6 Vauxhall Cross, garage = atelier blindé US ---------- */
