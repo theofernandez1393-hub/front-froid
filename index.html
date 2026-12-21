@@ -10657,7 +10657,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=231;
+const DUEL_VER=232;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -18290,7 +18290,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v282';
+const GAME_VER='v283';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -22990,7 +22990,7 @@ function r2Kub(u,tc){const a=u.a,pal=r2pal(),C=pal[0],L=30,W=18;const zt=r2gmHul
   const ta=u.ta==null?a:u.ta;r2TB(a,-2.5,0);
   vcy(ta,0,0,4.2,zt,1,sh(C,.9),{nosnow:1});r2box(ta,0,0,5,8,zt+1,1.4,sh(C,.95),{edge:'rgba(0,0,0,.3)'},.3);
   /* 3 missiles 3M9 : corps blanc, ogive, ailerons cruciformes */
-  for(const s of [-1,0,1]){const r=s*3.1,z0=zt+3.2,f0=-6,f1=9,up=4.4;
+  for(const s of [-1,0,1].slice(0,window.__kubN?window.__kubN(u):3)){const r=s*3.1,z0=zt+3.2,f0=-6,f1=9,up=4.4;
     r2ln(ta,f0+3,r,z0-1.2,f0+3,r,z0,'#2c3027',.8);
     r2gun(ta,f0,r,z0,f1-f0,1.35,'#e7e4d8',[[f1-f0-3,3,-.2,'#d7d3c4'],[6.2,.6,.15,'#a33']],up);
     if(R2D>0){const k=f0+1.4;for(const d of [-1,1])r2ln(ta,k,r+d*.6,z0+.4,k+1.8,r+d*1.6,z0+.9,'#cfcbbd',.5);for(const d of [-1,1])r2ln(ta,f0+6,r+d*.6,z0+1.8,f0+7.2,r+d*1.4,z0+2.2,'#cfcbbd',.45)}}
@@ -23265,7 +23265,7 @@ function r2drawCached(type,fn,u,tc,K){{let sc=2;try{const m=ctx.getTransform();s
   ctx.drawImage(hs.c,-hs.x0,-hs.y0,hs.w,hs.h);
   const pv=R2PIV[type];
   if(pv){const tu=Object.create(u);tu.a=A[1];tu.ta=T[1];tu.mv=0;
-    const ts=r2sprite(type+'|t|'+sea+'|'+tc+'|'+T[0],ex[1]*K,26*K,()=>{ctx.scale(K,K);r2run(type,fn,tu,tc,'t')});
+    const ts=r2sprite(type+'|t|'+sea+'|'+tc+'|'+T[0]+(type==='aa'&&window.__kubN?'|k'+window.__kubN(u):''),ex[1]*K,26*K,()=>{ctx.scale(K,K);r2run(type,fn,tu,tc,'t')});
     const w=R2W(u.a,pv[0]*K,pv[1]*K);ctx.drawImage(ts.c,w[0]-ts.x0,w[1]-ts.y0,ts.w,ts.h)}
   if(R2LIVE[type]){ctx.save();ctx.scale(K,K);r2run(type,fn,u,tc,'l');ctx.restore()}}
 const R2LIVE={gepard:1,kodiak:1};
@@ -30852,7 +30852,7 @@ window.__v258={get G(){return G},place:d=>phPlace(d),mk:(t,team,x,y)=>mkUnit(t,t
    - En ligne : u.fls (nombre de salves) et u.flc (secondes de recharge) répliqués (UF_I) ; l'invité dessine la salve
      quand fls change. Les explosions arrivent par S.bm comme les autres.
    Les canons (Gepard, Gatling, antiaérien, Kashtan) ne sont pas des missiles : ils ne sont pas trompés. */
-const FLR={imm:3,cd:60,n:8,life:3.4,trail:2.4,drag:1.5,maxFly:6,K:{missile:1,patriot:1,jav:1,heli:1}};
+const FLR={q:3,imm:3,cd:60,n:8,life:3.4,trail:2.4,drag:1.5,maxFly:6,K:{missile:1,patriot:1,jav:1,heli:1}};
 const FLS=[];
 const flrGuest=()=>typeof DG!=='undefined'&&DG.on&&DG.role==='guest';
 function flrMk(u,seed){
@@ -30880,7 +30880,7 @@ function flrSnd(x,y,team){
   },{team})}catch(e){}
 }
 function flrFire(u){
-  u.flS=G.t;u.flN=G.t+FLR.cd;u.flc=FLR.cd;u.fls=(u.fls||0)+1;
+  u.flS=G.t;u.flq=Math.max(0,(u.flq==null?FLR.q:u.flq)-1);u.flc=FLR.q-u.flq;u.fls=(u.fls||0)+1;
   u._fs=u.fls;u._flr=flrMk(u,u.id*131+u.fls*7);
   flrSnd(u.x,u.y,u.team);
   return u._flr;
@@ -30888,7 +30888,7 @@ function flrFire(u){
 /* hôte et solo : avant le déplacement des projectiles */
 function flrHost(dt){
   const now=G.t;
-  for(const u of G.units)if(u.type==='jet'&&u.flN!=null)u.flc=Math.max(0,u.flN-now);
+  for(const u of G.units)if(u.type==='jet'){if(u.parked)u.flq=FLR.q;u.flc=FLR.q-(u.flq==null?FLR.q:u.flq)}
   for(const b of G.bul){
     if(!FLR.K[b.kind])continue;
     if(b.flr){
@@ -30907,7 +30907,7 @@ function flrHost(dt){
     if(b.src&&!hostile(u,b.src.team))continue;
     let s=u._flr;
     if(!(u.flS!=null&&now<u.flS+FLR.imm)){
-      if(u.flN!=null&&now<u.flN)continue;
+      if((u.flq==null?FLR.q:u.flq)<=0)continue;
       s=flrFire(u);
     }
     if(!s)continue;
@@ -30919,9 +30919,9 @@ function flrHost(dt){
 /* invité : nouvelle salve vue dans l'instantané */
 function flrGuestTick(){
   for(const u of G.units){
-    if(u.type!=='jet'||!u.fls||u.fls===u._fs)continue;
-    if(u._fs!==undefined||(u.flc||0)>=FLR.cd-6){flrMk(u,u.id*131+u.fls*7);flrSnd(u.x,u.y,u.team)}
-    u._fs=u.fls;
+    if(u.type!=='jet')continue;const f=u.fls||0;
+    if(u._fs===undefined){u._fs=f;continue}
+    if(f!==u._fs){if(f>u._fs){flrMk(u,u.id*131+f*7);flrSnd(u.x,u.y,u.team)}u._fs=f}
   }
 }
 {const o=dGuestStep;dGuestStep=function(dt){const r=o.apply(this,arguments);try{flrGuestTick()}catch(e){ffErr('leurres (invité)',e)}return r}}
@@ -30976,19 +30976,18 @@ function flrDraw(){
   /* vos avions sélectionnés : voyant des leurres sous la jauge de missiles (vert = prêt, anneau = recharge) */
   for(const u of G.sel){
     if(!u||u.type!=='jet'||u.team!==0||u.dead)continue;
-    const x=u.x+15,y=u.y+18,c=u.flc||0;
-    ctx.fillStyle='rgba(10,14,12,.75)';ctx.beginPath();ctx.arc(x,y,4.2,0,7);ctx.fill();
-    if(c<=0){ctx.fillStyle='#ffd36b';ctx.beginPath();ctx.arc(x,y,2.6,0,7);ctx.fill()}
-    else{ctx.strokeStyle='#ff9a3a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,3.2,-Math.PI/2,-Math.PI/2+6.283*(1-c/FLR.cd));ctx.stroke()}
+    const n=Math.max(0,FLR.q-(u.flc||0)),x0=u.x+9,y=u.y+18;
+    for(let i=0;i<FLR.q;i++){const x=x0+i*6;ctx.fillStyle='rgba(10,14,12,.75)';ctx.beginPath();ctx.arc(x,y,3.2,0,7);ctx.fill();
+      ctx.fillStyle=i<n?'#ffd36b':'rgba(255,154,58,.35)';ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill()}
   }
 }
 {const o=drawMissiles;drawMissiles=function(){const r=o.apply(this,arguments);try{if(G)flrDraw()}catch(e){ffErr('leurres (dessin)',e)}return r}}
 function flrInfo(f){
   if(!f||f.type!=='jet')return '';
-  const c=f.flc||0;return c>0?' · leurres '+Math.ceil(c)+' s':' · leurres prêts';
+  return ' · leurres '+Math.max(0,FLR.q-(f.flc||0))+'/'+FLR.q;
 }
 try{Object.assign(EN_D,{'leurres prêts':'flares ready','leurres':'flares'})}catch(e){}
-try{if(typeof ENC_U!=='undefined'&&ENC_U.jet&&ENC_U.jet.l){const l0=ENC_U.jet.l;ENC_U.jet.l=()=>[...l0(),[`Leurres : visé par un missile, il lâche une salve de leurres ; pendant ${FLR.imm} s les missiles explosent sur les leurres. Recharge ${FLR.cd} s.`,`Flares: when a missile is fired at it, it releases a salvo of flares; for ${FLR.imm} s missiles explode on the flares. Reload ${FLR.cd} s.`]]}}catch(e){}
+try{if(typeof ENC_U!=='undefined'&&ENC_U.jet&&ENC_U.jet.l){const l0=ENC_U.jet.l;ENC_U.jet.l=()=>[...l0(),[`Leurres : visé par un missile, il lâche une salve de leurres ; pendant ${FLR.imm} s les missiles explosent sur les leurres. ${FLR.q} salves par sortie, rechargées à l'aéroport.`,`Flares: when a missile is fired at it, it releases a salvo of flares; for ${FLR.imm} s missiles explode on the flares. ${FLR.q} salvos per sortie, reloaded at the airfield.`]]}}catch(e){}
 window.__v259={FLR,FLS,flrPos,flrFire,flrInfo,flrGuestTick};
 /* ===================== v262 : capacités russes et missile Oreshnik à 6 têtes (20 déc. 2026) =====================
    Theo : « programme les capacités russes prévues : 24 bombes pour le Tu-160, brouillage des satellites par le Krasukha,
@@ -31447,6 +31446,50 @@ cyl=function(cx,cy,R,z0,h,c,o){const r=cyl0.apply(this,arguments);if(!DT.on||LOD
 /* bandes (cheminées rayées) : détails une seule fois sur toute la hauteur */
 {const b0=bands;bands=function(cx,cy,r,z0,h,c1,c2,n){if(!DT.on)return b0.apply(this,arguments);DT.on=0;try{b0.apply(this,arguments)}finally{DT.on=1}
   if(!LOD()&&r>=1.6&&h>=4)try{DT.on=0;cylDet(cx,cy,r,z0,h,c1,SEED(cx,cy,r*4,z0,h))}catch(e){}finally{DT.on=1}}}
+}
+
+/* ===================== v283 : antiaérien russe 2K12 Kub = salve de 3 missiles, rechargement 5 s (21 déc. 2026) =====================
+   Theo : « l'anti-aérien russe ne tire pas des munitions lourdes de mitrailleuse mais des petits missiles. Il peut en tirer 3
+   d'un coup, qui permettent d'abattre un hélicoptère ou un avion, mais il doit se recharger pendant 5 secondes. »
+   - Unité 'aa' d'une équipe russe seulement (l'antiaérien OTAN garde son canon).
+   - Salve : 3 missiles à KUB.gap s d'intervalle, puis KUB.rl s de rechargement (u.kbn = missiles sur l'affût, u.krl = fin du rechargement).
+   - Dégâts par missile : de quoi abattre un hélicoptère ou un avion avec les 3 (max(KUB.dmg, vie max / 3 + 1)).
+   - Ce sont des missiles (sorte 'patriot', petit modèle b.kub) : traînée, explosion, et les avions de chasse peuvent les leurrer.
+   - L'affût montre les missiles restants ; u.kbn répliqué en ligne (UF_B). */
+{
+const KUB={n:3,gap:.22,rl:5,dmg:160,sp:600};
+const kubOn=u=>!!u&&u.k==='u'&&u.type==='aa'&&typeof window.ffRuFac==='function'&&window.ffRuFac(u.team)==='ru';
+const kubRefill=u=>{if(u.kbn==null)u.kbn=KUB.n;if(u.kbn<=0){if(G.t>=(u.krl||0))u.kbn=KUB.n}else if(u.kbn<KUB.n&&G.t-(u.lf||0)>KUB.rl)u.kbn=KUB.n};
+{const o=fire;fire=function(s,tg,d,kind){
+  if(!(kind==='aa'&&kubOn(s)&&tg))return o.apply(this,arguments);
+  kubRefill(s);
+  if(s.kbn<=0){s.kcd=Math.max(.05,(s.krl||0)-G.t);return}
+  const hpT=tg.mhp||(UT[tg.type]&&UT[tg.type].hp)||300,dm=flying(tg)?Math.max(KUB.dmg,Math.ceil(hpT/3)+1):KUB.dmg;
+  const n0=G.bul.length;
+  o.call(this,s,tg,{dmg:dm,mulJ:1,mulI:1,mulV:1,mulB:1},'patriot');
+  for(let j=n0;j<G.bul.length;j++){const bl=G.bul[j];if(bl.src!==s)continue;bl.kub=1;bl.sp=KUB.sp;
+    /* départ depuis le missile de l'affût qui part (droite, milieu, gauche) */
+    const ta=s.ta==null?s.a:s.ta,side=(s.kbn-2)*3.1;bl.x=s.x+Math.cos(ta)*8-Math.sin(ta)*side;bl.y=s.y+Math.sin(ta)*8+Math.cos(ta)*side-6}
+  s.kbn--;
+  if(s.kbn<=0){s.krl=G.t+KUB.rl;s.kcd=KUB.rl}else s.kcd=KUB.gap;
+}}
+/* le cadencement : après le tir, doAttack met u.cd = d.cd ; on le remplace par l'écart de salve ou le rechargement */
+{const o=doAttack;doAttack=function(u,tg,dt,d){
+  if(!kubOn(u))return o.apply(this,arguments);
+  kubRefill(u);u.kcd=null;const r=o.apply(this,arguments);
+  if(u.kcd!=null){u.cd=u.kcd;u.kcd=null}
+  return r}}
+/* rechargement aussi au repos (l'affût se remplit) */
+{const o=updUnit;updUnit=function(u,dt){const r=o.apply(this,arguments);try{if(u&&u.type==='aa'&&u.kbn!=null&&u.kbn<KUB.n&&kubOn(u))kubRefill(u)}catch(e){}return r}}
+/* missile du Kub : même dessin que le Patriot, plus petit */
+{const o=drawBullet;drawBullet=function(b){if(!b||!b.kub)return o.apply(this,arguments);ctx.save();ctx.translate(b.x,b.y);ctx.scale(.7,.7);ctx.translate(-b.x,-b.y);try{return o.apply(this,arguments)}finally{ctx.restore()}}}
+/* l'affût dessine les missiles restants */
+window.__kubN=u=>u&&u.kbn!=null?Math.max(0,Math.min(3,u.kbn)):3;
+try{if(!UF_B.includes('kbn'))UF_B.push('kbn')}catch(e){}
+/* fiche de l'unité */
+window.__kubInfo=u=>{if(!kubOn(u))return '';const n=u.kbn==null?3:u.kbn;return n>0?' · '+n+' missile'+(n>1?'s':''):' · rechargement '+Math.max(0,Math.ceil((u.krl||0)-G.t))+' s'};
+try{Object.assign(EN_D,{'rechargement':'reloading'})}catch(e){}
+window.__v283={KUB,kubOn};
 }
 
 let last=performance.now();
