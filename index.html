@@ -16226,9 +16226,12 @@ function canT(ak,at,dk,dt){
 const canDuel=(at,dk,dt)=>inF(SF.A,()=>canT('u',at,dk,dt))&&!(dk==='u'&&hides(dt)&&(VB(dt)==='bomber'||VB(dt)==='sub'&&VB(at)!=='sub'||!inF(SF.D,()=>canT('u',dt,'u',at))));
 function mulOf(s,k,t){t=VB(t);return k==='b'?(s.mulB??1):(_isInf(t)||t==='drone'?(s.mulI??1):(flies('u',t)?(s.mulJ??1):(s.mulV??1)))}
 /* dégâts d'un coup de at sur dt (null : arme de zone ou effet spécial) */
+/* v285 : antiaérien russe (Kub) = salves de 3 missiles, mêmes chiffres que le jeu (window.__v283) */
+const KUBQ=()=>(window.__v283&&window.__v283.KUB)||{n:3,gap:.22,rl:5,dmg:160,sp:600};
 function hitDmg(ak,at,dk,dt,c4){
   if(ak==='u'&&RU_VO[at])return withV(at,b=>hitDmg(ak,b,dk,dt,c4));if(dk==='u')dt=VB(dt);
   const D=D_(ak,at),b=ak==='b'?BBEH(at):BEH(at);
+  if(ak==='u'&&at==='aa'&&FC()==='ru')return flies(dk,dt)?Math.max(KUBQ().dmg,Math.ceil((D_(dk,dt).hp||300)/3)+1):_isDrn(dt)?KUBQ().dmg:null;
   if(b==='jet')return D.dmg*(dk==='b'?JET_MULB:1);
   if(b==='kam')return D.dmg*(dk==='b'?DRONE_BLD:_isInf(dt)?DRONE_INF:1)*(c4?2:1);
   if(b==='icpt')return D.dmg*(_isDrn(dt)?1:dt==='tb2'?IDR_TB:IDR_AIR);
@@ -16292,7 +16295,7 @@ function mkSim(at,nA,dk,dtp,nD,o){
       if(u.side){if(flies('u',e.type)&&dT(u,e)>D.rng*1.5){u.tg=null;return}if(dist(u.x,u.y,u.hx,u.hy)>230){u.tg=null;u.back=1;return}}
       if(dT(u,e)>(u.type==='jav'&&flies(e.k,e.type)?JAV_D.rng:D.rng)){step2(u,e.x,e.y,D.sp,dt);return}
       const key=_isTank(u.type)?'ta':'a',q=turnA(u,key,Math.atan2(e.y-u.y,e.x-u.x),_isTank(u.type)?(u.type==='htank'?2.4:4):14,dt);
-      if(u.cd<=0&&q<.22){shot(u,e,D.dmg*mulOf(D,e.k,e.type),SPD[u.type]||680,u.type);u.cd=D.cd/(u.type==='frigate'?3:1)}},
+      if(u.cd<=0&&q<.22){if(u.type==='aa'&&FC()==='ru'){const K=KUBQ();if(!(u.kbn>0))u.kbn=K.n;shot(u,e,hitDmg('u','aa',e.k,e.type),K.sp,'patriot');S.B[S.B.length-1].kub=1;u.kbn--;u.cd=u.kbn>0?K.gap:K.rl}else{shot(u,e,D.dmg*mulOf(D,e.k,e.type),SPD[u.type]||680,u.type);u.cd=D.cd/(u.type==='frigate'?3:1)}}},
     op(u,dt){if(u.side)return ACT.gun(u,dt);u.st2=(u.st2||0)+dt;if(u.st<FPV_STOCK&&u.st2>=FPV_REG){u.st2=0;u.st++}
       const e=near(u,1e9);if(e&&u.st>0&&dist(u.x,u.y,e.x,e.y)<UT.fpv.teth){const n=Math.ceil(e.hp/(hitDmg('u','fpv',e.k,e.type)*c4)-1e-9),on=S.A.filter(d=>d.sub&&d.hp>0&&d.tg===e).length;if(on<n){u.st--;if(u.st===FPV_STOCK-1)u.st2=0;spawn(u,'fpv',e,1)}}},
     air(u,dt){const D=UT[u.type];
@@ -16382,6 +16385,9 @@ function mkSim(at,nA,dk,dtp,nD,o){
     for(let i=S.B.length-1;i>=0;i--){const b=S.B[i],e=b.tg;let x=e.x,y=e.y;
       if(e.k==='b'){x=clamp(b.x,e.tx*TS,(e.tx+e.w)*TS);y=clamp(b.y,e.ty*TS,(e.ty+e.h)*TS)}
       const dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy)||.01,st=b.sp*dt;b.a=Math.atan2(dy,dx);
+      if(d<=st+3&&e.hp>0&&e.k==='u'&&VB(e.type)==='jet'&&['missile','patriot','jav','heli'].includes(b.k)){const F=(window.__v259&&window.__v259.FLR)||{q:3,imm:3};
+        let fl=e.flS!=null&&S.t<e.flS+F.imm;if(!fl&&(e.flq??F.q)>0){e.flq=(e.flq??F.q)-1;e.flS=S.t;fl=true;(S.FL||(S.FL=[])).push({x:e.x,y:e.y,a:e.a||0,t:S.t})}
+        if(fl){S.B.splice(i,1);S.X.push({x:b.x+rr(-26,26),y:b.y+rr(-26,26),t:S.t,r:16});S.dec=(S.dec||0)+1;continue}}
       if(d<=st+3){S.B.splice(i,1);if(e.hp>0){const big=['missile','patriot','jav','tank','htank','turret'].includes(b.k);S.X.push({x:b.x,y:b.y,t:S.t,r:big?18:5});const w=S.win;hurt(e,b.dmg,b.src,1);if(e.hp<=0&&b.ps)S.killPass=Math.max(S.killPass,b.ps)}}
       else{b.x+=dx/d*st;b.y+=dy/d*st}}
     for(let i=S.M.length-1;i>=0;i--){const m=S.M[i];m.t+=dt;
@@ -16507,7 +16513,7 @@ tgev:{r:['Une camionnette volée, à transformer en voiture piégée.','A stolen
   l:()=>[[`L’explosion touche tout à ${tc(NB_R)} cases, vos unités comprises.`,`The blast hits everything within ${tc(NB_R)} tiles, including your own units.`],['Les défenses l’ignorent, mais un joueur attentif peut la détruire ou la voler.','Defenses ignore it, but an attentive player can destroy or steal it.']]},
 jet:{r:()=>[`Frappe éclair : ${UT.jet.missiles} missiles, puis ${sec(RLD)} au sol.`,`Lightning strike: ${UT.jet.missiles} missiles, then ${sec(RLD)} on the ground.`],d:'jet',
   c:[ATK,PAT,[['Survoler une zone','Circle an area'],['Touchez le sol : il tourne au-dessus du point et révèle la carte.','Tap the ground: it circles over the point and reveals the map.'],['Clic droit sur le sol.','Right-click the ground.']],[['Rentrer, se réparer','Return, repair'],['Boutons Rentrer et Réparation.','Return and Repair buttons.'],null]],
-  l:()=>[['En l’air, il vise chasseurs, hélicoptères, Chinook et TB2, mais ni le B2 ni les petits drones.','In the air, it targets fighters, helicopters, Chinooks and TB2s, but not the B2 or small drones.'],[`${sec(FLT)} de vol au maximum, puis retour obligatoire.`,`${sec(FLT)} of flight at most, then it has to go home.`],[`Tire ${passShots()} missiles par passage, puis fait demi-tour.`,`Fires ${passShots()} missiles per pass, then turns around.`],['Garé, il est détruit avec son aéroport.','When parked, it is destroyed with its airport.']]},
+  l:()=>[['En l’air, il vise chasseurs, hélicoptères, Chinook et TB2, mais ni le B2 ni les petits drones.','In the air, it targets fighters, helicopters, Chinooks and TB2s, but not the B2 or small drones.'],[`${sec(FLT)} de vol au maximum, puis retour obligatoire.`,`${sec(FLT)} of flight at most, then it has to go home.`],[`Tire ${passShots()} missiles par passage, puis fait demi-tour.`,`Fires ${passShots()} missiles per pass, then turns around.`],(()=>{const F=(window.__v259&&window.__v259.FLR)||{q:3,imm:3};return [`Leurres : visé par un missile, il lâche une salve de leurres ; pendant ${F.imm} s les missiles explosent dessus. ${F.q} salves par sortie, rechargées à l’aéroport.`,`Flares: when a missile is fired at it, it drops a salvo of flares; for ${F.imm} s missiles explode on them. ${F.q} salvos per sortie, reloaded at the airport.`]})(),['Garé, il est détruit avec son aéroport.','When parked, it is destroyed with its airport.']]},
 tb2:{r:['Un drone lent qui voit très loin et tire de petits missiles.','A slow drone that sees very far and fires small missiles.'],d:[1,'u','tank',1],c:[ATK,PAT,AREP],l:()=>[NOAIR,['Le bâtiment brouilleur anti-drone l’abat en 3 s.','The anti-drone jammer building brings it down in 3 s.'],[`Lent : ${n1(UT.tb2.sp/TS)} cases par seconde, facile à toucher.`,`Slow: ${n1(UT.tb2.sp/TS)} tiles per second, easy to hit.`]]},
 heli:{r:['Chasse les blindés ; 30 missiles, puis retour automatique à l’aéroport le plus proche pour se recharger.','Hunts armor; 30 missiles, then it automatically returns to the nearest airport to reload.'],d:[1,'u','htank',1],c:[ATK,PAT,HLD,AREP],l:()=>[NOAIR,['Vulnérable à toute défense antiaérienne et aux chasseurs.','Vulnerable to any anti-aircraft defense and to fighters.']]},
 chinook:{r:()=>[`Transporte ${UT.chinook.cap} fantassins et un véhicule suspendu.`,`Carries ${UT.chinook.cap} foot soldiers and one slung vehicle.`],d:'chinook',
@@ -16586,9 +16592,11 @@ const ENC_RU={
  mlrs:{r:['Lance-roquettes thermobarique : des roquettes deux fois plus puissantes, mais à moitié moins loin.','Thermobaric rocket launcher: rockets twice as powerful, but at half the range.'],
   l:()=>[['Imprécis : les roquettes tombent autour du point visé.','Inaccurate: the rockets land around the aim point.'],[`Portée : ${cs(UT.mlrs.rng)} cases seulement, il doit s’approcher.`,`Range: only ${cs(UT.mlrs.rng)} tiles, it has to get close.`],[`${sec(UT.mlrs.rl)} de recharge après chaque salve.`,`${sec(UT.mlrs.rl)} of reloading after each salvo.`],['Sur châssis de char : bien plus solide que le lance-roquettes de l’OTAN.','On a tank chassis: much tougher than the NATO launcher.']]},
  icbm:{r:['Tire le missile Oreshnik : 6 têtes hypersoniques tombent autour de la cible.','Fires the Oreshnik missile: 6 hypersonic warheads land around the target.'],
-  l:()=>[['Le porteur ne peut être abattu qu’en fin de descente ; ensuite il faut 2 tirs de Patriot par tête.','The carrier can only be shot down late in its descent; after that each warhead takes 2 Patriot shots.'],[`Un missile toutes les ${sec(UT.icbm.rl)}.`,`One missile every ${sec(UT.icbm.rl)}.`],[`Très lent : ${n1(UT.icbm.sp/TS)} case par seconde.`,`Very slow: ${n1(UT.icbm.sp/TS)} tile per second.`]]},
+  l:()=>[['Le Patriot ne peut abattre le porteur que pendant sa redescente, avant qu’il lâche ses têtes ; ensuite, les 6 têtes tombent trop vite pour être interceptées.','A Patriot can only shoot the carrier down during its descent, before it releases its warheads; after that, the 6 warheads fall too fast to be intercepted.'],[`Un missile toutes les ${sec(UT.icbm.rl)}.`,`One missile every ${sec(UT.icbm.rl)}.`],[`Très lent : ${n1(UT.icbm.sp/TS)} case par seconde.`,`Very slow: ${n1(UT.icbm.sp/TS)} tile per second.`]]},
  hacker:{r:['Pirate les bâtiments ennemis ; une centrale piratée plonge toute l’équipe dans le noir.','Hacks enemy buildings; a hacked power plant blacks out the whole team.'],
   c:()=>[[['Couper le courant','Cut the power'],['Touchez une centrale ennemie et laissez-le à côté : 45 s sans courant pour tout son camp, puis 90 s de recharge.','Tap an enemy power plant and leave him next to it: 45 s without power for that whole side, then 90 s to recharge.'],null],...(typeof ENC_U.hacker.c==='function'?ENC_U.hacker.c():ENC_U.hacker.c)]},
+ aa:{r:['Lance-missiles antiaérien : une salve de 3 missiles abat un hélicoptère ou un avion.','Anti-aircraft missile launcher: a salvo of 3 missiles brings down a helicopter or an aircraft.'],
+  l:()=>{const K=KUBQ();return [['Ne touche rien au sol.','Cannot hit anything on the ground.'],[`${K.n} missiles d’un coup, puis ${sec(K.rl)} de rechargement : entre deux salves, il est sans défense.`,`${K.n} missiles at once, then ${sec(K.rl)} of reloading: between two salvos it is defenseless.`],['Les leurres des avions de chasse détournent ses missiles.','Fighter jets’ flares divert its missiles.']]}},
  chinook:{r:()=>[`Le plus gros hélicoptère : ${UT.chinook.cap} fantassins et un véhicule suspendu, mais lent.`,`The biggest helicopter: ${UT.chinook.cap} foot soldiers and one slung vehicle, but slow.`]},
  sat:{l:()=>[[`1 satellite par joueur. Lent, ${SAT_LOCK} s de relais entre deux déplacements.`,`1 satellite per player. Slow, ${SAT_LOCK} s relay between two moves.`],['Coupé si l’énergie manque.','Shut down when power runs short.'],['Un Krasukha-4 ennemi l’aveugle s’il passe près de lui.','An enemy Krasukha-4 blinds it if it comes close.']]}
 };
@@ -16608,7 +16616,7 @@ Object.assign(ENC_U,{
  bmpt:{r:['Blindé d’appui des chars : deux canons de 30 qui balaient l’infanterie.','Tank support vehicle: two 30 mm guns that sweep infantry.'],d:[1,'u','rifle',4],c:[ATK,ADV,HLD],
   l:()=>[NOAIR,[`Moins efficace contre les blindés : ${n1(hitDmg('u','bmpt','u','tank'))} dégâts par tir sur un char.`,`Less effective against armor: ${n1(hitDmg('u','bmpt','u','tank'))} damage per shot on a tank.`],[`Lent : ${n1(UT.bmpt.sp/TS)} case par seconde.`,`Slow: ${n1(UT.bmpt.sp/TS)} tile per second.`]]},
  su34:{r:()=>[`Bombardier tactique : ${UT.su34.missiles} gros missiles de ${nf(UT.su34.dmg)} dégâts.`,`Tactical bomber: ${UT.su34.missiles} heavy missiles of ${nf(UT.su34.dmg)} damage.`],d:[1,'u','htank',2],c:ENC_U.jet.c,
-  l:()=>[['Moins de missiles que le chasseur, mais bien plus lourds.','Fewer missiles than the fighter, but much heavier.'],[`${sec(FLT)} de vol au maximum, puis retour obligatoire.`,`${sec(FLT)} of flight at most, then it has to go home.`],['Garé, il est détruit avec son aéroport.','When parked, it is destroyed with its airport.']]},
+  l:()=>[['Moins de missiles que le chasseur, mais bien plus lourds.','Fewer missiles than the fighter, but much heavier.'],[`${sec(FLT)} de vol au maximum, puis retour obligatoire.`,`${sec(FLT)} of flight at most, then it has to go home.`],(()=>{const F=(window.__v259&&window.__v259.FLR)||{q:3,imm:3};return [`Leurres : visé par un missile, il lâche une salve de leurres ; pendant ${F.imm} s les missiles explosent dessus. ${F.q} salves par sortie, rechargées à l’aéroport.`,`Flares: when a missile is fired at it, it drops a salvo of flares; for ${F.imm} s missiles explode on them. ${F.q} salvos per sortie, reloaded at the airport.`]})(),['Garé, il est détruit avec son aéroport.','When parked, it is destroyed with its airport.']]},
  b52:{r:()=>[`Bombardier lourd : une ligne de ${B52N()} bombes, ou ${UT.b52.cap} parachutistes.`,`Heavy bomber: a line of ${B52N()} bombs, or ${UT.b52.cap} paratroopers.`],d:[1,'u','rifle',8],
   c:()=>[[['Bombarder','Bomb'],['Bouton Bombarder, puis appuyez et glissez : la flèche donne le sens de la ligne de bombes.','Bomb button, then press and drag: the arrow sets the direction of the bomb line.'],['Bouton Bombarder, puis cliquez et glissez dans le sens voulu.','Bomb button, then click and drag in the direction you want.']],[['Parachuter','Paradrop'],[`Embarquez jusqu’à ${UT.b52.cap} fantassins sur l’aéroport, bouton Parachuter, puis glissez sur la zone.`,`Board up to ${UT.b52.cap} foot soldiers at the airport, Paradrop button, then drag over the area.`],null],AREP],
   l:()=>[['Sans arme contre ce qui vole : escortez-le.','No weapon against anything flying: escort it.'],[`${B52N()} bombes de ${nf(B52_DU)} dégâts, sur une ligne d’environ ${cs(400)} cases.`,`${B52N()} bombs of ${nf(B52_DU)} damage, along a line of about ${cs(400)} tiles.`],['Gros et lent : une cible facile pour les Patriot et les chasseurs.','Big and slow: an easy target for Patriots and fighters.']]}
@@ -16640,6 +16648,7 @@ function stat(t){
   s.ammo=t==='sub'?TOR_N:t==='destroyer'?DST_RK:t==='frigate'?NMINE_N:t==='jet'?d.missiles:t==='bomber'?B2_N:t==='mlrs'?RK.N:t==='icbm'?1:t==='swarm'?d.cap:t==='fpvop'?FPV_STOCK:b==='kam'||b==='icpt'?1:null;
   s.fly=t==='jet'?FLT:t==='bomber'?BOMB_FLT:null;s.sig=t==='fpv'?(d.teth<1e8?d.teth/TS:null):d.fuel&&d.fuel<1e6?d.fuel/TS:null;
   s.rl=t==='sub'?TOR_RL:t==='destroyer'?UT.mlrs.rl:t==='jet'?RLD:t==='bomber'?BOMB_RL:t==='fpvop'?FPV_REG:d.rl||null;
+  if(t==='aa'&&FC()==='ru'){const K=KUBQ(),m2=Math.max(s.dJ||0,s.dD||0);s.cd=K.gap;s.ammo=K.n;s.rl=K.rl;s.dps=m2?K.n*m2/(K.rl+(K.n-1)*K.gap):null}
   s.heal=d.heal||(t==='rep'?REP_RATE*HPK:null);s.cap=t==='chinook'||t==='ifv'||t==='ntrans'||t==='barge'||t==='carrier'?d.cap:null;s.load=t==='harv'?d.cap:null;
   return s;
 }
@@ -16864,6 +16873,11 @@ function shotDraw(g,b){
   else{g.fillStyle='#ffd98a';g.fillRect(-7,-.9,11,1.8)}
   g.restore();
 }
+/* v285 : salve de leurres dans les démonstrations (12 points qui s'écartent, traînées blanches) */
+function flDraw(g,L,t){if(!L)return;g.save();for(const f of L){const age=t-f.t;if(age<0||age>4.2)continue;for(let j=0;j<12;j++){const sd=j%2?1:-1,k=j>>1,an=f.a+sd*(Math.PI/2+.1+k*.3),v=75+k*16,e=(1-Math.exp(-1.5*age))/1.5,x=f.x+Math.cos(an)*v*e+Math.cos(f.a)*40*e,y=f.y+Math.sin(an)*v*e+Math.sin(f.a)*40*e+3*age*age,fd=age>3.6?(4.2-age)/.6:1;
+    g.globalCompositeOperation='source-over';g.strokeStyle=`rgba(246,247,246,${.55*fd})`;g.lineWidth=2+age*5;g.beginPath();g.moveTo(f.x,f.y);g.lineTo(x,y);g.stroke();
+    g.globalCompositeOperation='lighter';const r=(9+4*Math.sin(t*38+j))*fd,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.35,'rgba(255,210,110,.75)');gr.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
+  g.restore();g.globalCompositeOperation='source-over'}
 function boomDraw(g,X,t){for(const x of X){const q=(t-x.t)/(x.r>30?.9:.4);if(q<0||q>1)continue;const r=x.r*(.35+.65*Math.sqrt(q));
   const c=g.createRadialGradient(x.x,x.y,0,x.x,x.y,r);c.addColorStop(0,`rgba(255,236,170,${1-q})`);c.addColorStop(.45,`rgba(255,140,50,${.8*(1-q)})`);c.addColorStop(1,'rgba(70,60,50,0)');g.fillStyle=c;g.beginPath();g.arc(x.x,x.y,r,0,7);g.fill()}}
 function wreck(g,e){g.save();g.translate(e.x,e.y);g.fillStyle='rgba(8,9,8,.62)';const r=e.k==='b'?Math.max(e.w,e.h)*TS*.45:e.r*1.3;g.beginPath();g.ellipse(0,0,r,r*.72,0,0,7);g.fill();g.restore()}
@@ -16951,7 +16965,7 @@ function drawSim(cv,S,cam,o){
   for(const d of S.D)if(d.hp>0&&d.k==='u')unitShow(g,S,d);
   for(const u of S.A)if(u.hp>0){if(u.op){g.strokeStyle='rgba(230,181,60,.8)';g.lineWidth=1/f.z;g.beginPath();g.moveTo(u.op.x,u.op.y);g.lineTo(u.x,u.y);g.stroke()}if(u.lt0!=null&&S.t<u.lt0)continue;if(!(o.hideA&&!u.sub))unitShow(g,S,u)}
   for(const q of S.Z)if(S.t-q.t<.16){g.strokeStyle='rgba(120,255,190,.9)';g.lineWidth=2.4/f.z;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x1,q.y1);g.stroke()}
-  for(const b of S.B)shotDraw(g,b);for(const m of S.M)mslDraw(g,m);boomDraw(g,S.X,S.t);
+  for(const b of S.B)shotDraw(g,b);for(const m of S.M)mslDraw(g,m);boomDraw(g,S.X,S.t);flDraw(g,S.FL,S.t);
 }
 /* ---------- démos ---------- */
 const X1=k=>k>1?T('accéléré ×','sped up ×')+nf(k,k<3?1:0):T('vitesse réelle','real speed');
@@ -18290,7 +18304,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v284';
+const GAME_VER='v285';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -30989,7 +31003,7 @@ function flrInfo(f){
   return ' · leurres '+Math.max(0,FLR.q-(f.flc||0))+'/'+FLR.q;
 }
 try{Object.assign(EN_D,{'leurres prêts':'flares ready','leurres':'flares'})}catch(e){}
-try{if(typeof ENC_U!=='undefined'&&ENC_U.jet&&ENC_U.jet.l){const l0=ENC_U.jet.l;ENC_U.jet.l=()=>[...l0(),[`Leurres : visé par un missile, il lâche une salve de leurres ; pendant ${FLR.imm} s les missiles explosent sur les leurres. ${FLR.q} salves par sortie, rechargées à l'aéroport.`,`Flares: when a missile is fired at it, it releases a salvo of flares; for ${FLR.imm} s missiles explode on the flares. ${FLR.q} salvos per sortie, reloaded at the airfield.`]]}}catch(e){}
+/* v285 : la ligne des leurres est dans l'encyclopédie (fiche du chasseur) */
 window.__v259={FLR,FLS,flrPos,flrFire,flrInfo,flrGuestTick};
 /* ===================== v262 : capacités russes et missile Oreshnik à 6 têtes (20 déc. 2026) =====================
    Theo : « programme les capacités russes prévues : 24 bombes pour le Tu-160, brouillage des satellites par le Krasukha,
