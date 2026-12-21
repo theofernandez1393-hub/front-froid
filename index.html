@@ -10656,7 +10656,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=220;
+const DUEL_VER=221;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -10823,7 +10823,7 @@ function dHostSnap(P){
   S.b=bl;
   {G.sidN=G.sidN||0;const st=[];for(const z of G.sats){if(!z.sid)z.sid=++G.sidN;if(same(z.team,T))st.push([z.sid,Math.round(z.x),Math.round(z.y),Math.round(z.tx),Math.round(z.ty),z.team,z.b?z.b.id:0,satLeft(z),Math.ceil(satLock(z)),z.jam?1:0])}if(st.length||P.satn){S.sat=st;P.satn=st.length}}
   if(P.fsel&&G.t-P.fselT<4)S.fs=P.fsel;else P.fsel=null;
-  {const nk=G.ms.filter(m=>!m.dead&&(m.kind==='nbomb'||m.bal||m.mn||!m.kind)).map(m=>[Math.round(m.x0),Math.round(m.y0),Math.round(m.x1),Math.round(m.y1),r1(m.t),r1(m.dur),m.team,m.kind==='nbomb'?0:m.mn?2:m.de?(m.sd<0?4:3):1]);if(nk.length||P.nkn){S.nk=nk;P.nkn=nk.length}}
+  {const nk=G.ms.filter(m=>!m.dead&&(m.kind==='nbomb'||m.bal||m.mn||!m.kind)).map(m=>[Math.round(m.x0),Math.round(m.y0),Math.round(m.x1),Math.round(m.y1),r1(m.t),r1(m.dur),m.team,m.kind==='nbomb'?0:m.de?(m.dsub?5:m.sd<0?4:3):m.mn?2:1]);if(nk.length||P.nkn){S.nk=nk;P.nkn=nk.length}}
   {const ab=G.ab.map(a=>[Math.round(a.x),Math.round(a.y),Math.round(Math.atan2(a.vy||0,a.vx||1)*100)]);if(ab.length||P.abn){S.ab=ab;P.abn=ab.length}}
   if(P.ov)S.ov=P.ov;
   if(G.np>2)S.el=[0,1,2].filter(t=>dPlayer(t)&&!dAlive(t));
@@ -11083,7 +11083,7 @@ function dGuestNukes(list){
     let m=old.find(o=>o.rk===key);
     if(!m){
       m={x0:a[0],y0:a[1],x1:a[2],y1:a[3],t:a[4],dur:a[5],team:dsw(a[6]),lt:0,kind:'nbomb',R:NB_R,h:1100,hit:0,inc:0,rnk:1,rk:key};
-      if(a[7]){delete m.kind;delete m.R;delete m.h;m.bal=1;if(a[7]===2){m.mn=1;m.R=MN_R}if(a[7]>=3){m.de=1;m.sd=a[7]===4?-1:1}keep.push(m);if(m.team!==0&&G.blds.some(o=>same(o.team,0)&&dist(o.x,o.y,m.x1,m.y1)<500))msg('Alerte : missile balistique ennemi en approche !');continue}
+      if(a[7]){delete m.kind;delete m.R;delete m.h;m.bal=1;if(a[7]===2){m.mn=1;m.R=MN_R}if(a[7]>=3){m.de=1;m.sd=a[7]===4?-1:1;if(a[7]===5){m.dsub=1;m.mn=1;m.R=MN_R}}keep.push(m);if(m.team!==0&&G.blds.some(o=>same(o.team,0)&&dist(o.x,o.y,m.x1,m.y1)<500))msg('Alerte : missile balistique ennemi en approche !');continue}
       const rem=Math.round(a[5]-a[4]);
       if(m.team===0)msg('☢ Bombe nucléaire lancée : impact dans '+rem+' s');
       else if(G.blds.some(o=>same(o.team,0)&&dist(o.x,o.y,m.x1,m.y1)<NB_R*1.4))msg('☢ ALERTE : bombe nucléaire ennemie en approche ! Elle ne peut pas être interceptée');
@@ -17881,7 +17881,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v269';
+const GAME_VER='v270';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -26545,7 +26545,7 @@ const deDur=d=>clamp(1.4+d/900,3,4.6);
 const dePa=m=>clamp(1.25/m.dur,.22,.42);
 const deSep=m=>{const pa=dePa(m);return [pa+(1-pa)*.3,pa+(1-pa)*.5]};
 /* géométrie du lancement : bouche du conteneur (repère des missiles : x, y au sol, h hauteur écran) */
-function deGeo(m){if(m._g)return m._g;
+function deGeo(m){if(m._g)return m._g;if(m.dsub){const a=Math.atan2(m.y1-m.y0,m.x1-m.x0);return m._g={a,ca:Math.cos(a),sa:Math.sin(a),ux:m.x0,uy:m.y0,sd:1,lx:m.x0,ly:m.y0,lh:0,ax:0,ay:0,az:1,bx:m.x0,by:m.y0}}
   const a=m.la!=null?m.la:Math.atan2(m.y1-m.y0,m.x1-m.x0),ca=Math.cos(a),sa=Math.sin(a),ux=m.x0+ca*26,uy=m.y0+sa*26,sd=m.sd||1,K=DE_KM;
   const ce=Math.cos(DE_EL),se=Math.sin(DE_EL),f=DE_H0+DE_LL*ce-1.75*se,r=sd*1.8,z=DE_Z0+DE_LL*se+1.75*ce+DE_VH/1.5,w=R2W(a,f,r);
   const mx=ux+K*(w[0]-z*KX),my=uy+K*(w[1]-z*KY),lh=K*z*KY;
@@ -26554,7 +26554,7 @@ function deGeo(m){if(m._g)return m._g;
   return m._g={a,ca,sa,ux,uy,sd,lx:mx,ly:my+lh,lh,ax,ay,az,bx:ux+K*wb[0],by:uy+K*wb[1]}}
 /* position de la pointe [x, y, h] à l'avancement p */
 function deXYH(m,p){const g=deGeo(m),pa=dePa(m);
-  if(p<pa){const q=p/pa,s=DE_SA*q*q;return [g.lx+g.ax*s,g.ly+g.ay*s,g.lh+g.az*s]}
+  if(p<pa){const q=p/pa,s=deS(m,q);return [g.lx+g.ax*s,g.ly+g.ay*s,g.lh+g.az*s]}
   const P0=[g.lx+g.ax*DE_SA,g.ly+g.ay*DE_SA,g.lh+g.az*DE_SA],dx=m.x1-g.lx,dy=m.y1-g.ly,D=Math.hypot(dx,dy)||1,cx=dx/D,cy=dy/D;
   const Hp=clamp(260+D*.2,320,700),k=clamp(2*DE_SA*(1-pa)/(3*pa),150,420);
   const P1=[P0[0]+(g.ax*.15+cx*.16)*k,P0[1]+(g.ay*.15+cy*.16)*k,P0[2]+k],P2=[m.x1-cx*D*.24,m.y1-cy*D*.24,Hp],P3=[m.x1,m.y1,0];
@@ -26643,18 +26643,18 @@ function deCap(a,u,s,f0,z0,L,el,C){const ce=Math.cos(el),se=Math.sin(el),P=(v,h)
 {const o=window.__nMis;window.__nMis=(m,x,y,h,ang,p)=>{if(!m.de||!nMisOn(m.team))return o(m,x,y,h,ang,p);
   const tc=TC(m.team),g=deGeo(m),pa=dePa(m),[p1,p2]=deSep(m),S=deAt(m,p),t=m.t,lod=LOD(),hq=HIQ();
   /* invité : le lanceur le plus proche ouvre son couvercle */
-  if(!m._lk){m._lk=1;let b=null,bd=50;for(const u of G.units)if(u.type==='icbm'&&same(u.team,m.team)){const d=dist(u.x,u.y,g.ux,g.uy);if(d<bd){bd=d;b=u}}if(b)b.dko=(b.dko|0)|(g.sd>0?1:2)}
+  if(!m._lk&&!m.dsub){m._lk=1;let b=null,bd=50;for(const u of G.units)if(u.type==='icbm'&&same(u.team,m.team)){const d=dist(u.x,u.y,g.ux,g.uy);if(d<bd){bd=d;b=u}}if(b)b.dko=(b.dko|0)|(g.sd>0?1:2)}
   /* ombre */
   {const sa=Math.max(.06,.26-h/1600);ctx.fillStyle=`rgba(0,0,0,${sa})`;ctx.beginPath();ctx.ellipse(x+h*.3,y+h*.18,(p<p2?14:6)*(1+h/700),2.2*(1+h/700),Math.atan2(m.y1-m.y0,m.x1-m.x0),0,7);ctx.fill()}
   /* lancement à chaud : lueur et nuage ocre et blanc au pied du lanceur, qui roule au sol */
-  if(t<1.6){const k=Math.max(0,1-t/1.6),mx=g.lx,my=g.ly-g.lh;
+  if(t<1.6&&!m.dsub){const k=Math.max(0,1-t/1.6),mx=g.lx,my=g.ly-g.lh;
     ctx.globalCompositeOperation='lighter';{const r=(6+12*Math.min(1,t*5))*k,gr=ctx.createRadialGradient(g.bx,g.by,0,g.bx,g.by,r);gr.addColorStop(0,`rgba(255,235,190,${.55*k})`);gr.addColorStop(.45,`rgba(255,160,70,${.25*k})`);gr.addColorStop(1,'rgba(255,100,30,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(g.bx,g.by,r,0,7);ctx.fill()}
     if(t<.5){const r=7*(1-t/.5)+2,gr=ctx.createRadialGradient(mx,my,0,mx,my,r);gr.addColorStop(0,'rgba(255,250,230,.9)');gr.addColorStop(.5,'rgba(255,190,100,.45)');gr.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(mx,my,r,0,7);ctx.fill()}
     ctx.globalCompositeOperation='source-over';
     if(!lod){const now=G.t,lt=m._cl??now-.03,n=Math.min(3,Math.floor((now-lt)*(hq?34:12)*k+Math.random()));m._cl=now;
       for(let i=0;i<n;i++){const an=Math.random()*6.283,v=rnd(20,95)*(.4+k);pAdd({s:Math.random()<.45?'du':'sw',x:g.bx+rnd(-6,6),y:g.by+rnd(-4,4),z:1,vx:Math.cos(an)*v,vy:Math.sin(an)*v*.6,vz:rnd(3,22),r:7,gr:rnd(18,32),a:.6,life:4+Math.random()*3,w:.35,dr:.9})}}}
   /* couvercle éjecté : monte, bascule et retombe à côté du lanceur */
-  if(t<2.4){const vt=150,sv=45,gz=230,X=g.lx+(g.ax*vt-g.sa*g.sd*sv)*t,Y=g.ly+(g.ay*vt+g.ca*g.sd*sv)*t,Z=Math.max(0,g.lh+g.az*vt*t-.5*gz*t*t),al=t<1.8?1:Math.max(0,(2.4-t)/.6),rt=Z>0?t*10*g.sd:0;
+  if(t<2.4&&!m.dsub){const vt=150,sv=45,gz=230,X=g.lx+(g.ax*vt-g.sa*g.sd*sv)*t,Y=g.ly+(g.ay*vt+g.ca*g.sd*sv)*t,Z=Math.max(0,g.lh+g.az*vt*t-.5*gz*t*t),al=t<1.8?1:Math.max(0,(2.4-t)/.6),rt=Z>0?t*10*g.sd:0;
     ctx.save();ctx.translate(X,Y-Z);ctx.rotate(rt);ctx.globalAlpha=al;const w=5.2,hh=Math.max(.9,5.2*Math.abs(Math.sin(rt+.6)));ctx.fillStyle='#d9d0b2';ctx.fillRect(-w/2,-hh/2,w,hh);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-w/2,hh/2-.5,w,.5);ctx.restore()}
   /* 1er étage largué : tombe en tournoyant */
   if(p>p1&&t-p1*m.dur<1.6){const ts=t-p1*m.dur,A=deAt(m,p1),bk=(DEL-DE_X.is*.5)*DES,cx=A.x-A.vx/A.sp*bk,cy=A.y-A.vy/A.sp*bk,ch=A.h-A.vz/A.sp*bk,
@@ -26665,15 +26665,15 @@ function deCap(a,u,s,f0,z0,L,el,C){const ce=Math.cos(el),se=Math.sin(el),P=(v,h)
   if(p>p2&&t-p2*m.dur<1){const ts=t-p2*m.dur,A=deAt(m,p2),nx=-Math.sin(A.an),ny=Math.cos(A.an),al=Math.max(0,1-ts);
     for(const sd of [-1,1]){const X=A.x+A.vx*.7*ts+nx*sd*60*ts,Y=A.y+A.vy*.7*ts+ny*sd*60*ts,Z=A.h+A.vz*.7*ts-.5*200*ts*ts;deShell(X,Y-Z,A.an+sd*ts*3.5,sd,al)}}
   /* missile, clippé à la bouche du conteneur pendant la sortie */
-  const part=p<p1?'full':p<p2?'s2':'gl',fl=p<p1?Math.max(.8,1.7-h/500):p<p2?.85:0,pl=part==='gl'?Math.min(1,.35+(p-p2)/(1-p2)*1.2):0;
-  const clip=p<pa&&(DE_SA*(p/pa)**2)<DEL*DES+6;
+  const part=p<p1?'full':p<p2?'s2':'gl',fl=m.dsub&&p<pa*DE_QI?0:p<p1?Math.max(.8,1.7-h/500):p<p2?.85:0,pl=part==='gl'?Math.min(1,.35+(p-p2)/(1-p2)*1.2):0;
+  const clip=p<pa&&deS(m,p/pa)<DEL*DES+6;
   if(clip){const mx=g.lx,my=g.ly-g.lh,ux=g.ax,uy=g.ay-g.az,ul=Math.hypot(ux,uy)||1,Ux=ux/ul,Uy=uy/ul,Nx=-Uy,Ny=Ux;ctx.save();ctx.beginPath();
     ctx.moveTo(mx+Nx*200,my+Ny*200);ctx.lineTo(mx-Nx*200,my-Ny*200);ctx.lineTo(mx-Nx*200+Ux*400,my-Ny*200+Uy*400);ctx.lineTo(mx+Nx*200+Ux*400,my+Ny*200+Uy*400);ctx.closePath();ctx.clip()}
   try{deDraw(x,y-h,S.an,{part,tc,fs:S.fs,fl:clip?fl*.7:fl,pl})}finally{if(clip)ctx.restore()}
   /* lueur au sol tant qu'il est bas */
-  if(h<160&&p<p1&&!lod){const k=1-h/160;ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(g.bx,g.by,0,g.bx,g.by,55*k);gr.addColorStop(0,`rgba(255,205,130,${.16*k})`);gr.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(g.bx,g.by,55*k,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
+  if(h<160&&p<p1&&!lod&&!(m.dsub&&p<pa*DE_QI)){const k=1-h/160;ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(g.bx,g.by,0,g.bx,g.by,55*k);gr.addColorStop(0,`rgba(255,205,130,${.16*k})`);gr.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(g.bx,g.by,55*k,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
   /* traînée : épaisse colonne blanche à la montée, plus fine au 2e étage */
-  if(p<p2&&!lod){const ln=(p<p1?DEL:DEL-DE_X.is)*S.fs*DES,bx=x-Math.cos(S.an)*ln,by=y-h-Math.sin(S.an)*ln,big=p<p1,L=m._tp,d=L?Math.hypot(bx-L[0],by-L[1]):0;
+  if(p<p2&&!lod&&!(m.dsub&&p<pa*DE_QI)){const ln=(p<p1?DEL:DEL-DE_X.is)*S.fs*DES,bx=x-Math.cos(S.an)*ln,by=y-h-Math.sin(S.an)*ln,big=p<p1,L=m._tp,d=L?Math.hypot(bx-L[0],by-L[1]):0;
     const n=Math.min(hq?8:3,Math.max(1,Math.round(d/(hq?3.5:7))));m._tp=[bx,by];
     for(let i=0;i<n;i++){const f=L&&d<160?i/n:0,px=bx+(L&&d<160?(L[0]-bx)*f:0),py=by+(L&&d<160?(L[1]-by)*f:0);
       pAdd({s:'tr',t:.3,x:px+rnd(-1,1),y:py+rnd(-1,1),z:0,vx:rnd(-4,4),vy:big?rnd(-2,4):0,r:big?4.5:2.6,gr:big?15:8,a:big?.6:.42,life:(big?4:2.6)+Math.random()*2,w:.7,dr:.6})}}
@@ -26685,7 +26685,7 @@ window.__deOn=t=>nMisOn(t);
    bascule un peu vers la cible, s'allume au-dessus de l'eau (éclair et vapeur), puis suit la même courbe qu'avant.
    Même durée de vol, même point d'impact, mêmes dégâts. */
 const SC_UP=.6,SC_IG=.82;
-const scOn=m=>!!m&&!m.kind&&!!m.mn;
+const scOn=m=>!!m&&!m.kind&&!!m.mn&&!m.de;
 const scHL=m=>nMisOn(m.team)?18.7:11.5;
 const scSS=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 window.__subCold=m=>scOn(m)&&m.t<SC_IG;
@@ -26731,6 +26731,46 @@ function scWater(m,x0,y0,t,h){const lod=LOD(),hq=HIQ();
   const ns=NSTAT;NSTAT=true;try{o.apply(this,[m,x,y,h,ang,p])}finally{NSTAT=ns;ctx.restore()}
   /* mouillé : reflet clair sur le corps qui sort */
   if(h>-scHL(m)&&t<SC_IG){ctx.fillStyle='rgba(220,238,246,.35)';ctx.beginPath();ctx.ellipse(x0,y0,4,1.8,0,0,7);ctx.fill()}}}
+/* ---------- v270 : les sous-marins tirent le missile de leur lanceur mobile ---------- */
+/* Theo : « les sous-marins lancent les mêmes missiles que les lanceurs mobiles ; la seule variante, c'est que le Dark Eagle
+   a un lancement à froid sur le sous-marin ; l'animation de courbe avec les différentes phases de vol est la même ».
+   OTAN : Dark Eagle (m.de + m.dsub) : éjecté de l'eau sans flamme, allumé au-dessus de l'eau, puis montée, 1er étage
+   largué, coiffe, planeur hypersonique, comme depuis le lanceur. Dégâts du sous-marin inchangés (700, mini-bombe).
+   Russie : Oreshnik (lancement à froid d'origine) qui sort de l'eau au lieu du conteneur, mêmes phases, 6 têtes. */
+const DE_QI=.5;
+/* tir : le missile du sous-marin devient celui du lanceur mobile de son camp */
+{const o=launchRk;launchRk=function(u,x,y,kind){const n=G.ms.length,r=o.apply(this,arguments);
+  try{if(u&&u.type==='sub'&&kind==='icbm'&&G.ms.length>n){const m=G.ms[G.ms.length-1];
+    if(m&&!m.kind){const d=dist(m.x0,m.y0,m.x1,m.y1);
+      if(nMisOn(u.team)){m.de=1;m.dsub=1;m.sd=1;m.la=Math.atan2(m.y1-m.y0,m.x1-m.x0);m.dur=deDur(d)}
+      else if(ffRuFac(u.team)==='ru'&&window.__v262){const O=window.__v262.ORE;
+        Object.assign(m,{kind:'oresh',_oc:1,ox:m.x0,oy:m.y0,mz:0,tx:m.x1,ty:m.y1,sd:(Math.random()*1e6)|0,gid:++O.gid,R:Math.round(MIS_R*O.K),lt:99,dU:0,dB:0,t:0});
+        m.dur=O.L+O.BST+clamp(d/300,5,17);m.T1=O.L+O.BST;m.cr=m.dur-m.T1;m.x1=m.ox+(m.tx-m.ox)*O.GS;m.y1=m.oy+(m.ty-m.oy)*O.GS;
+        m.ga=clamp(3*O.G1*m.cr/(O.BST*(O.GS-O.G1)),0,1);delete m.bal}}}}catch(e){}
+  return r}}
+/* la mini-bombe ne touche pas au porteur Oreshnik (ses 6 têtes gardent leurs propres valeurs) */
+{const o=miniNuke;miniNuke=function(m){if(m&&m.kind==='oresh')return;return o.apply(this,arguments)}}
+/* montée du Dark Eagle de sous-marin pendant la phase de sortie (q = 0..1 de cette phase) : éjection puis allumage */
+function deS(m,q){if(!m.dsub)return DE_SA*q*q;const sp=DEL*DES+10;
+  if(q<DE_QI){const u=q/DE_QI;return sp*(1-Math.pow(1-u,2.2))}const u=(q-DE_QI)/(1-DE_QI);return sp+(DE_SA-sp)*u*u}
+/* eau au départ : bouillonnement, gerbe d'embruns, gouttes, anneau d'écume, éclair et vapeur à l'allumage */
+function swFx(m,x0,y0,t,t0,tig,gl){const lod=LOD(),hq=HIQ(),tb=t-t0;
+  {const k=Math.max(0,1-t/(tig+2.6)),r=5+24*Math.min(1,Math.max(0,tb)/1.4)+Math.max(0,tb)*3;ctx.strokeStyle=`rgba(235,245,250,${.55*k})`;ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(x0,y0,r,r*.5,0,0,7);ctx.stroke();
+    ctx.fillStyle=`rgba(225,240,246,${.28*k})`;ctx.beginPath();ctx.ellipse(x0,y0,r*.8,r*.4,0,0,7);ctx.fill()}
+  if(tb<.35){const k=Math.max(0,(t+.0)/(t0+.35));ctx.fillStyle=`rgba(240,250,255,${.55*k})`;ctx.beginPath();ctx.ellipse(x0,y0,7*k+2,3.5*k+1,0,0,7);ctx.fill()}
+  const sd=Math.max(1.5,tig-t0+.7);
+  if(tb>.1&&tb<sd){const q=(tb-.1)/(sd-.1),hh=34*Math.sin(Math.min(1,q*1.6)*Math.PI*.5)*(1-q*.55),al=.7*(1-q);
+    for(let i=0;i<7;i++){const f=i/6,yy=y0-hh*f,r=(4+11*q)*(1-f*.55)+2,a=al*(1-f*.6)*.95,gr=ctx.createRadialGradient(x0,yy,0,x0,yy,r);gr.addColorStop(0,`rgba(240,248,252,${a})`);gr.addColorStop(1,'rgba(240,248,252,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x0+Math.sin(i*2.1+t*3)*1.2,yy,r,r*.8,0,0,7);ctx.fill()}
+    ctx.fillStyle=`rgba(240,248,252,${al})`;for(let i=0;i<10;i++){const a=i*.63+1,v=14+i%4*6,tt=Math.min(tb-.1,1.2),dx=Math.cos(a)*v*.9*tt,dy=-v*1.6*tt+38*tt*tt;if(dy>2)continue;ctx.fillRect(x0+dx-.5,y0+dy+Math.sin(a)*2-.5,1.1,1.1)}}
+  const ti=t-tig;if(gl&&ti>-.02&&ti<.5){const k=1-Math.max(0,ti)/.5;ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(x0,y0-30,0,x0,y0-30,26*k+6);gr.addColorStop(0,`rgba(255,245,215,${.7*k})`);gr.addColorStop(.4,`rgba(255,170,80,${.35*k})`);gr.addColorStop(1,'rgba(255,110,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x0,y0-30,26*k+6,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
+  if(ti>0&&ti<1.2&&!lod){if(!m._sv){m._sv=1;for(let i=0;i<(hq?18:8);i++){const a=Math.random()*6.283,v=rnd(25,70);pAdd({s:'sw',x:x0+rnd(-3,3),y:y0+rnd(-2,2),z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:rnd(4,16),r:5,gr:rnd(14,24),a:.6,life:2.6+Math.random()*2,w:.4,dr:.9})}}
+    if(Math.random()<(hq?.6:.25))pAdd({s:'sw',x:x0+rnd(-4,4),y:y0+rnd(-2,2),z:1,vx:rnd(-30,30),vy:rnd(-10,10),vz:rnd(4,14),r:4,gr:16,a:.5,life:2+Math.random()*1.5,w:.4,dr:.9})}}
+/* l'eau est dessinée avant les missiles (en dessous), pour les deux camps ; posé après le bloc v262 qui filtre l'Oreshnik */
+setTimeout(()=>{const o=drawMissiles;drawMissiles=function(){
+  try{if(G&&G.ms)for(const m of G.ms){
+    if(m.dsub&&m.de){const tig=dePa(m)*DE_QI*m.dur;if(m.t<tig+3)swFx(m,m.x0,m.y0,m.t,0,tig,1)}
+    else if(m.kind==='oresh'&&m.mz!=null&&m.mz<1&&window.__v262){const L=window.__v262.ORE.L;if(m.t<L+3)swFx(m,m.ox,m.oy,m.t,.35,L,0)}}}catch(e){}
+  return o.apply(this,arguments)}},0);
 
 }
 /* ---------- v246 : bâtiments OTAN détaillés, lot 1 (choix de Theo) : PC = siège de l'OTAN (Bruxelles), usine lourde = Rheinmetall Unterlüß, hôpital = Reine Astrid, service secret = MI6 Vauxhall Cross, garage = atelier blindé US ---------- */
