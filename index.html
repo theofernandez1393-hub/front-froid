@@ -18290,7 +18290,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v283';
+const GAME_VER='v284';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -30952,7 +30952,7 @@ function flrDraw(){
       let q=flrPos(s,j,beg);
       for(let k=1;k<=seg;k++){
         const tt=beg+(end-beg)*k/seg,p=flrPos(s,j,tt),old=age-tt,a=Math.max(0,1-old/FLR.trail);
-        ctx.strokeStyle='rgba(238,240,238,'+(.6*a*Math.sqrt(a)).toFixed(3)+')';ctx.lineWidth=1.8+old*6;
+        ctx.strokeStyle='rgba(247,248,247,'+(.88*a*Math.sqrt(a)).toFixed(3)+')';ctx.lineWidth=(2.8+old*8)*(window.__flrZ?window.__flrZ():1);
         ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();q=p;
       }
     }
@@ -30961,14 +30961,16 @@ function flrDraw(){
     for(let j=0;j<s.n;j++){
       if(age>FLR.life||(s.hit[j]>=0&&now>=s.hit[j]))continue;
       const P=s.P[j],p=flrPos(s,j,age),fl=.75+.25*Math.sin(now*38+P.ph)+.12*Math.sin(now*61+P.ph*2),fade=age>FLR.life-.5?(FLR.life-age)/.5:1;
-      const r=(9+5*fl)*Math.max(.2,fade)*(age<.12?age/.12:1);
+      const r=(18+9*fl)*(window.__flrZ?window.__flrZ():1)*Math.max(.2,fade)*(age<.12?age/.12:1);
       ctx.globalAlpha=Math.min(1,fade*1.2);ctx.drawImage(spr,p[0]-r,p[1]-r,r*2,r*2);
     }
     ctx.globalAlpha=1;
+    /* v284 : éclair à l'avion au moment de la salve */
+    if(age<.35){const r=(24+70*(1-age/.35))*(window.__flrZ?window.__flrZ():1);ctx.globalAlpha=1-age/.35;ctx.drawImage(spr,s.x-r,s.y-r,r*2,r*2);ctx.globalAlpha=1}
     /* éclair au moment où un missile explose sur un leurre */
     for(let j=0;j<s.n;j++){
       const h=s.hit[j];if(h<0)continue;const k=now-h;if(k<0||k>.35)continue;
-      const p=flrPos(s,j,h-s.t0),r=18+60*k;ctx.globalAlpha=1-k/.35;ctx.drawImage(spr,p[0]-r,p[1]-r,r*2,r*2);
+      const p=flrPos(s,j,h-s.t0),r=(30+90*k)*(window.__flrZ?window.__flrZ():1);ctx.globalAlpha=1-k/.35;ctx.drawImage(spr,p[0]-r,p[1]-r,r*2,r*2);
     }
     ctx.globalAlpha=1;
   }
@@ -31490,6 +31492,61 @@ try{if(!UF_B.includes('kbn'))UF_B.push('kbn')}catch(e){}
 window.__kubInfo=u=>{if(!kubOn(u))return '';const n=u.kbn==null?3:u.kbn;return n>0?' · '+n+' missile'+(n>1?'s':''):' · rechargement '+Math.max(0,Math.ceil((u.krl||0)-G.t))+' s'};
 try{Object.assign(EN_D,{'rechargement':'reloading'})}catch(e){}
 window.__v283={KUB,kubOn};
+}
+
+/* ===================== v284 : missiles du Kub façon roquette, leurres bien plus visibles (21 déc. 2026) =====================
+   Theo : « l'antiaérien tire des missiles type rocket (plus de fumée et de flamme) » ; « je ne vois pas assez les flares ».
+   Kub (missiles sorte 'patriot' marqués b.kub ; chez l'invité, reconnus à leur vitesse KUB.sp) :
+   - corps blanc à ogive, ailettes, flamme qui vacille et halo orangé à l'arrière ;
+   - longue traînée de fumée épaisse, plus étincelles de propergol ;
+   - au départ (l'affût perd un missile, u.kbn répliqué) : éclair, souffle de fumée devant et derrière l'affût, poussière.
+   Leurres : 12 par salve au lieu de 8, durée 4,2 s, cœurs 2× plus gros, traînées plus larges et plus blanches,
+   éclair à l'avion au moment de la salve ; taille minimale à l'écran quand on dézoome. */
+{
+const KSP=()=>(window.__v283&&window.__v283.KUB.sp)||600;
+const isKub=b=>!!b&&(b.kub||(b.kind==='patriot'&&b.sp===KSP()));
+const zk=()=>Math.max(1,.85/((G&&G.cam&&G.cam.z)||1));
+/* ---------- dessin du missile ---------- */
+{const o=drawBullet;drawBullet=function(b){
+  if(!isKub(b))return o.apply(this,arguments);
+  let vx=b.vx,vy=b.vy;if(!vx&&!vy){vx=b.lx-b.x;vy=b.ly-b.y}const ang=Math.atan2(vy,vx),k=zk(),f=.8+.4*Math.random();
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(ang);ctx.scale(k,k);
+  ctx.globalCompositeOperation='lighter';
+  const g=ctx.createRadialGradient(-6,0,0,-6,0,11*f);g.addColorStop(0,'rgba(255,250,220,.95)');g.addColorStop(.35,'rgba(255,190,80,.7)');g.addColorStop(1,'rgba(255,110,20,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(-6,0,11*f,0,7);ctx.fill();
+  ctx.lineCap='round';ctx.strokeStyle='rgba(255,170,60,.85)';ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(-5-13*f,0);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,235,.98)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(-5-6*f,0);ctx.stroke();
+  ctx.globalCompositeOperation='source-over';
+  /* corps, ogive, ailettes */
+  ctx.fillStyle='#2b2e2a';ctx.beginPath();ctx.moveTo(-5,-1.1);ctx.lineTo(-6.6,-3);ctx.lineTo(-3.6,-1.1);ctx.moveTo(-5,1.1);ctx.lineTo(-6.6,3);ctx.lineTo(-3.6,1.1);ctx.fill();
+  ctx.fillStyle='#eeece2';ctx.fillRect(-5,-1.2,9,2.4);ctx.fillStyle='#c9c5b6';ctx.fillRect(-5,.5,9,.7);
+  ctx.fillStyle='#b33a2e';ctx.beginPath();ctx.moveTo(4,-1.2);ctx.lineTo(7.2,0);ctx.lineTo(4,1.2);ctx.fill();
+  ctx.fillStyle='#2b2e2a';ctx.beginPath();ctx.moveTo(1,-1.1);ctx.lineTo(.2,-2.3);ctx.lineTo(2.2,-1.1);ctx.moveTo(1,1.1);ctx.lineTo(.2,2.3);ctx.lineTo(2.2,1.1);ctx.fill();
+  ctx.restore();
+}}
+/* ---------- fumée, étincelles et départ (hôte et invité : gfxUpdate tourne chez les deux) ---------- */
+{const o=gfxUpdate;gfxUpdate=function(dt){const r=o.apply(this,arguments);
+  try{if(!G||!G.bul)return r;const tq=HIQ()?1:.55,W=WIN();
+    for(const b of G.bul){if(!isKub(b))continue;
+      let vx=b.vx,vy=b.vy;if(!vx&&!vy){const d=Math.hypot(b.lx-b.x,b.ly-b.y)||1;vx=(b.lx-b.x)/d;vy=(b.ly-b.y)/d}
+      const n=Math.max(1,Math.round(dt*90*tq));
+      for(let i=0;i<n;i++){const t=Math.random()*b.sp*dt;
+        pAdd({s:'tr',x:b.x-vx*(7+t)+rnd(-1,1),y:b.y-vy*(7+t)+rnd(-1,1),z:0,r:3+Math.random()*1.6,gr:11+Math.random()*7,a:.68,life:2.4+Math.random()*1.8,w:.55,dr:1.2,vx:-vx*14,vy:-vy*14})}
+      if(Math.random()<dt*30*tq)pAdd({s:'sk',add:1,x:b.x-vx*8,y:b.y-vy*8,z:0,vx:-vx*90+rnd(-30,30),vy:-vy*90+rnd(-30,30),r:.9,a:1,life:.22+Math.random()*.18,dr:2})}
+    /* départ d'un missile : l'affût en a un de moins */
+    for(const u of G.units){if(u.type!=='aa'||u.kbn==null)continue;
+      if(u._pk!=null&&u.kbn<u._pk&&!u.dead){
+        const ta=u.ta==null?u.a:u.ta,ca=Math.cos(ta),sa=Math.sin(ta),side=(u.kbn-1)*3.1,x=u.x+ca*6-sa*side,y=u.y+sa*6+ca*side-6;
+        G.fx.push({k:'fl',x:x+ca*8,y:y+sa*8,t:0,max:.12,r:30});
+        for(let i=0;i<Math.round(7*tq)+2;i++){const s=i<4?-1:1,v=rnd(20,70);pAdd({s:'tr',x:x+ca*s*6,y:y+sa*s*6,z:2,vx:ca*s*v+rnd(-14,14),vy:sa*s*v+rnd(-14,14),vz:rnd(4,16),r:4+Math.random()*2,gr:16,a:.7,life:2.2+Math.random()*1.4,w:.5,dr:1.8})}
+        for(let i=0;i<Math.round(5*tq)+1;i++)pAdd({s:W?'sw':'du',x:u.x+rnd(-10,10),y:u.y+rnd(-8,8),z:0,vx:-ca*rnd(10,40),vy:-sa*rnd(10,40),r:5,gr:14,a:.45,life:2.6,w:.4,dr:1})}
+      u._pk=u.kbn}
+  }catch(e){}
+  return r}}
+/* ---------- leurres plus visibles ---------- */
+try{const F=window.__v259&&window.__v259.FLR;if(F){F.n=12;F.life=4.2;F.trail=3.2}}catch(e){}
+window.__flrZ=zk;
+window.__v284={isKub};
 }
 
 let last=performance.now();
