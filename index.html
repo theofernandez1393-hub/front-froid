@@ -5717,7 +5717,7 @@ function gfxUpdate(dt){
   const tq=HIQ()?1:.5;
   for(const b of G.bul)if(b.kind==='missile'||b.kind==='jav'||b.kind==='patriot'||b.kind==='heli'){if(Math.random()<dt*40*tq)pAdd({s:'tr',x:b.x,y:b.y,z:0,r:2.5,gr:7,a:.5,life:1.6+Math.random()*1.4,w:.6,dr:1})}
   for(const m of G.ms){
-    /* v258 : traînée */if(m.de||window.__subCold&&window.__subCold(m))continue;if(m.kind==='nbomb'&&window.__m51On&&window.__m51On(m.team))continue;const p=Math.min(1,m.t/m.dur),hh=m.h||140,Q=mPos(m,p),x=Q[0],y=Q[1],h=Q[2];
+    /* v258 : traînée */if(m.de||window.__subCold&&window.__subCold(m)||window.__sarSkip&&window.__sarSkip(m))continue;if(m.kind==='nbomb'&&window.__m51On&&window.__m51On(m.team))continue;const p=Math.min(1,m.t/m.dur),hh=m.h||140,Q=mPos(m,p),x=Q[0],y=Q[1],h=Q[2];
     if(Math.random()<dt*(m.kind==='nbomb'||m.kind==='icbm'?60:30)*tq)pAdd({s:'tr',x,y,z:h,r:m.kind==='nbomb'?6:3,gr:m.kind==='nbomb'?14:8,a:.55,life:2.5+Math.random()*2,w:.8,dr:.6});
   }
   /* marques au sol : chenilles, roues et pas */
@@ -10656,7 +10656,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=221;
+const DUEL_VER=222;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -17881,7 +17881,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v270';
+const GAME_VER='v271';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -28374,7 +28374,7 @@ RBD.nlaunch=(b,x,y,w,h,tc)=>{const W=WIN(),cx=x+46,cy=y+50,s=b.seq,st=s?s.t:99,L
   const lo=b.lo,dx=lo*44,dy=-lo*30;
   /* missile Sarmat qui sort du puits, flamme et fumée */
   if(lo>.02){let mz=-6;if(s&&st>NL_SEQ.open)mz=-6+Math.min(1,(st-NL_SEQ.open)/NL_SEQ.rise)**1.6*80;
-    if(b.nb||(s&&!s.rel)){const top=P3(cx,cy,mz+32),bot=P3(cx,cy,Math.max(4.4,mz));
+    if(!window.__sarOn&&(b.nb||(s&&!s.rel))){const top=P3(cx,cy,mz+32),bot=P3(cx,cy,Math.max(4.4,mz));
       if(top[1]<bot[1]){const g2=ctx.createLinearGradient(top[0]-7,0,top[0]+7,0);g2.addColorStop(0,'#eef0ea');g2.addColorStop(.6,'#c3c7bc');g2.addColorStop(1,'#767c70');ctx.fillStyle=g2;ctx.fillRect(top[0]-7,top[1],14,bot[1]-top[1]);
         for(const f of [.3,.62]){ctx.fillStyle='#3e4a36';ctx.fillRect(top[0]-7,top[1]+(bot[1]-top[1])*f,14,2.2)}ctx.fillStyle=tc;ctx.fillRect(top[0]-2,top[1]+(bot[1]-top[1])*.45,4,3);ctx.fillStyle='#c62828';ctx.fillRect(top[0]+2.5,top[1]+(bot[1]-top[1])*.75,2.4,2.4)}
       ctx.fillStyle='#d9dccf';ctx.beginPath();ctx.moveTo(top[0]-7,top[1]);ctx.quadraticCurveTo(top[0]-5,top[1]-12,top[0],top[1]-16);ctx.quadraticCurveTo(top[0]+5,top[1]-12,top[0]+7,top[1]);ctx.fill();ctx.fillStyle='#2a2e28';ctx.beginPath();ctx.moveTo(top[0]-2.4,top[1]-12);ctx.quadraticCurveTo(top[0],top[1]-17,top[0]+2.4,top[1]-12);ctx.fill();
@@ -28391,6 +28391,106 @@ RBD.nlaunch=(b,x,y,w,h,tc)=>{const W=WIN(),cx=x+46,cy=y+50,s=b.seq,st=s?s.t:99,L
   rdLamp(P3(x+16,y+16,10),!!b.nb)};
 /* les défenses tournent ou s'ouvrent aussi pendant la construction quand le jeu d'origine le fait : rien de plus ici. Lanceur nucléaire : animation même en chantier (comme l'OTAN) */
 setTimeout(()=>{const o=bldDyn;bldDyn=function(b,x,y,w,h,tc){if(b.type==='nlaunch'&&b.prog<1&&ffRuFac(b.team)==='ru'&&RBD.nlaunch){try{RBD.nlaunch(b,x,y,w,h,tc)}catch(e){}return}return o.apply(this,arguments)}},0);
+/* ---------- v271 : lancement du RS-28 Sarmat (vidéo de Theo) et nouveau modèle du missile ---------- */
+/* Lancement « au mortier » : le couvercle glisse, le missile est chassé du puits par le gaz (petit nuage ocre), monte d'une
+   longueur et reste un instant suspendu ; allumage : boule de feu au pied, la palette (fond du conteneur) est éjectée sur le
+   côté et brûle au sol, nuage ocre et blanc qui roule autour du silo, colonne de fumée brun clair (propergol liquide),
+   montée lente puis le vol habituel. Modèle d'après la fiche : corps noir à panneaux, 3 bagues argent, jupe arrière
+   vert-gris, coiffe verte. Même séquence de jeu (NL_SEQ), même trajectoire au sol, mêmes dégâts. */
+window.__sarOn=1;
+const SAR={L:60,R:4.2,TI:.85,HR:34,C:new Map()};
+const sarRu=t=>typeof ffRuFac==='function'&&ffRuFac(t)==='ru';
+const sarSS=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+/* hauteur du pied du missile dans le silo selon le temps de la séquence (après ouverture) */
+function sarZ(u){const L=SAR.L;if(u<0)return -L+4;if(u<.55){const q=u/.55;return -L+4+(L+6)*(1-Math.pow(1-q,2.3))}
+  if(u<SAR.TI)return 10-2*sarSS((u-.55)/(SAR.TI-.55));const q=Math.min(1,(u-SAR.TI)/(NL_SEQ.rise-SAR.TI));return 8+(SAR.HR-8)*q*q}
+/* image du missile couché : pied en x=0, pointe en x=L */
+function sarSpr(Q,tc){const k=Q+'|'+tc;let S=SAR.C.get(k);if(S)return S;const L=SAR.L,R=SAR.R,pad=1.5,W=Math.ceil((L+pad*2)*Q),H=Math.ceil((R*2.3+pad*2)*Q);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.setTransform(Q,0,0,Q,pad*Q,H/2);
+  const grad=(r,c0,c1,c2,c3)=>{const q=g.createLinearGradient(0,-r,0,r);q.addColorStop(0,c0);q.addColorStop(.3,c1);q.addColorStop(.62,c2);q.addColorStop(1,c3);return q};
+  const sk=7.2,ns=50.5;
+  /* jupe arrière vert-gris à panneaux */
+  g.fillStyle=grad(R*1.06,'#7d8a72','#a7b39b','#66725c','#3a4234');g.fillRect(0,-R*1.06,sk,R*2.12);
+  g.strokeStyle='rgba(30,36,26,.55)';g.lineWidth=.14;for(const x of [1.6,3.6,5.6])g.strokeRect(x-1,-R*.9,1.6,R*1.8);
+  g.fillStyle='#2a2f27';g.fillRect(0,-R*1.06,.5,R*2.12);
+  /* corps noir à panneaux */
+  g.fillStyle=grad(R,'#2b2f33','#4b5157','#1c1f22','#0b0c0d');g.fillRect(sk,-R,ns-sk,R*2);
+  g.strokeStyle='rgba(120,128,134,.25)';g.lineWidth=.1;for(let x=sk+3;x<ns-1;x+=3.3){g.beginPath();g.moveTo(x,-R);g.lineTo(x,R);g.stroke()}
+  for(const y of [-.45,.15,.7]){g.beginPath();g.moveTo(sk,y*R);g.lineTo(ns,y*R);g.stroke()}
+  /* bagues argent (haut de la jupe et 3 bagues) */
+  for(const x of [sk,31,40,49.4]){g.fillStyle=grad(R*1.04,'#8e9599','#e9eef0','#9aa1a5','#4d5357');g.fillRect(x-.5,-R*1.04,1.1,R*2.08);g.fillStyle='rgba(40,44,48,.6)';for(let i=-3;i<=3;i++)g.fillRect(x-.1,i*R*.28-.08,.22,.16)}
+  /* hublot et marque d'équipe */
+  g.fillStyle='#0e1012';g.beginPath();g.arc(46.5,-R*.25,.95,0,7);g.fill();g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.arc(46.2,-R*.45,.35,0,7);g.fill();
+  g.fillStyle=tc;g.fillRect(24,-R,1.2,R*2);
+  /* coiffe verte en ogive */
+  g.fillStyle=grad(R,'#3f4c39','#6f8064','#3b4735','#1d241a');g.beginPath();g.moveTo(ns,-R);g.bezierCurveTo(ns+5,-R,L-1.2,-R*.45,L,0);g.bezierCurveTo(L-1.2,R*.45,ns+5,R,ns,R);g.closePath();g.fill();
+  g.strokeStyle='rgba(20,26,18,.6)';g.lineWidth=.12;g.beginPath();g.moveTo(ns+.2,-R*.05);g.lineTo(L-.6,-R*.02);g.stroke();
+  g.fillStyle='#1a2016';g.fillRect(ns+2.6,-R*.75,1,.6);
+  S={c,Q,W,H,pad};if(SAR.C.size>12)SAR.C.clear();SAR.C.set(k,S);return S}
+const sarQ=()=>{const t=ctx.getTransform(),s=Math.hypot(t.a,t.b);return s<.7?1.5:s<1.4?2.5:s<2.6?4:6};
+/* flamme du 1er étage (propergol liquide) : cœur blanc, panache orangé */
+function sarFlame(len,k){if(len<=0)return;const f=.86+Math.random()*.28,L2=len*f,R=SAR.R;ctx.globalCompositeOperation='lighter';
+  {const gr=ctx.createLinearGradient(0,0,-L2,0);gr.addColorStop(0,`rgba(255,240,190,${.85*k})`);gr.addColorStop(.35,`rgba(255,165,60,${.6*k})`);gr.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=gr;
+    ctx.beginPath();ctx.moveTo(0,-R*.8);ctx.bezierCurveTo(-L2*.2,-R*1.5,-L2*.65,-R*.9,-L2,0);ctx.bezierCurveTo(-L2*.65,R*.9,-L2*.2,R*1.5,0,R*.8);ctx.closePath();ctx.fill()}
+  {const L3=L2*.4,gr=ctx.createLinearGradient(0,0,-L3,0);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,230,160,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(0,-R*.7);ctx.quadraticCurveTo(-L3*.5,-R*.8,-L3,0);ctx.quadraticCurveTo(-L3*.5,R*.8,0,R*.7);ctx.closePath();ctx.fill()}
+  ctx.globalCompositeOperation='source-over'}
+/* missile : pied en (x, y écran), axe à l'angle an, raccourci fs */
+function sarDraw(x,y,an,tc,fs,fl){ctx.save();ctx.translate(x,y);ctx.rotate(an);if(Math.cos(an)<-.02)ctx.scale(1,-1);ctx.scale(fs||1,1);
+  try{if(fl>0)sarFlame(fl*38,Math.min(1,fl));const S=sarSpr(sarQ(),tc);ctx.drawImage(S.c,-S.pad,-S.H/2/S.Q,S.W/S.Q,S.H/S.Q)}finally{ctx.restore()}}
+/* particules au sol ou en l'air, cadencées par le temps de jeu (pas par images) */
+function sarRate(o,key,per){const now=G.t,lt=o[key]??now-.03;o[key]=now;return Math.min(6,Math.floor((now-lt)*per+Math.random()))}
+
+/* ---- silo : le missile, le gaz, l'allumage, la palette en feu, le nuage ---- */
+{const o=RBD.nlaunch;RBD.nlaunch=function(b,x,y,w,h,tc){o.apply(this,arguments);
+  try{const s=b.seq;if(!s)return;const st=s.t,u=st-NL_SEQ.open,cx=x+46,cy=y+50,lod=LOD(),hq=HIQ();if(u<-.4)return;
+    const ang=Math.atan2(-KY,-KX),zb=sarZ(u),rel=s.rel||u>=NL_SEQ.rise;
+    /* gaz du lancement à froid : petit nuage ocre qui sort du puits */
+    if(u>0&&u<SAR.TI&&!lod){const n=sarRate(s,'_g',hq?26:10);for(let i=0;i<n;i++){const a=Math.random()*6.283;pAdd({s:Math.random()<.6?'du':'sw',x:cx+Math.cos(a)*rnd(4,16),y:cy+Math.sin(a)*rnd(3,12),z:4,vx:Math.cos(a)*rnd(8,30),vy:Math.sin(a)*rnd(6,20),vz:rnd(8,26),r:5,gr:rnd(12,20),a:.55,life:2.4+Math.random()*1.5,w:.4,dr:.9})}}
+    /* missile (caché sous le bord du puits) */
+    if(!rel){const B=P3(cx,cy,zb),R0=P3(cx,cy,4.4),Ux=Math.cos(ang),Uy=Math.sin(ang),Nx=-Uy,Ny=Ux;
+      ctx.save();ctx.beginPath();ctx.moveTo(R0[0]+Nx*60,R0[1]+Ny*60);ctx.lineTo(R0[0]-Nx*60,R0[1]-Ny*60);ctx.lineTo(R0[0]-Nx*60+Ux*200,R0[1]-Ny*60+Uy*200);ctx.lineTo(R0[0]+Nx*60+Ux*200,R0[1]+Ny*60+Uy*200);ctx.closePath();ctx.clip();
+      try{sarDraw(B[0],B[1],ang,tc,1,u>=SAR.TI?1.15:0)}finally{ctx.restore()}}
+    /* allumage : boule de feu au pied, qui s'étale au sol */
+    const ti=u-SAR.TI;
+    if(ti>0&&ti<1.6){const k=1-ti/1.6,B=P3(cx,cy,Math.max(4,zb-2)),r=(16+50*Math.min(1,ti/.5))*(.55+.45*k);ctx.globalCompositeOperation='lighter';
+      const g=ctx.createRadialGradient(B[0],B[1],0,B[0],B[1],r);g.addColorStop(0,`rgba(255,250,215,${.95*k})`);g.addColorStop(.3,`rgba(255,180,80,${.75*k})`);g.addColorStop(.7,`rgba(240,110,40,${.35*k})`);g.addColorStop(1,'rgba(200,70,20,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(B[0],B[1]+r*.2,r*1.25,r*.85,0,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';
+      if(!s._ig){s._ig=1;G.shake=Math.max(G.shake||0,.45);if(!lod)for(let i=0;i<(hq?30:12);i++){const a=Math.random()*6.283,v=rnd(30,110);pAdd({s:Math.random()<.75?'du':'sw',x:cx+rnd(-8,8),y:cy+rnd(-6,6),z:2,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,vz:rnd(6,30),r:8,gr:rnd(22,40),a:.65,life:6+Math.random()*4,w:.3,dr:.92})}}}
+    /* montée : colonne de fumée brun clair sous le missile, nuage qui roule au sol */
+    if(ti>0&&!rel&&!lod){const n=sarRate(s,'_c',hq?40:16);for(let i=0;i<n;i++){const z=Math.max(4,zb-rnd(2,10));pAdd({s:Math.random()<.85?'du':'sw',x:cx+rnd(-3,3),y:cy+rnd(-2,2),z,vx:rnd(-10,10),vy:rnd(-6,6),vz:rnd(-4,8),r:6,gr:rnd(16,26),a:.6,life:5+Math.random()*3,w:.5,dr:.7})}
+      const n2=sarRate(s,'_r',hq?18:7);for(let i=0;i<n2;i++){const a=Math.random()*6.283,v=rnd(40,90);pAdd({s:Math.random()<.7?'du':'sw',x:cx+Math.cos(a)*14,y:cy+Math.sin(a)*10,z:2,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,vz:rnd(3,12),r:8,gr:rnd(24,38),a:.55,life:6+Math.random()*3,w:.3,dr:.92})}}
+    /* palette éjectée à l'allumage : vole sur le côté, retombe et brûle au sol */
+    if(ti>0){const tt=ti,tl=.9,X0=cx,Y0=cy,dx=-62,dy=10;let px,py,pz,rot;
+      if(tt<tl){const q=tt/tl;px=X0+dx*q;py=Y0+dy*q;pz=zb*0+6+40*q-46*q*q;rot=tt*9}else{px=X0+dx;py=Y0+dy;pz=0;rot=tl*9}
+      const P=P3(px,py,Math.max(0,pz)),burn=tt>=tl,ka=Math.max(0,Math.min(1,(NL_SEQ.rise+NL_SEQ.close+3-u)/1.2));
+      ctx.save();ctx.translate(P[0],P[1]);if(!burn)ctx.rotate(rot);ctx.globalAlpha=ka;ctx.fillStyle='#1d1f1d';ctx.beginPath();ctx.ellipse(0,0,6.5,burn?2.6:2.2+1.6*Math.abs(Math.sin(rot)),0,0,7);ctx.fill();ctx.fillStyle='#3a3d38';ctx.fillRect(-1.2,-1.6,2.4,1.2);ctx.restore();
+      /* feu de la palette */
+      const fk=burn?ka:1;ctx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const fx=P[0]+(i-1.5)*3+Math.sin(G.t*13+i)*1.2,fy=P[1]-2-Math.random()*4,fr=(5+Math.random()*4)*fk;const g=ctx.createRadialGradient(fx,fy,0,fx,fy,fr);g.addColorStop(0,`rgba(255,230,140,${.9*fk})`);g.addColorStop(.5,`rgba(255,120,30,${.55*fk})`);g.addColorStop(1,'rgba(220,60,10,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(fx,fy,fr,0,7);ctx.fill()}ctx.globalCompositeOperation='source-over';
+      if(!lod&&fk>.1){const n=sarRate(s,'_p',hq?8:3);for(let i=0;i<n;i++)pAdd({s:Math.random()<.5?'sd':'du',x:px+rnd(-4,4),y:py+rnd(-2,2),z:Math.max(1,pz),vx:rnd(-8,8),vz:rnd(10,22),r:3,gr:12,a:.5,life:2.5+Math.random()*1.5,w:.6,dr:.6})}}
+  }catch(e){if(typeof ffErr==='function')ffErr('Sarmat (silo)',e)}}}
+
+/* ---- à la sortie du silo : pas de deuxième éclair ni de fumée (l'allumage a déjà eu lieu) ---- */
+{const o=updNL;updNL=function(dt){const n=G.fx.length,pre=G.blds.filter(b=>b.type==='nlaunch'&&b.seq&&!b.seq.rel&&sarRu(b.team)),r=o.apply(this,arguments);
+  try{const rel=pre.filter(b=>b.seq&&b.seq.rel);if(rel.length)for(let i=G.fx.length-1;i>=n;i--){const f=G.fx[i];if((f.k==='fl'||f.k==='sm')&&rel.some(b=>Math.abs(f.x-b.x)<40&&Math.abs(f.y-b.y)<40))G.fx.splice(i,1)}}catch(e){}
+  return r}}
+
+/* ---- vol : départ dans le prolongement du silo (même projection), puis la trajectoire habituelle ---- */
+function sarH(m,p){const A=nbXYH(m,p),pa=Math.min(.3,Math.max(.12,3.2/m.dur)),t=p*m.dur;return A[2]+(SAR.HR+30*t)*(1-sarSS((p-.5*pa)/pa))}
+function sarS(m,p){const A=nbXYH(m,p),pa=Math.min(.3,Math.max(.12,3.2/m.dur)),f=1-sarSS((p-.6*pa)/(.8*pa)),h=sarH(m,p),X=A[0]-2*(1-p),Y=A[1]+2*(1-p);return [X-h*KX*f,Y-h*(KY*f+1-f),h,X,Y]}
+{const o=mPos;mPos=function(m,p){if(!m||m.kind!=='nbomb'||!sarRu(m.team))return o.apply(this,arguments);
+  const S=sarS(m,p),e=.004,a=sarS(m,Math.max(0,p-e)),b=sarS(m,Math.min(1,p+e));return [S[0],S[1]+S[2],S[2],Math.atan2(b[1]-a[1],b[0]-a[0])]}}
+{const o=missileBody;missileBody=function(m,x,y,h,ang,p){if(!m||m.kind!=='nbomb'||!sarRu(m.team))return o.apply(this,arguments);
+  const S=sarS(m,p),tc=TC(m.team),e=.004,a=sarS(m,Math.max(0,p-e)),b=sarS(m,Math.min(1,p+e)),sl=Math.hypot(b[0]-a[0],b[1]-a[1]),d3=Math.hypot(b[3]-a[3],b[4]-a[4],b[2]-a[2])||1,fs=Math.max(.45,Math.min(1.2,sl/d3)),lod=LOD();
+  /* ombre au sol */
+  {const sa=Math.max(.06,.26-h/1800);ctx.fillStyle=`rgba(0,0,0,${sa})`;ctx.beginPath();ctx.ellipse(S[3]+h*.3,S[4]+h*.18,16*(1+h/700),3*(1+h/700),ang,0,7);ctx.fill()}
+  /* poussée jusqu'à 55 % du vol, rentrée incandescente à la fin */
+  const fl=p<.55?(p<.05?1.15:1):0;sarDraw(S[0],S[1],ang,tc,fs,fl);
+  if(p>.82){const k=Math.min(1,(p-.82)/.12),hx=S[0]+Math.cos(ang)*SAR.L*fs,hy=S[1]+Math.sin(ang)*SAR.L*fs;ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(hx,hy,0,hx,hy,14*k+4);g.addColorStop(0,`rgba(255,230,180,${.8*k})`);g.addColorStop(.5,`rgba(255,120,50,${.45*k})`);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,14*k+4,0,7);ctx.fill();ctx.globalCompositeOperation='source-over'}
+  /* traînée continue depuis la tuyère pendant la poussée : brun clair près du sol, puis blanche */
+  if(fl>0&&!lod){const hq=HIQ(),L=m._tp,d=L?Math.hypot(S[0]-L[0],S[1]-L[1]):0,n=Math.min(hq?8:3,Math.max(1,Math.round(d/(hq?3.5:7)))),low=h<260;m._tp=[S[0],S[1]];
+    for(let i=0;i<n;i++){const f=L&&d<160?i/n:0,px=S[0]+(L&&d<160?(L[0]-S[0])*f:0),py=S[1]+(L&&d<160?(L[1]-S[1])*f:0);
+      pAdd({s:low&&Math.random()<.75?'du':'tr',t:.3,x:px+rnd(-1.5,1.5),y:py+rnd(-1.5,1.5),z:0,vx:rnd(-5,5),vy:rnd(-2,4),r:low?6:4,gr:low?18:11,a:low?.6:.5,life:(low?5:3.5)+Math.random()*2,w:.6,dr:.6})}}}}
+window.__sarSkip=m=>!!m&&m.kind==='nbomb'&&sarRu(m.team);
 /* puits de gaz : torchère pleine seulement s'il est raccordé (comme l'OTAN), veilleuse sinon */
 RBD.gaswell=(b,x,y)=>{const r=3.4+1.2*Math.sin(G.t*12+b.id)+.6*Math.sin(G.t*27);rbFlame(P3(x+5,y+6,26.4),b.conn?r:r*.45,b)};
 
