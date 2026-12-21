@@ -21277,6 +21277,10 @@ function wSplash(x,y,s,d0,ship){
   ctx.restore()}}
 /* ---- sons à la création : corne de brume (navires), FPV (drones) ---- */
 const DRN_T=new Set(['drone','fpv','idrone','tb2']);
+/* sur l'artefact, la corne est un fichier à côté de la page (horn.mp3) : chargée à la création du son si elle n'est pas intégrée */
+{const oc=sndCtx;sndCtx=function(){const had=SND.ctx,c=oc.apply(this,arguments);
+  if(c&&!had&&!SMP.horn){try{fetch('horn.mp3').then(r=>r.ok?r.arrayBuffer():null).then(a=>{if(a)c.decodeAudioData(a,b=>{SMPB.horn=b;SMP.horn=[.38,'']},()=>{})}).catch(()=>{})}catch(e){}}
+  return c}}
 function hornPlay(){sndPlay('horn',3,null,null,6.8,(c,b,t)=>{const bf=SMPB.horn;if(!bf){SFX.readyVeh&&SFX.readyVeh(c,b,t);return}smpPlay(c,b,t,bf,'horn',undefined,{r:1,g:SMP.horn[0],v:0})},{prio:1,rv:.35})}
 {const os=spawnFrom;spawnFrom=function(b,type,it){
   const n0=G.units.length,r=os.apply(this,arguments);
