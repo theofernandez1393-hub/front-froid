@@ -4,6 +4,7 @@ Ce dossier met le jeu en ligne sur ton propre serveur :
 
 - `index.html` : le jeu (même jeu que sur claude.ai, mais le duel passe par ce serveur) ;
 - `server.js` : affiche la page et relaie les messages du duel entre les deux joueurs (WebSocket `/ws`) ;
+- `jeu/` : fichiers chargés par la page (moteur 3D, textures, sons), servis par `server.js` ;
 - `package.json` : déclare la seule dépendance (`ws`) ;
 - `render.yaml` : réglages pour Render (Francfort, offre gratuite).
 
@@ -34,7 +35,7 @@ Pour supprimer la veille : passer le service en offre payante (Starter) dans Ren
 
 ## Nouvelle version du jeu
 
-Remplacer `index.html` dans le dépôt GitHub (**Add file → Upload files**, même nom) : Render redéploie tout seul en 1 à 2 minutes.
+Remplacer `index.html` **et le dossier `jeu/`** dans le dépôt GitHub (**Add file → Upload files**, mêmes noms) : Render redéploie tout seul en 1 à 2 minutes.
 Les deux joueurs rechargent la page.
 
 ## Essai sur un ordinateur

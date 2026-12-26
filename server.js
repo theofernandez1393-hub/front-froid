@@ -1,5 +1,5 @@
 /* Front Froid — serveur de jeu
-   1) sert la page du jeu (index.html, compressée)
+   1) sert la page du jeu (index.html, compressée) et les fichiers du dossier jeu/ (3D, textures, sons)
    2) relaie les messages du duel entre les joueurs d'un même salon (WebSocket /ws)
    Aucune partie n'est calculée ici : l'hôte (un des deux joueurs) fait tourner la simulation. */
 const http=require('http'),fs=require('fs'),path=require('path'),zlib=require('zlib');
@@ -16,10 +16,30 @@ function loadPage(){const raw=fs.readFileSync(PAGE);page={raw,gz:zlib.gzipSync(r
 loadPage();
 /* Brotli en arrière-plan (qualité 11 = 20 s+ sur un petit CPU) : le port s'ouvre tout de suite, gzip en attendant */
 {const cur=page;zlib.brotliCompress(cur.raw,(e,br)=>{if(!e&&page===cur)cur.br=br})}
+/* ---------- fichiers du jeu (dossier jeu/, liste fermée au démarrage) : compressés une fois, gardés par le navigateur tant qu'ils ne changent pas ---------- */
+const TYPES={'.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.mp3':'audio/mpeg','.wav':'audio/wav'};
+const DIR=path.join(__dirname,'jeu'),files=new Map();
+for(const f of fs.existsSync(DIR)?fs.readdirSync(DIR):[]){const type=TYPES[path.extname(f)];if(!type)continue;
+  const raw=fs.readFileSync(path.join(DIR,f));files.set('/'+f,{raw,gz:null,type,etag:'"'+require('crypto').createHash('sha1').update(raw).digest('hex').slice(0,16)+'"'})}
+/* compression l'une après l'autre, en arrière-plan */
+(async()=>{for(const o of files.values())if(!o.type.startsWith('audio'))o.gz=await new Promise(ok=>zlib.gzip(o.raw,{level:6},(e,z)=>ok(e?null:z)))})();
+function sendFile(req,res,o){
+  const h={'content-type':o.type,'cache-control':'no-cache','etag':o.etag,'vary':'accept-encoding','accept-ranges':'bytes'};
+  if(req.headers['if-none-match']===o.etag){res.writeHead(304,h);return res.end()}
+  const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||''),n=o.raw.length;
+  if(m&&(m[1]||m[2])){                              // Safari lit les sons par morceaux
+    const a=m[1]?+m[1]:Math.max(0,n-+m[2]),b=m[1]&&m[2]?Math.min(+m[2],n-1):n-1;
+    if(a>b||a>=n){res.writeHead(416,{'content-range':'bytes */'+n});return res.end()}
+    h['content-range']='bytes '+a+'-'+b+'/'+n;h['content-length']=b-a+1;res.writeHead(206,h);return res.end(req.method==='HEAD'?undefined:o.raw.subarray(a,b+1));
+  }
+  const z=o.gz&&/\bgzip\b/.test(req.headers['accept-encoding']||'');if(z)h['content-encoding']='gzip';
+  const body=z?o.gz:o.raw;h['content-length']=body.length;res.writeHead(200,h);res.end(req.method==='HEAD'?undefined:body);
+}
 const server=http.createServer((req,res)=>{
   const url=(req.url||'/').split('?')[0];
   if(url==='/healthz'){res.writeHead(200,{'content-type':'text/plain'});return res.end('ok')}
   if(url==='/log'&&req.method==='POST')return gameLog(req,res);
+  const fic=files.get(url);if(fic)return sendFile(req,res,fic);
   if(url!=='/'&&url!=='/index.html'){res.writeHead(404,{'content-type':'text/plain'});return res.end('introuvable')}
   const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache','etag':page.etag,'vary':'accept-encoding'};
   if(req.headers['if-none-match']===page.etag){res.writeHead(304,h);return res.end()}
