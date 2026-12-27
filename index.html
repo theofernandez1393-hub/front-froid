@@ -18168,7 +18168,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v316';
+const GAME_VER='v317';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -31756,7 +31756,7 @@ const possible=()=>!!(G&&G._sv&&!overlayOn&&!G.over&&!G.duel&&!DG.on);
 let dernier=null;/* { id, t } : dernière sauvegarde automatique */
 function photo(auto){
   const s=G._sv,X=window.__gx,z=G.cam.z;
-  const fiche={id:auto?'auto-'+s.id:'m-'+Date.now().toString(36),auto:auto?1:0,le:Date.now(),v:GAME_VER,t:Math.floor(G.t),lv:G.lv[0],cr:Math.round(G.cr[0]),d:s.d,mt:s.mt,sai:G.season,n:MW,test:G.nobal?1:0,fac:G.fac&&G.fac[0]||'nato',ad:(G.aiTeams||[]).filter(t=>!(G.elim&&G.elim[t])).length};
+  const fiche={id:auto?'auto-'+s.id:'m-'+Date.now().toString(36),nom:s.nom||'',auto:auto?1:0,le:Date.now(),v:GAME_VER,t:Math.floor(G.t),lv:G.lv[0],cr:Math.round(G.cr[0]),d:s.d,mt:s.mt,sai:G.season,n:MW,test:G.nobal?1:0,fac:G.fac&&G.fac[0]||'nato',ad:(G.aiTeams||[]).filter(t=>!(G.elim&&G.elim[t])).length};
   return {fiche,etat:{id:fiche.id,f:1,sv:{...s},cam:[G.cam.x+W/z/2,G.cam.y+H/z/2,z],crat:X&&X.cr?X.cr.filter(c=>!c.mort).map(c=>{const o={};for(const k in c)if(c[k]===null||typeof c[k]!=='object'&&typeof c[k]!=='function')o[k]=c[k];return o}):[],st:FS.G===G?JSON.parse(JSON.stringify({t:FS.t,acc:FS.acc,acc10:FS.acc10,iv:FS.iv})):null,g:plat(G,HORS)}}}
 async function range(auto){const p=photo(auto);await tx('readwrite',(l,e)=>{e.put(p.etat);l.put(p.fiche)});
   if(auto)for(const f of (await liste()).filter(f=>f.auto).slice(3))await oter(f.id);return p.fiche}
@@ -31782,7 +31782,7 @@ function reprendre(e,f){
   if(g2.blk.length!==N)throw new Error('taille de carte');
   Object.assign(g2,{sel:[],ssel:null,place:null,ghost:null,wdrag:null,whov:null,cfm:null,ltap:null,shcat:null,pause:false,sig:'',over:0,tab:'S'});
   for(const k of ['amode','rmode','pmode','kmode','lmode','smode','dpmode','mmode','bmode','rpmode','rlmode','emode'])if(k in g2)g2[k]=false;g2.wmode=g2.trmode=g2.roofmode=null;
-  G=g2;GFX.season=G.season;FS.G=G;FS.guest=null;Object.assign(FS,e.st||{t:{},acc:0,acc10:0,iv:10});G._sv={...s};if(!f.auto)G._sv.id=Date.now().toString(36);dernier={id:G._sv.id,t:G.t};
+  G=g2;GFX.season=G.season;FS.G=G;FS.guest=null;Object.assign(FS,e.st||{t:{},acc:0,acc10:0,iv:10});G._sv={...s};G._sv.nom=f.nom||'';if(!f.auto)G._sv.id=Date.now().toString(36);dernier={id:G._sv.id,t:G.t};
   window.__ruStart();if(G.nobal)ffNoBal();
   if(e.cam){G.cam.z=e.cam[2];G.cam.x=e.cam[0]-W/G.cam.z/2;G.cam.y=e.cam[1]-H/G.cam.z/2;clampCam()}
   genTerrain();if(window.__gx&&e.crat)window.__gx.cr=e.crat;updateVis();updPower();G.crShow=G.cr[0];
@@ -31794,7 +31794,21 @@ async function charger(f){
   try{const e=await tx('readonly',(l,s)=>s.get(f.id));ferme();try{sndUnlock()}catch(_){}
     try{reprendre(e,f)}catch(x){console.warn('chargement',x);try{ffErr('chargement',x)}catch(_){}accueil();throw x}}
   catch(x){msg(T('Cette sauvegarde ne peut pas être chargée','This save cannot be loaded'))}}
-async function quitter(){if(await sauver(0))accueil()}
+/* v317 : nom de la sauvegarde. Rend le nom choisi, '' s'il est vide, null si on annule */
+const propre=x=>String(x||'').replace(/\s+/g,' ').trim().slice(0,40);
+function demande(titreD,nom,exemple,ok){return new Promise(fin=>{
+  const o=document.createElement('div');o.id='svn';o.innerHTML='<form><b></b><input type="text" maxlength="40" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"><div><button type="button" class="svb"></button><button type="submit" class="svb go"></button></div></form>';
+  const i=o.querySelector('input'),[ba,bo]=o.querySelectorAll('button');o.querySelector('b').textContent=titreD;i.setAttribute('aria-label',titreD);i.value=nom||'';i.placeholder=exemple||'';ba.textContent=T('Annuler','Cancel');bo.textContent=ok;
+  const clos=v=>{try{i.blur()}catch(e){}o.remove();scrollTo(0,0);fin(v)};
+  for(const n of ['pointerdown','pointermove','pointerup','touchstart','touchmove','wheel','keyup','contextmenu'])o.addEventListener(n,e=>e.stopPropagation(),{passive:true});
+  o.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')clos(null)});
+  o.querySelector('form').onsubmit=e=>{e.preventDefault();clos(propre(i.value))};ba.onclick=()=>clos(null);document.body.appendChild(o);i.focus();i.select()})}
+/* le jeu attend pendant qu'on écrit le nom */
+async function nommer(){if(!possible())return false;const g=G,p=g.pause;g.pause=true;let n;
+  try{n=await demande(T('Nom de la sauvegarde','Save name'),g._sv.nom,titre({mt:g._sv.mt,n:MW,d:g._sv.d}),T('Sauvegarder','Save'))}finally{g.pause=p}
+  if(n===null||G!==g)return false;g._sv.nom=n;return sauver(0)}
+const renommer=(id,nom)=>tx('readwrite',l=>{const q=l.get(id);q.onsuccess=()=>{const f=q.result;if(f){f.nom=nom;l.put(f)}}});
+async function quitter(){if(await nommer())accueil()}
 /* ---------- écran des sauvegardes ---------- */
 const temps=t=>{t=Math.floor(t);const h=t/3600|0,m=(t/60|0)%60;return h?h+' h '+String(m).padStart(2,'0'):m+' min '+String(t%60).padStart(2,'0')};
 const titre=f=>{const d=mtDef(f.mt),L=x=>window.__L&&window.__L.tr?window.__L.tr(x):x;return [L(d&&d[1]||'Standard'),f.n>=250?T('Grande','Large'):f.n>=200?T('Moyenne','Medium'):T('Petite','Small'),[T('Facile','Easy'),T('Normal','Normal'),T('Difficile','Hard')][f.d]].join(' · ')};
@@ -31807,10 +31821,17 @@ let PAN=null;const ferme=()=>{if(PAN){PAN.remove();PAN=null}};
 #svp .svh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #2b372e}
 #svp h2{margin:0;font:900 24px var(--display);letter-spacing:.06em;text-transform:uppercase}
 #svp .svl{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 24px;display:flex;flex-direction:column;gap:10px;width:100%;max-width:720px;margin:0 auto;box-sizing:border-box}
-#svp .svr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border:1px solid #2b372e;border-radius:10px;background:#151c17}
-#svp .svi{flex:1 1 220px;min-width:0}#svp .svi b{display:block;font-size:16px}#svp .svi small{display:block;margin-top:3px;font-size:13px;color:#a9b6a8}
-#svp .svr button{height:44px;padding:0 16px;border-radius:8px;border:1px solid #3a4a3d;background:transparent;color:#d6e0d3;font:600 15px var(--body);cursor:pointer}
-#svp .svr button.go{background:var(--accent);border-color:var(--accent);color:#1a1405}#svp .svr button.sur{border-color:var(--bad);color:var(--bad)}
+#svp .sva{font-size:13px;color:#a9b6a8;text-align:center}
+#svp .svr{position:relative;flex:none;overflow:hidden;border:1px solid #2b372e;border-radius:10px;background:#0d120f}
+#svp .svx{position:absolute;top:0;right:0;bottom:0;width:200px;display:flex}#svp .svx button{flex:1;padding:0 4px;border:0;color:#fff;font:600 15px var(--body);cursor:pointer}
+#svp .svx .ren{background:#2f6690}#svp .svx .sup{background:#a8322a}#svp .svx .sup.sur{background:#e0402f}
+#svp .svc{position:relative;display:flex;align-items:center;gap:8px;padding:12px 12px 12px 14px;background:#151c17;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#svp .svi{flex:1;min-width:0}#svp .svi b{display:block;font-size:16px;overflow-wrap:anywhere}#svp .svi small{display:block;margin-top:3px;font-size:13px;color:#a9b6a8}
+#svp .svc button{flex:none;height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#1a1405;font:600 15px var(--body);cursor:pointer}#svp .svc .plus{width:44px;padding:0;background:transparent;border-color:transparent;color:#a9b6a8;font-size:22px}
+#svn{position:fixed;inset:0;z-index:70;background:rgba(5,8,6,.78);display:flex;justify-content:center;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px;font-family:var(--body)}
+#svn form{width:100%;max-width:420px;box-sizing:border-box;padding:14px;border:1px solid #3a4a3d;border-radius:12px;background:#151c17;color:#e8ece6;display:flex;flex-direction:column;gap:12px}
+#svn b{font-size:17px}#svn input{width:100%;box-sizing:border-box;height:46px;padding:0 12px;border:1px solid #4a5c4e;border-radius:8px;background:#0d120f;color:#fff;font:500 17px var(--body);user-select:text;-webkit-user-select:text}
+#svn input::placeholder{color:#8b998b}#svn input:focus{outline:2px solid var(--accent);outline-offset:0}#svn form div{display:flex;gap:10px}#svn form div .svb{flex:1;padding:11px 8px}#svn .go{background:var(--accent);border-color:var(--accent);color:#1a1405}
 #svp .svv{padding:28px 8px;text-align:center;color:#a9b6a8;font-size:15px;line-height:1.5}`;(document.head||document.body).appendChild(st)}
 async function ouvre(){
   ferme();const p=PAN=document.createElement('div');p.id='svp';p.setAttribute('role','dialog');p.setAttribute('aria-label',T('Sauvegardes','Saved games'));
@@ -31820,19 +31841,33 @@ async function ouvre(){
   try{F=await liste()}catch(e){vide(T('Ce navigateur bloque les sauvegardes (navigation privée ?).','This browser blocks saved games (private browsing?).'));return}
   const rien=()=>vide(T('Aucune sauvegarde. Pendant une partie contre l\u2019IA, touchez Réglages (la roue dentée) puis « Sauvegarder la partie ».','No saved games. While playing against the AI, tap Settings (the gear), then \u201cSave game\u201d.'));
   if(!F.length)rien();
-  for(const f of F){const r=document.createElement('div');r.className='svr';r.innerHTML='<div class="svi"><b></b><small></small><small></small></div><button type="button"></button><button type="button" class="go"></button>';
-    const [s1,s2]=r.querySelectorAll('small'),[bs,bc]=r.querySelectorAll('button');r.querySelector('b').textContent=titre(f);
-    s1.textContent=T('Niveau ','Level ')+f.lv+' · '+temps(f.t)+T(' de jeu',' played')+' · $'+money(f.cr)+(f.fac==='ru'?' · '+T('Russie','Russia'):'')+(f.test?' · '+T('mode test','test mode'):'');s2.textContent=(f.auto?T('Automatique, ','Automatic, '):T('Sauvegardée ','Saved '))+quand(f);
-    bs.textContent=T('Supprimer','Delete');bc.textContent=T('Charger','Load');
-    bs.onclick=async()=>{if(!bs.classList.contains('sur')){bs.classList.add('sur');bs.textContent=T('Confirmer','Confirm');setTimeout(()=>{bs.classList.remove('sur');bs.textContent=T('Supprimer','Delete')},3000);return}try{await oter(f.id);r.remove();if(!L.children.length)rien()}catch(e){}};
+  const aide=document.createElement('div');aide.className='sva';aide.textContent=T('Glissez une sauvegarde vers la gauche pour la renommer ou la supprimer.','Swipe a saved game left to rename or delete it.');if(F.length)L.appendChild(aide);
+  let ouv=null;const LA=200;
+  for(const f of F){const r=document.createElement('div');r.className='svr';r.innerHTML='<div class="svx"><button type="button" class="ren"></button><button type="button" class="sup"></button></div><div class="svc"><div class="svi"><b></b><small></small><small></small></div><button type="button" class="plus">\u22ef</button><button type="button" class="go"></button></div>';
+    const c=r.querySelector('.svc'),[s1,s2]=r.querySelectorAll('small'),q=k=>r.querySelector(k),bn=q('.ren'),bs=q('.sup'),bc=q('.go'),bp=q('.plus');
+    const texte=()=>{const d=titre(f);q('.svi b').textContent=f.nom||d;
+      s1.textContent=(f.nom?d+' · ':'')+T('Niveau ','Level ')+f.lv+' · '+temps(f.t)+T(' de jeu',' played')+' · $'+money(f.cr)+(f.fac==='ru'?' · '+T('Russie','Russia'):'')+(f.test?' · '+T('mode test','test mode'):'');s2.textContent=(f.auto?T('Automatique, ','Automatic, '):T('Sauvegardée ','Saved '))+quand(f)};texte();
+    bn.textContent=T('Renommer','Rename');bs.textContent=T('Supprimer','Delete');bc.textContent=T('Charger','Load');bp.setAttribute('aria-label',T('Renommer ou supprimer','Rename or delete'));
+    /* glissement : 0 (fermée) à -LA (boutons découverts) */
+    let x=0,g=null,bouge=0;const pose=(v,doux)=>{x=v;c.style.transition=doux?'transform .18s ease-out':'none';c.style.transform=v?'translateX('+v+'px)':'';r.querySelector('.svx').inert=v>-LA/2};
+    const va=o=>{if(o&&ouv&&ouv!==va)ouv(false);pose(o?-LA:0,1);if(o)ouv=va;else{if(ouv===va)ouv=null;bs.classList.remove('sur');bs.textContent=T('Supprimer','Delete')}};pose(0);
+    c.addEventListener('pointerdown',e=>{if(e.button)return;bouge=0;g={id:e.pointerId,x:e.clientX,y:e.clientY,b:x,h:0,t:e.timeStamp}});
+    c.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.h){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dy)>Math.abs(dx)){g=null;return}g.h=1;bouge=1;try{c.setPointerCapture(g.id)}catch(_){}}
+      let v=g.b+dx;if(v>0)v=0;if(v<-LA)v=-LA+(v+LA)*.25;pose(v)});
+    const fin=e=>{if(!g||e.pointerId!==g.id)return;const h=g.h,dx=e.clientX-g.x,vif=Math.abs(dx)/Math.max(1,e.timeStamp-g.t)>.4,b=g.b;g=null;if(!h)return;if(e.type==='pointercancel')va(b<0);else va(vif?dx<0:x<-LA/2);setTimeout(()=>{bouge=0},60)};
+    c.addEventListener('pointerup',fin);c.addEventListener('pointercancel',fin);
+    c.addEventListener('click',e=>{if(bouge||x<0){e.stopPropagation();e.preventDefault();if(!bouge)va(false);bouge=0}},true);
+    bp.onclick=()=>va(true);
+    bn.onclick=async()=>{const n=await demande(T('Renommer la sauvegarde','Rename saved game'),f.nom,titre(f),T('Renommer','Rename'));if(n===null)return;try{await renommer(f.id,n);f.nom=n;texte();va(false)}catch(e){msg(T('Le nom n\u2019a pas pu être changé','The name could not be changed'))}};
+    bs.onclick=async()=>{if(!bs.classList.contains('sur')){bs.classList.add('sur');bs.textContent=T('Confirmer','Confirm');return}try{await oter(f.id);r.remove();if(ouv===va)ouv=null;if(!L.querySelector('.svr')){aide.remove();rien()}}catch(e){}};
     bc.onclick=()=>{bc.disabled=true;bc.textContent=T('Chargement\u2026','Loading\u2026');setTimeout(()=>charger(f),30)};L.appendChild(r)}}
 /* menu principal (et écrans de fin) : sous « Lancer la partie » */
 {const o=showOverlay;showOverlay=function(){const r=o.apply(this,arguments);try{const p=document.querySelector('#card .m2play');if(p&&!document.getElementById('svm')){const b=document.createElement('button');b.id='svm';b.type='button';b.className='svb';b.textContent=T('Charger une sauvegarde','Load a saved game');b.onclick=ouvre;p.insertAdjacentElement('afterend',b)}}catch(e){}return r}}
 /* réglages en partie */
 {const m=document.getElementById('setm');if(m){const ps=m.querySelector('[data-a="pause"]').closest('.sr');ps.insertAdjacentHTML('afterend','<div class="sr svs"><button type="button" class="wide" data-sv="s"></button></div><div class="sr svs"><button type="button" class="wide" data-sv="q"></button></div>');
-  m.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sv]');if(!b)return;e.stopPropagation();setmOpen(false);if(b.dataset.sv==='s')sauver(0);else quitter()},true);
+  m.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sv]');if(!b)return;e.stopPropagation();setmOpen(false);if(b.dataset.sv==='s')nommer();else quitter()},true);
   const o=setmSync;setmSync=function(){const r=o.apply(this,arguments);const on=possible();m.querySelectorAll('.svs').forEach(x=>x.style.display=on?'':'none');m.querySelector('[data-sv="s"]').textContent=T('Sauvegarder la partie','Save game');m.querySelector('[data-sv="q"]').textContent=T('Sauvegarder et quitter','Save and quit');return r}}}
-window.__sv={sauver,liste,charger,oter,ouvre,quitter,plat,relief,HORS,photo,reprendre};
+window.__sv={nommer,sauver,liste,charger,oter,ouvre,quitter,plat,relief,HORS,photo,reprendre};
 }
 /* ===================== v309 : départ classique (27 déc. 2026) =====================
    Theo : « un début de partie classique comme avant : 1 bulldozer, 2 moissonneuses, 1 SUV, 1 poste de commandement et 5 000 par joueur ».
