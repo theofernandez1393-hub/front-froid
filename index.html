@@ -624,7 +624,7 @@ function mkBld(type,team,tx,ty,built){
 }
 
 function newGame(diff,mode){
-  seed=((typeof NG_SEED==='number'?NG_SEED:Date.now())%100000)+11;
+  seed=((typeof NG_SEED==='number'?NG_SEED:SV_G||Date.now())%100000)+11;
   G={t:0,season:GFX.season,pts:[],bodies:[],diff,units:[],blds:[],bul:[],fx:[],ore:[],oreAt:new Int16Array(N).fill(-1),gt:new Uint8Array(N),oilAt:new Int16Array(N).fill(-1),oil:[],lv:[1,1,1,1,1],res:null,lm:[],apd:[false,false,false,false,false],wlast:null,pipe:new Array(N).fill(null),piped:new Uint8Array(N),ms:[],ab:[],dec:[],jforms:[],fort:[0,0,0,0,0],defu:[0,0,0,0,0],fastT:[{},{},{},{},{}],pw:[{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0},{p:0,c:0}],rub:new Int16Array(N),rubs:[],trains:[],pmode:false,trmode:null,kits:[{aa:0,pat:0},{aa:0,pat:0},{aa:0,pat:0},{aa:0,pat:0},{aa:0,pat:0}],roofmode:null,road:new Uint8Array(N),off:false,kmode:false,ltap:null,lmode:false,cfm:null,rail:new Array(N).fill(null),forms:[],sat:[null,null,null,null,null],sats:[],ssel:null,smode:false,dpmode:false,fmenu:false,shcat:null,inv:[0,0,0,0,0],wmode:null,mmode:false,bmode:false,rpmode:false,blk:new Int8Array(N),vis:new Uint8Array(N),
     cr:[5000,2000,2000,2500,3000],nid:1,sel:[],over:0,pause:false,place:null,amode:false,rmode:false,ghost:null,tab:'S',
     pm:[.4,.6,.9][diff],aitk:0,ais:[null,null,null,null,null],cmds:[null,{op:null,next:[420,340,260][diff],n:0,id:1,need:[8,10,12][diff]},{op:null,next:[440,360,280][diff],n:0,id:1,need:[8,10,12][diff]},{op:null,next:99999,n:0,id:1,need:[10,12,14][diff]},{op:null,next:[380,300,220][diff],n:0,id:1,need:[7,9,11][diff]}],cam:{x:0,y:0,z:1.3},ft:0,crShow:5000,sig:'',pt:0};
@@ -10902,7 +10902,7 @@ window.__cust={CUST,custSetup,custValid,custPanel};
 /* ---------- v70 : duel en ligne (hôte = équipe 0, invité = équipe 1) ----------
    L'hôte fait tourner toute la partie. L'invité reçoit l'état (instantanés par différences) et envoie ses ordres.
    Chez l'invité les équipes 0 et 1 sont échangées : son interface native croit être l'équipe 0. */
-let NG_SEED=null;
+let NG_SEED=null;var SV_G=0;
 const DG={guests:[],seat:1,teams:[0,1],mode:'ffa',gid:'',on:false,role:null,code:null,nr:null,room:null,other:null,ready:false,tick:0,acc:0,seq:0,last:new Map(),dead:[],gone:[],booms:[],fires:[],rx:null,cmds:[],pend:new Map(),GM:new Map(),inKill:0,applying:0,lastRx:0,seen:new Set(),st:'',netBytes:0};
 /* invité : son équipe devient 0 chez lui, l'équipe 0 de l'hôte prend son numéro (siège 1 ou 2) */
 const dsw=t=>{const s=DG.seat||1;return t===0?s:t===s?0:t};
@@ -18168,7 +18168,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v315';
+const GAME_VER='v316';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -29299,7 +29299,7 @@ const myFac=()=>ruGet('ff_fac','nato')==='ru'?'ru':'nato';
 const aiFacPick=()=>{const v=ruGet('ff_aifac','nato');return v==='rnd'?(Math.random()<.5?'ru':'nato'):v==='ru'?'ru':'nato'};
 let RU_DPEND=null;
 const ruClear=()=>{try{for(const k in UTH)delete UTH[k]}catch(e){}try{BCACHE.clear()}catch(e){}try{for(const k in SB.cams)delete SB.cams[k]}catch(e){}try{for(const k in UNI)delete UNI[k]}catch(e){}RU_TH.clear()};
-const ruStart=()=>{facSet(G.fac&&G.fac[0]==='ru'?'ru':'nato');ruClear();try{if(typeof sbRender==='function')sbRender()}catch(e){}};
+const ruStart=window.__ruStart=()=>{facSet(G.fac&&G.fac[0]==='ru'?'ru':'nato');ruClear();try{if(typeof sbRender==='function')sbRender()}catch(e){}};
 {const o=newGame;newGame=function(){
   facSet('nato');
   RU_PEND=RU_DPEND?RU_DPEND.slice():[myFac(),aiFacPick(),aiFacPick(),aiFacPick(),aiFacPick()];
@@ -31700,6 +31700,140 @@ function eclaire(tm){
 {const o=aiTick;aiTick=function(tm){const r=o.apply(this,arguments);try{eclaire(tm)}catch(e){ffErr('éclaireurs',e)}return r}}
 window.__v315={vuIA,exIA,mem};
 }
+/* ===================== v316 : sauvegarder et reprendre une partie contre l'IA (27 déc. 2026) =====================
+   Theo : « j'aimerais pouvoir sauvegarder mes parties avec l'IA\u2026 dans le menu principal, charger sauvegarde ».
+   Rangé dans le navigateur (IndexedDB), pas sur le serveur : le disque de Render est effacé à chaque mise en ligne.
+   L'état G est mis à plat (n\u0153uds + renvois : les objets partagés et les boucles sont gardés). Ce que la création de carte calcule hors de G
+   (ville, routes, taille\u2026) est refait en rejouant newGame avec la même graine, puis G est remplacé par l'état gardé. Jamais en ligne. */
+{
+const T=(f,e)=>window.__L&&window.__L.lang==='en'?e:f;
+/* ---------- graine de la partie ---------- */
+let REP=null;
+{const o=newGame;newGame=function(d,m){
+  if(NG_SEED!==null)return o.apply(this,arguments);
+  if(!REP&&MAPTF==null&&mtRand())mtRandPick();
+  const g=REP?REP.g:1+Math.floor(Math.random()*99990),se=GFX.season,mr=Math.random,rnd=mtRand;
+  mtRand=()=>false;SV_G=g;Math.random=mulb(g*7919+31);
+  try{return o.apply(this,arguments)}
+  finally{Math.random=mr;mtRand=rnd;SV_G=0;if(G)G._sv={id:Date.now().toString(36),g,d,m:m||'classic',mt:mtCur(),se,sm:MAPS.small?1:0,ti:MAPS.tiny?1:0}}}}
+/* l'or de départ garanti près du QG ne revient pas quand le sol est repeint en cours de partie */
+{const o=goldNearHQ;goldNearHQ=function(){if(G&&G.t>1)return;return o.apply(this,arguments)}}
+/* sol peint (champs, chemins, usure) : toujours le même hasard pour une même partie, sinon les champs changeaient de place à la reprise */
+const memeHasard=(f,n)=>function(){const g=NG_SEED!==null||DG.on?0:SV_G||G&&G._sv&&G._sv.g||0;if(!g)return f.apply(this,arguments);const mr=Math.random,sd=seed;Math.random=mulb(g*131+n);seed=g%90000+n;try{return f.apply(this,arguments)}finally{Math.random=mr;seed=sd}};
+genTerrain=memeHasard(genTerrain,1);terrFields=memeHasard(terrFields,2);terrRoads=memeHasard(terrRoads,3);
+/* ---------- mise à plat ---------- */
+const HORS=new Set(['ug','bgr','orc','_mtc','_cmp','refC','sel','ssel','place','ghost','wdrag','whov','cfm','ltap','shcat','shsig']);
+const plat=(racine,hors)=>{
+  const ids=new Map(),nds=[],vif=new Set([...G.units,...G.blds]);
+  const ref=v=>{let i=ids.get(v);if(i!==undefined)return i;let c,t=0;
+    if(Array.isArray(v))c=new Array(v.length);else if(ArrayBuffer.isView(v)){c=v.slice();t=3}
+    else if(v instanceof Map){c=[];t=1}else if(v instanceof Set){c=[];t=2}
+    else{const p=Object.getPrototypeOf(v);if(p!==Object.prototype&&p!==null)return -1;c={}}
+    i=nds.length;ids.set(v,i);nds.push([t,c,[],v]);return i};
+  ref(racine);
+  for(let n=0;n<nds.length;n++){const N=nds[n],t=N[0],c=N[1],r=N[2],v=N[3];N.length=3;if(t===3)continue;
+    const met=(k,x)=>{if(x===null||typeof x!=='object'){if(typeof x!=='function'&&typeof x!=='symbol')c[k]=x;return}const i=ref(x);if(i>=0)r.push(k,i);else if(t||Array.isArray(c))c[k]=null};
+    if(t===1){let k=0;for(const [a,b] of v){met(k++,a);met(k++,b)}continue}
+    if(t===2){let k=0;for(const a of v)met(k++,a);continue}
+    /* unité ou bâtiment détruit encore cité quelque part : sans ses propres ordres, sinon toute l'histoire de la partie suit */
+    const mort=v.dead&&(v.k==='u'||v.k==='b')&&!vif.has(v);
+    if(Array.isArray(v)){for(let k=0;k<v.length;k++)met(k,v[k]);const K=Object.keys(v);if(K.length>v.length||K.length&&isNaN(K[K.length-1]))for(const k of K)if(isNaN(k))met(k,v[k]);continue}
+    for(const k in v){if(n===0&&hors&&hors.has(k))continue;const x=v[k];if(mort&&x!==null&&typeof x==='object')continue;met(k,x)}}
+  return nds};
+const relief=nds=>{const O=nds.map(n=>n[0]===1?new Map():n[0]===2?new Set():n[1]);
+  for(let i=0;i<nds.length;i++){const [t,c,r]=nds[i];for(let k=0;k<r.length;k+=2)c[r[k]]=O[r[k+1]];}
+  for(let i=0;i<nds.length;i++){const [t,c]=nds[i];if(t===1)for(let k=0;k<c.length;k+=2)O[i].set(c[k],c[k+1]);else if(t===2)for(const a of c)O[i].add(a)}
+  return O[0]};
+/* ---------- rangement : « liste » (fiches légères) et « etats » (parties) ---------- */
+let BD=null;
+const bd=()=>BD||(BD=new Promise((ok,ko)=>{const q=indexedDB.open('front-froid',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('liste',{keyPath:'id'});d.createObjectStore('etats',{keyPath:'id'})};
+  q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();BD=null};d.onclose=()=>{BD=null};ok(d)};q.onerror=()=>ko(q.error);q.onblocked=()=>ko(new Error('bloquée'))}).catch(e=>{BD=null;throw e}));
+const tx=async(mode,fn)=>{const d=await bd();return new Promise((ok,ko)=>{const t=d.transaction(['liste','etats'],mode),r=fn(t.objectStore('liste'),t.objectStore('etats'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error||new Error('écriture'))})};
+const liste=async()=>(await tx('readonly',l=>l.getAll())||[]).sort((a,b)=>b.le-a.le);
+const oter=id=>tx('readwrite',(l,e)=>{l.delete(id);e.delete(id)});
+/* ---------- sauvegarder ---------- */
+const possible=()=>!!(G&&G._sv&&!overlayOn&&!G.over&&!G.duel&&!DG.on);
+let dernier=null;/* { id, t } : dernière sauvegarde automatique */
+function photo(auto){
+  const s=G._sv,X=window.__gx,z=G.cam.z;
+  const fiche={id:auto?'auto-'+s.id:'m-'+Date.now().toString(36),auto:auto?1:0,le:Date.now(),v:GAME_VER,t:Math.floor(G.t),lv:G.lv[0],cr:Math.round(G.cr[0]),d:s.d,mt:s.mt,sai:G.season,n:MW,test:G.nobal?1:0,fac:G.fac&&G.fac[0]||'nato',ad:(G.aiTeams||[]).filter(t=>!(G.elim&&G.elim[t])).length};
+  return {fiche,etat:{id:fiche.id,f:1,sv:{...s},cam:[G.cam.x+W/z/2,G.cam.y+H/z/2,z],crat:X&&X.cr?X.cr.filter(c=>!c.mort).map(c=>{const o={};for(const k in c)if(c[k]===null||typeof c[k]!=='object'&&typeof c[k]!=='function')o[k]=c[k];return o}):[],st:FS.G===G?JSON.parse(JSON.stringify({t:FS.t,acc:FS.acc,acc10:FS.acc10,iv:FS.iv})):null,g:plat(G,HORS)}}}
+async function range(auto){const p=photo(auto);await tx('readwrite',(l,e)=>{e.put(p.etat);l.put(p.fiche)});
+  if(auto)for(const f of (await liste()).filter(f=>f.auto).slice(3))await oter(f.id);return p.fiche}
+let enCours=0;
+async function sauver(auto){
+  if(!possible()||auto&&(enCours||G.t<8))return false;enCours++;
+  try{if(auto)dernier={id:G._sv.id,t:G.t};await range(auto);
+    if(!auto){const a='auto-'+G._sv.id;dernier={id:G._sv.id,t:G.t};oter(a).catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}msg(T('Partie sauvegardée','Game saved'))}return true}
+  catch(e){console.warn('sauvegarde',e);if(!auto)msg(e&&e.name==='QuotaExceededError'?T('Mémoire pleine : supprimez une sauvegarde','Storage full: delete a save'):T('La sauvegarde a échoué','Saving failed'));else if(!sauver.dit){sauver.dit=1;try{ffErr('sauvegarde automatique',e)}catch(_){}}return false}
+  finally{enCours--}}
+/* seule : toutes les 2 minutes de jeu, et dès que l'application passe en arrière-plan ; effacée quand la partie est finie */
+setInterval(()=>{if(G&&G.over&&dernier&&G._sv&&dernier.id===G._sv.id){const id=dernier.id;dernier=null;oter('auto-'+id).catch(()=>{});return}
+  if(possible()&&!G.pause&&!(window.T3&&T3.busy)&&(dernier&&dernier.id===G._sv.id?G.t-dernier.t>=120:G.t>=60))sauver(1)},1000);
+const fuite=()=>{if(possible()&&!(dernier&&dernier.id===G._sv.id&&dernier.t===G.t))sauver(1)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)fuite()});addEventListener('pagehide',fuite);
+/* ---------- charger ---------- */
+function reprendre(e,f){
+  if(!e||e.f!==1||!Array.isArray(e.g))throw new Error('sauvegarde illisible');
+  const s=e.sv,av={sm:MAPS.small,ti:MAPS.tiny,mf:MAPTF},g2=relief(e.g);
+  for(const u of g2.units)if(!UT[u.type])throw new Error('unité inconnue : '+u.type);for(const b of g2.blds)if(!BT[b.type])throw new Error('bâtiment inconnu : '+b.type);
+  MAPS.small=!!s.sm;MAPS.tiny=!!s.ti;MAPTF=s.mt;GFX.season=s.se;REP=s;TERR_V=1;
+  try{newGame(s.d,s.m==='cust'?'classic':s.m)}finally{REP=null;TERR_V=0;MAPS.small=av.sm;MAPS.tiny=av.ti;MAPTF=av.mf}
+  if(g2.blk.length!==N)throw new Error('taille de carte');
+  Object.assign(g2,{sel:[],ssel:null,place:null,ghost:null,wdrag:null,whov:null,cfm:null,ltap:null,shcat:null,pause:false,sig:'',over:0,tab:'S'});
+  for(const k of ['amode','rmode','pmode','kmode','lmode','smode','dpmode','mmode','bmode','rpmode','rlmode','emode'])if(k in g2)g2[k]=false;g2.wmode=g2.trmode=g2.roofmode=null;
+  G=g2;GFX.season=G.season;FS.G=G;FS.guest=null;Object.assign(FS,e.st||{t:{},acc:0,acc10:0,iv:10});G._sv={...s};if(!f.auto)G._sv.id=Date.now().toString(36);dernier={id:G._sv.id,t:G.t};
+  window.__ruStart();if(G.nobal)ffNoBal();
+  if(e.cam){G.cam.z=e.cam[2];G.cam.x=e.cam[0]-W/G.cam.z/2;G.cam.y=e.cam[1]-H/G.cam.z/2;clampCam()}
+  genTerrain();if(window.__gx&&e.crat)window.__gx.cr=e.crat;updateVis();updPower();G.crShow=G.cr[0];
+  try{MEMO.sig='';SB.cams={};SB.sig='';SB.ptsig=null;if(SB.el)sbRender()}catch(_){}
+  overlayOn=false;$('ov').hidden=true;$('pause').textContent='II';
+  msg(T('Partie reprise à ','Game resumed at ')+temps(G.t))}
+function accueil(){TERR_V=1;try{newGame(1)}finally{TERR_V=2}showOverlay('start');try{if(window.T3&&T3.libere&&!T3.busy)T3.libere()}catch(e){}}
+async function charger(f){
+  try{const e=await tx('readonly',(l,s)=>s.get(f.id));ferme();try{sndUnlock()}catch(_){}
+    try{reprendre(e,f)}catch(x){console.warn('chargement',x);try{ffErr('chargement',x)}catch(_){}accueil();throw x}}
+  catch(x){msg(T('Cette sauvegarde ne peut pas être chargée','This save cannot be loaded'))}}
+async function quitter(){if(await sauver(0))accueil()}
+/* ---------- écran des sauvegardes ---------- */
+const temps=t=>{t=Math.floor(t);const h=t/3600|0,m=(t/60|0)%60;return h?h+' h '+String(m).padStart(2,'0'):m+' min '+String(t%60).padStart(2,'0')};
+const titre=f=>{const d=mtDef(f.mt),L=x=>window.__L&&window.__L.tr?window.__L.tr(x):x;return [L(d&&d[1]||'Standard'),f.n>=250?T('Grande','Large'):f.n>=200?T('Moyenne','Medium'):T('Petite','Small'),[T('Facile','Easy'),T('Normal','Normal'),T('Difficile','Hard')][f.d]].join(' · ')};
+const quand=f=>{const d=new Date(f.le),a=new Date(),h=d.toLocaleTimeString(T('fr-BE','en-GB'),{hour:'2-digit',minute:'2-digit'});return d.toDateString()===a.toDateString()?T("aujourd'hui à ",'today at ')+h:d.toLocaleDateString(T('fr-BE','en-GB'),{day:'numeric',month:'long'})+T(' à ',' at ')+h};
+let PAN=null;const ferme=()=>{if(PAN){PAN.remove();PAN=null}};
+{const st=document.createElement('style');st.textContent=`
+.svb{padding:12px 16px;border:1px solid #3a4a3d;border-radius:10px;background:#1b241d;color:#e8ece6;font:600 16px var(--body);cursor:pointer}
+.svb:active{filter:brightness(1.25)}
+#svp{position:fixed;inset:0;z-index:60;background:#0d120f;color:var(--fg);display:flex;flex-direction:column;font-family:var(--body);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#svp .svh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #2b372e}
+#svp h2{margin:0;font:900 24px var(--display);letter-spacing:.06em;text-transform:uppercase}
+#svp .svl{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 24px;display:flex;flex-direction:column;gap:10px;width:100%;max-width:720px;margin:0 auto;box-sizing:border-box}
+#svp .svr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border:1px solid #2b372e;border-radius:10px;background:#151c17}
+#svp .svi{flex:1 1 220px;min-width:0}#svp .svi b{display:block;font-size:16px}#svp .svi small{display:block;margin-top:3px;font-size:13px;color:#a9b6a8}
+#svp .svr button{height:44px;padding:0 16px;border-radius:8px;border:1px solid #3a4a3d;background:transparent;color:#d6e0d3;font:600 15px var(--body);cursor:pointer}
+#svp .svr button.go{background:var(--accent);border-color:var(--accent);color:#1a1405}#svp .svr button.sur{border-color:var(--bad);color:var(--bad)}
+#svp .svv{padding:28px 8px;text-align:center;color:#a9b6a8;font-size:15px;line-height:1.5}`;(document.head||document.body).appendChild(st)}
+async function ouvre(){
+  ferme();const p=PAN=document.createElement('div');p.id='svp';p.setAttribute('role','dialog');p.setAttribute('aria-label',T('Sauvegardes','Saved games'));
+  p.innerHTML='<div class="svh"><button type="button" class="svb"></button><h2></h2></div><div class="svl"></div>';p.querySelector('.svb').textContent='\u2190 '+T('Retour','Back');p.querySelector('h2').textContent=T('Sauvegardes','Saved games');p.querySelector('.svb').onclick=ferme;
+  for(const n of ['pointerdown','wheel','touchstart'])p.addEventListener(n,e=>e.stopPropagation(),{passive:true});document.body.appendChild(p);
+  const L=p.querySelector('.svl'),vide=t=>{const d=document.createElement('div');d.className='svv';d.textContent=t;L.appendChild(d)};let F;
+  try{F=await liste()}catch(e){vide(T('Ce navigateur bloque les sauvegardes (navigation privée ?).','This browser blocks saved games (private browsing?).'));return}
+  const rien=()=>vide(T('Aucune sauvegarde. Pendant une partie contre l\u2019IA, touchez Réglages (la roue dentée) puis « Sauvegarder la partie ».','No saved games. While playing against the AI, tap Settings (the gear), then \u201cSave game\u201d.'));
+  if(!F.length)rien();
+  for(const f of F){const r=document.createElement('div');r.className='svr';r.innerHTML='<div class="svi"><b></b><small></small><small></small></div><button type="button"></button><button type="button" class="go"></button>';
+    const [s1,s2]=r.querySelectorAll('small'),[bs,bc]=r.querySelectorAll('button');r.querySelector('b').textContent=titre(f);
+    s1.textContent=T('Niveau ','Level ')+f.lv+' · '+temps(f.t)+T(' de jeu',' played')+' · $'+money(f.cr)+(f.fac==='ru'?' · '+T('Russie','Russia'):'')+(f.test?' · '+T('mode test','test mode'):'');s2.textContent=(f.auto?T('Automatique, ','Automatic, '):T('Sauvegardée ','Saved '))+quand(f);
+    bs.textContent=T('Supprimer','Delete');bc.textContent=T('Charger','Load');
+    bs.onclick=async()=>{if(!bs.classList.contains('sur')){bs.classList.add('sur');bs.textContent=T('Confirmer','Confirm');setTimeout(()=>{bs.classList.remove('sur');bs.textContent=T('Supprimer','Delete')},3000);return}try{await oter(f.id);r.remove();if(!L.children.length)rien()}catch(e){}};
+    bc.onclick=()=>{bc.disabled=true;bc.textContent=T('Chargement\u2026','Loading\u2026');setTimeout(()=>charger(f),30)};L.appendChild(r)}}
+/* menu principal (et écrans de fin) : sous « Lancer la partie » */
+{const o=showOverlay;showOverlay=function(){const r=o.apply(this,arguments);try{const p=document.querySelector('#card .m2play');if(p&&!document.getElementById('svm')){const b=document.createElement('button');b.id='svm';b.type='button';b.className='svb';b.textContent=T('Charger une sauvegarde','Load a saved game');b.onclick=ouvre;p.insertAdjacentElement('afterend',b)}}catch(e){}return r}}
+/* réglages en partie */
+{const m=document.getElementById('setm');if(m){const ps=m.querySelector('[data-a="pause"]').closest('.sr');ps.insertAdjacentHTML('afterend','<div class="sr svs"><button type="button" class="wide" data-sv="s"></button></div><div class="sr svs"><button type="button" class="wide" data-sv="q"></button></div>');
+  m.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sv]');if(!b)return;e.stopPropagation();setmOpen(false);if(b.dataset.sv==='s')sauver(0);else quitter()},true);
+  const o=setmSync;setmSync=function(){const r=o.apply(this,arguments);const on=possible();m.querySelectorAll('.svs').forEach(x=>x.style.display=on?'':'none');m.querySelector('[data-sv="s"]').textContent=T('Sauvegarder la partie','Save game');m.querySelector('[data-sv="q"]').textContent=T('Sauvegarder et quitter','Save and quit');return r}}}
+window.__sv={sauver,liste,charger,oter,ouvre,quitter,plat,relief,HORS,photo,reprendre};
+}
 /* ===================== v309 : départ classique (27 déc. 2026) =====================
    Theo : « un début de partie classique comme avant : 1 bulldozer, 2 moissonneuses, 1 SUV, 1 poste de commandement et 5 000 par joueur ».
    Identique pour tous (vous, amis, IA). Seule la partie personnalisée garde le montant choisi au menu. */
@@ -31717,7 +31851,7 @@ function loop(now){
   try{loopBody(now)}catch(e){try{ffErr('boucle',e);ffFogOnly()}catch(_){}}
 }
 function loopBody(now){
-  const rdt=Math.min(.25,(now-last)/1000),dt=Math.min(.05,rdt);last=now;
+  const rdt=Math.max(0,Math.min(.25,(now-last)/1000)),dt=Math.min(.05,rdt);last=now;
   if(G){
     const dRun=DG.on&&DG.st==='run';
     if(window.T3&&T3.fige&&T3.fige()){}else if((!overlayOn||dRun)&&!G.pause&&!G.over){try{if(dRun&&DG.role==='host'){let r=rdt;while(r>1e-4){const st=Math.min(.05,r);update(st);r-=st;if(G.over)break}}else update(dt)}catch(e){ffErr('update',e)}}
