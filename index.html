@@ -3441,6 +3441,7 @@ function railOrder(us,e){
   return us.filter(u=>!ts.includes(u));
 }
 /* ---------- patrouille aérienne ---------- */
+let patBtn=()=>false;
 function patrolAt(w){
   G.pmode=false;let n=0;
   for(const u of G.sel){
@@ -5583,7 +5584,7 @@ function buildPanel(){
     const ar=s.filter(u=>u.type==='mlrs'||u.type==='icbm'||u.type==='caesar'),r=Math.max(...ar.map(u=>u.rl||0));
     {const de=ar.length===1&&ar[0].type==='icbm'&&ffRuFac(ar[0].team)!=='ru';note(row,r>0?'Rechargement : '+Math.ceil(r)+' s':de?(ar[0].icn?'1 missile prêt':'2 missiles prêts'):'Prêt')}
   }
-  if(s.some(u=>u.type==='jet'||u.type==='heli'||u.type==='tb2'||['frigate','destroyer','carrier','sub'].includes(u.type)))row.appendChild(mkBtn('Patrouille','Touchez le point',G.pmode?'act':'',()=>{G.pmode=!G.pmode;G.amode=false;if(G.pmode)msg('Touchez le point de patrouille : aller-retour en attaquant tout ennemi croisé')},1));
+  if(s.some(u=>patBtn(u)))row.appendChild(mkBtn('Patrouille','Touchez le point',G.pmode?'act':'',()=>{G.pmode=!G.pmode;G.amode=false;if(G.pmode)msg('Touchez le point de patrouille : aller-retour en attaquant tout ennemi croisé')},1));
   if(has('fpvop')){const ops=s.filter(u=>u.type==='fpvop'),n=ops.reduce((a,u)=>a+(u.fk==null?FPV_STOCK:u.fk),0);
     row.appendChild(mkBtn('Lancer FPV','Drones : '+n,n?'':'dis',()=>{const nd=[];for(const u of ops){const d=launchFpv(u);if(d)nd.push(d)}if(nd.length){select(nd);G.sig='';msg(nd.length+' drone(s) FPV lancé(s) : touchez une cible (câble de 1,5 km depuis l\'opérateur)')}else msg('Plus de drones : 1 nouveau toutes les '+FPV_REG+' s')},1))}
   if(has('seal'))note(row,'Commandos : '+s.filter(u=>u.type==='seal').map(u=>sealN(u)+'/5').join(', ')+' · furtifs, repérés quand ils tirent · touchez un bâtiment ennemi occupé pour l\'assaut');
@@ -5678,7 +5679,7 @@ function showOverlay(kind){
     :`<h1 style="color:var(--bad)">Défaite</h1><p>Votre base est tombée (plus de poste de commandement ni de camion PC) après ${tm}.</p><p>Une autre partie ?</p>`;
   card.innerHTML=head+`<div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:12px 0 0;gap:6px"><button class="btn${GFX.season==='winter'?' act':''}" data-se="winter"><span class="n">Hiver</span><small>Neige</small></button><button class="btn${GFX.season==='summer'?' act':''}" data-se="summer"><span class="n">Été</span><small>Herbe</small></button><button class="btn${GFX.season==='desert'?' act':''}" data-se="desert"><span class="n">Désert</span><small>5 villes</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr;margin:6px 0 0;gap:6px"><button class="btn${GFX.q==='high'?' act':''}" data-q="high"><span class="n">Élevée</span><small>Qualité</small></button><button class="btn${GFX.q==='eco'?' act':''}" data-q="eco"><span class="n">Éco</span><small>Fluide</small></button></div><div class="diff" style="grid-template-columns:1fr 1fr 1fr;margin:8px 0 0"><button class="btn${teamMode==='classic'?' act':''}" data-m="classic"><span class="n">Classique</span><small>Tous contre vous</small></button><button class="btn${teamMode==='rand'?' act':''}" data-m="rand"><span class="n">Aléatoire</span><small>Équipes au hasard</small></button><button class="btn${teamMode==='cust'?' act':''}" data-m="cust"><span class="n">Personnalisée</span><small>Joueurs, équipes, départs</small></button></div><div id="custP"></div><div class="diff"><button class="btn" data-d="0"><span class="n">Facile</span></button><button class="btn" data-d="1"><span class="n">Normal</span></button><button class="btn" data-d="2"><span class="n">Difficile</span></button></div>`
    +`<div class="help"><div><b>Niveaux</b> : construisez tous les types de bâtiments, puis payez le niveau suivant (3 000, 5 000, 8 000, 12 000, 18 000, 65 000). Niveau 2 : mine, usine d'armement (mines, drones), char lourd, centrale nucléaire, antichar Javelin (portée +25 % sur l'aviation). Niveau 3 : bulldozer (murs, portails, arbres), puits, raffinerie, garage, hôpital (médecins, ambulances), snipers. Niveau 4 (8 000) : aéroport, avions de chasse (vol 2 min, rechargement 3 min ; ils attaquent aussi en vol les avions de chasse, Chinook, TB2 et hélicoptères de combat ; visés par un missile, ils lâchent des leurres : 3 s sans être touchés par les missiles, recharge 1 min), Patriot. Niveau 5 (12 000) : brouilleur anti-drone, service secret (satellite). Niveau 6 (18 000) : silo et missile balistique (4 000, interceptable par les Patriot). Niveau 7 (65 000, dernier niveau) : lanceur balistique mobile, laser antidrone, bombardier furtif, bombardier B-52, satellite global et <b>lanceur de fusée nucléaire</b> ($20 000, consomme 2 000 \u26a1 et ne se construit qu'avec 2 000 \u26a1 libres, soit environ 2 centrales nucléaires). Il charge 1 bombe toutes les 5 min s'il est alimenté. La bombe n'est pas interceptable et rase tout sur environ 17 cases, y compris vos propres unités : touchez Lancer \u2622, puis la cible (carte ou minicarte).</div>
-   <div><b>Formations</b> : sélectionnez au moins 2 unités puis « Formation » (ligne, rectangle, carré, triangle, V). Toutes les unités militaires au sol, les hélicoptères, Chinook, TB2 et les navires (chaque groupe à part). Elles se déplacent groupées jusqu'à « Briser ». <b>Construire</b> : sélectionnez un ou plusieurs bulldozers, la barre de construction s'ouvre.</div>
+   <div><b>Formations</b> : sélectionnez au moins 2 unités puis « Formation » (ligne, rectangle, carré, triangle, V). Toutes les unités : au sol, hélicoptères et drones, avions, navires (chaque groupe à part). Elles se déplacent groupées jusqu'à « Briser ». <b>Construire</b> : sélectionnez un ou plusieurs bulldozers, la barre de construction s'ouvre.</div>
    <div><b>Niveau</b> : touchez la case Niveau en haut. <b>Ralliement</b> : sélectionnez le(s) bâtiment(s), puis appui long 1 s sur le terrain. <b>Minicarte</b> : double-tap pour l'agrandir ou la réduire. <b>Escorter</b> (deux bonhommes) : touchez l'unité à protéger ; l'escorte se place autour (1 : devant ; 2 : devant et derrière ; 3 : deux devant, un derrière ; 4 : aux quatre coins ; plus : en carré ; types différents alternés, un sur deux ou deux sur un), la suit, attaque les menaces proches et riposte si elle est visée, même de loin. <b>Escorte aérienne</b> : sélectionnez des avions de chasse et/ou des hélicoptères de combat, Escorter, puis touchez un de vos bombardiers B2 ou B-52 : ils se mettent en formation de part et d\u2019autre (en échelon), décollent avec lui, abattent les appareils ennemis qui l\u2019approchent, se posent quand il se pose et repartent avec lui (les hélicoptères, plus lents, ne suivent pas un B2). <b>Bunker</b> : posé par un bulldozer, 10 fantassins à l'abri ; sous 30 % de vie, les occupants deviennent vulnérables. <b>Bulldozer</b> : « Retirer » supprime les conduites ; un simple appui hors tracé le désélectionne. <b>Silos</b> : sélectionnez-les tous (double-tap), chaque missile acheté va dans un silo libre, chaque « Lancer » tire un missile.</div>
    <div><b>Sélection</b> : double-touchez une unité ou un bâtiment pour sélectionner tous ceux du même type à l'écran ; la production est alors répartie entre les bâtiments. <b>Niveau 5</b> : <b>tourelle Gatling</b> ($3 600, 20 \u26a1, fragile) : cadence très élevée contre avions, hélicoptères, drones et infanterie, mais très imprécise sur les drones kamikazes ; elle peut aussi faire exploser en vol les roquettes ennemies (précision moyenne) ; elle ne tire pas plus de 5 s d'affilée puis refroidit 2,4 s (jauge au-dessus). Usine d'armement lourd (lance-roquettes : salve de 12 roquettes tirées une à une, recharge 1 min 30). <b>Niveau 6</b> : renfort +50 % des murs, portails et tourelles, portée +35 % et résistance +10 % des tourelles Gatling et des Patriot ($${money(DEFU_COST)}, sélectionnez l'une de ces défenses), production +50 % par bâtiment militaire, service secret : les hackers piratent de deux fois plus loin. <b>Niveau 7</b> : lanceur balistique mobile (camion 8×8 : il dresse son missile à la verticale, tire un missile balistique à très longue portée interceptable par les Patriot, recharge 2 min). Les drones ne sont interceptés que par le laser antidrone, les drones intercepteurs et la tourelle Gatling (très imprécise sur les drones kamikazes) ; aucune autre unité ne peut les prendre pour cible ; les brouilleurs mobiles neutralisent les drones radio (pas les FPV à fibre). Les Patriot n'attaquent que l'aviation et interceptent les missiles balistiques (2 tirs par missile, 4 en réserve, recharge 2 min) ; ni drones, ni roquettes, ni obus.</div>
    <div><b>Murs</b> : un mur se construit en sacs de sable (400 PV). Sélectionnez-le puis <b>Renforcer</b> ($80 par mur) pour le transformer en mur de béton (800 PV) ; le portail a les mêmes PV et se renforce de la même façon ; le bouton <b>Tous les murs</b> renforce toute l'enceinte d'un coup.</div>
@@ -5688,7 +5689,7 @@ function showOverlay(kind){
    <div><b>Doctrines ennemies</b> : à chaque partie, chaque armée ennemie suit une doctrine tirée au sort : <b>assaut blindé</b> (vagues rapprochées de chars et d'infanterie), <b>course à l'arme nucléaire</b> (recherche accélérée, deux lanceurs nucléaires, silos et lanceurs mobiles), <b>forteresse</b> (murs, tourelles, Patriot, artillerie), <b>sabotage</b> (hackers, commandos, opérateurs FPV, essaims camouflés en camions civils) ou <b>maîtrise du ciel</b> (bombardiers furtifs, chasseurs, hélicoptères, TB2). Toutes utilisent missiles, bombardiers, drones et bombe nucléaire quand elles en ont les moyens.</div><div><b>Équipes</b> : en mode <b>Personnalisée</b>, choisissez le nombre de joueurs (2 à 5), l'équipe de chacun (même lettre = alliés), son point de départ (sud-ouest sur le plateau, nord-est, sud-est, nord-ouest ou un bord tiré au sort) et l'argent de départ ; chaque armée démarre avec son centre de commandement, 2 moissonneuses, 5 chars et 10 fusiliers. En mode <b>Classique</b>, la rouge, l'orange et la violette sont alliées contre vous, et le joueur mystère (vert d'eau, base tirée au sort) se bat contre tout le monde. En <b>Répartition aléatoire</b>, le hasard forme des équipes (2 contre 3, ou 2 + 2 + 1) ou décide que c'est chacun pour soi ; vos alliés partagent leur vision. La carte est 40 % plus grande. <b>Joueur mystère</b> : il vise l'adversaire le plus faible ou déjà occupé ailleurs, harcèle les moissonneuses avec drones, hélicoptères et TB2, lance des frappes sur les QG mal défendus (règle de défaite) et replie ses unités blessées au garage ou à l'hôpital.</div>
    <div><b>Ennemis</b> : trois armées alliées contre vous. Elles disposent des mêmes unités et bâtiments que vous (commandos héliportés, hackers, opérateurs FPV, caisses de toit livrées en Chinook, mines, hôpitaux, service secret\u2026), sauf les satellites. La rouge et l'orange s'étendent, réparent, fortifient et vous attaquent ; la violette, bardée de défenses, d'armes lourdes et de silos, n'attaque qu'à partir de son niveau 6 par les blindés, les avions et les missiles balistiques.</div>
    <div><b>Ville</b> (centre de la carte) : sélectionnez de l'infanterie et touchez un bâtiment pour l'occuper (maison 5, magasin 6, immeuble 10, HLM et gratte-ciel 15). Les occupants tirent depuis les étages, avec plus de portée en hauteur. Chars, avions, lance-missiles et silos peuvent raser un bâtiment ; il reste des décombres qu'un bulldozer déblaie avant de reconstruire. Les ennemis aussi occupent des immeubles. Caisses Patriot (niv. 5) à l'usine d'armement : un Chinook les accroche, survole un bâtiment occupé, puis Déployer et touchez le toit.</div>
-   <div><b>Patrouille</b> (avions, hélicos, navires de guerre) : aller-retour vers le point choisi en attaquant tout ce qui croise la route ; frégate et destroyer poursuivent l\u2019ennemi en vue puis reprennent leur route (porte-avions et sous-marin font seulement l\u2019aller-retour : le sous-marin reste discret). <b>Drones</b> en mode Attaque : ils foncent vers le point et plongent sur les ennemis croisés.</div>
+   <div><b>Patrouille</b> (toutes les unités) : aller-retour vers le point choisi en attaquant tout ce qui croise la route ; frégate et destroyer poursuivent l\u2019ennemi en vue puis reprennent leur route (porte-avions et sous-marin font seulement l\u2019aller-retour : le sous-marin reste discret). <b>Drones</b> en mode Attaque : ils foncent vers le point et plongent sur les ennemis croisés.</div>
    <div><b>Bombardier B-52</b> (niveau 7, aéroport, 12 000) : lent, il prend une rangée entière de l'aéroport (2 B-52 = aéroport plein). « Bombarder », puis appuyez sur la cible et glissez : la flèche donne le sens de passage (sans glisser, ou en touchant directement une cible ennemie : dans le sens d'arrivée). 30 bombes (150 de dégâts aux unités, 175 aux bâtiments, rayon d'un obus de CAESAR), larguées une par une en une seule ligne droite d'environ 13 cases. Jusqu'à 20 fantassins montent à bord quand il est posé (sélectionnez-les puis touchez le B-52) ; « Parachuter », puis appuyez sur la zone et glissez pour la direction : ils sautent en ligne droite et sont intouchables pendant la descente. Bombes rechargées (90 s) et embarquement seulement à l'aéroport.</div>
    <div><b>Capacités russes</b> : <b>Oreshnik</b> (lanceur lourd) et <b>silo Voevoda</b> tirent le même missile : lancement à froid (le capot saute, le gaz pousse le missile hors du tube, le moteur s'allume au-dessus), montée, arc haut qui accélère avant la redescente, puis séparation en <b>6 têtes</b> hypersoniques, bien plus rapides que le missile, qui tombent autour de la cible (chacune 2/3 d'un missile balistique ; le Patriot ne peut abattre le missile que pendant sa redescente, juste avant la séparation). Rechargement 2 min ; le silo russe garde 2 missiles d'avance. <b>Tu-160</b> : 24 bombes. <b>Krasukha-4</b> alimenté : les satellites ennemis à moins d'environ 31 cases sont brouillés et ne voient plus rien. <b>Sandworm</b> : envoyé pirater une centrale ennemie, il coupe le courant de tout le camp adverse pendant 45 s (recharge 90 s).</div>
    <div><b>Hélicoptère de combat</b> : 30 missiles ; quand il n\u2019en a plus, il retourne tout seul à l\u2019aéroport le plus proche (ou au porte-avions), se recharge (12 s) puis reprend sa patrouille s\u2019il en avait une. Sans aéroport, il reste sans tirer.</div>
@@ -11892,7 +11893,7 @@ function ciwsRkEngage(b,dt){
 /* ---------- langue : sélecteur dans le menu + aide en anglais ---------- */
 const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of building, then pay for the next level (3,000, 5,000, 8,000, 12,000, 18,000, 65,000). Level 2: mine, armaments factory (mines, drones), heavy tank, nuclear plant, Javelin anti-tank (+25% range against aircraft). Level 3: bulldozer (walls, gates, trees), wells, refinery, garage, hospital (medics, ambulances), snipers. Level 4 (8,000): airport, fighter jets (2 min flight, 3 min reload; they also attack airborne fighter jets, Chinooks, TB2s and attack helicopters; when a missile is fired at them they release flares: 3 s without being hit by missiles, 1 min reload), Patriot. Level 5 (12,000): anti-drone jammer, secret service (satellite). Level 6 (18,000): silo and ballistic missile (4,000, interceptable by Patriots). Level 7 (65,000, last level): mobile ballistic launcher, anti-drone laser, stealth bomber, B-52 bomber, global satellite and <b>nuclear rocket launcher</b> ($20,000, uses 2,000 \u26a1 and can only be built with 2,000 \u26a1 free, roughly 2 nuclear plants). It charges 1 bomb every 5 min while powered. The bomb cannot be intercepted and razes everything within about 17 tiles, including your own units: tap Launch \u2622, then the target (map or minimap).</div>
 
-   <div><b>Formations</b>: select at least 2 units, then \u201cFormation\u201d (line, rectangle, square, triangle, V). All military ground units, helicopters, Chinooks, TB2s and ships (each group on its own). They move together until you press \u201cBreak\u201d. <b>Build</b>: select one or more bulldozers and the build bar opens.</div>
+   <div><b>Formations</b>: select at least 2 units, then \u201cFormation\u201d (line, rectangle, square, triangle, V). All units: ground, helicopters and drones, planes, ships (each group on its own). They move together until you press \u201cBreak\u201d. <b>Build</b>: select one or more bulldozers and the build bar opens.</div>
 
    <div><b>Level</b>: tap the Level box at the top. <b>Rally point</b>: select the building(s), then long-press the ground for 1 s. <b>Minimap</b>: double-tap to enlarge or shrink it. <b>Escort</b> (two little men): tap the unit to protect; the escort takes up positions around it (1: in front; 2: front and back; 3: two in front, one behind; 4: the four corners; more: a square; different types alternate, every other one or two to one), follows it, attacks nearby threats and returns fire if it is targeted, even from afar. <b>Air escort</b>: select fighter jets and/or combat helicopters, Escort, then tap one of your B2 or B-52 bombers: they form up on both sides in echelon, take off with it, shoot down enemy aircraft approaching it, land when it lands and leave again with it (helicopters, being slower, cannot keep up with a B2). <b>Bunker</b>: placed by a bulldozer, shelters 10 infantry; below 30% health the occupants become vulnerable. <b>Bulldozer</b>: \u201cRemove\u201d deletes pipelines; a simple tap outside the drawn line deselects it. <b>Silos</b>: select them all (double-tap), each missile you buy goes into a free silo, each \u201cLaunch\u201d fires one missile.</div>
 
@@ -11912,7 +11913,7 @@ const helpEN=()=>`<div class="help"><div><b>Levels</b>: build every type of buil
 
    <div><b>City</b> (center of the map): select infantry and tap a building to occupy it (house 5, shop 6, apartment building 10, housing block and skyscraper 15). Occupants fire from the floors, with more range at height. Tanks, planes, rocket launchers and silos can raze a building; rubble remains, which a bulldozer clears before you rebuild. Enemies occupy buildings too. Patriot crates (lvl 5) at the armaments factory: a Chinook hooks them, flies over an occupied building, then Deploy and tap the roof.</div>
 
-   <div><b>Patrol</b> (planes, helicopters, warships): round trips to the chosen point, attacking everything that crosses the route; frigates and destroyers chase enemies in sight, then resume their route (carriers and submarines only sail the route: the submarine stays hidden). <b>Drones</b> in Attack mode: they rush to the point and dive onto any enemy they meet.</div>
+   <div><b>Patrol</b> (all units): round trips to the chosen point, attacking everything that crosses the route; frigates and destroyers chase enemies in sight, then resume their route (carriers and submarines only sail the route: the submarine stays hidden). <b>Drones</b> in Attack mode: they rush to the point and dive onto any enemy they meet.</div>
 
    <div><b>B-52 bomber</b> (level 7, airport, 12,000): slow, it takes a whole row of the airport (2 B-52s = full airport). \u201cBomb\u201d, then press the target and drag: the arrow sets the direction of the pass (without dragging, or by tapping an enemy target directly: along its approach). 30 bombs (150 damage to units, 175 to buildings, the blast radius of a CAESAR shell), dropped one at a time in a single straight line about 13 tiles long. Up to 20 infantry board it while it is parked (select them, then tap the B-52); \u201cParadrop\u201d, then press the area and drag for the direction: they jump in a straight line and cannot be hit while descending. Bombs reloaded (90 s) and boarding only at the airport.</div>
    <div><b>Russian abilities</b>: the <b>Oreshnik</b> (heavy launcher) and the <b>Voevoda silo</b> fire the same missile: cold launch (the cap pops, gas pushes the missile out of the tube, the engine ignites above it), climb, high arc that speeds up before the descent, then separation into <b>6 hypersonic warheads</b>, much faster than the missile, falling around the target (each 2/3 of a ballistic missile; Patriots can only shoot the missile down during its descent, just before separation). 2 min reload; the Russian silo keeps 2 missiles in reserve. <b>Tu-160</b>: 24 bombs. Powered <b>Krasukha-4</b>: enemy satellites within about 31 tiles are jammed and see nothing. <b>Sandworm</b>: sent to hack an enemy power plant, it cuts power for the whole enemy side for 45 s (90 s cooldown).</div>
@@ -17969,13 +17970,13 @@ function stmDraw(){
   const O=STV.off||(STV.off=document.createElement('canvas')),q=hq?.4:.28,ow=Math.ceil(W*q),oh=Math.ceil(H*q);if(O.width!==ow||O.height!==oh){O.width=ow;O.height=oh}
   const g=O.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,ow,oh);
   const layer=(pat,sc,ox,oy,a)=>{g.setTransform(q*z*sc,0,0,q*z*sc,(ox-c.x)*z*q,(oy-c.y)*z*q);g.globalAlpha=a;g.fillStyle=pat;g.fillRect((c.x-ox)/sc,(c.y-oy)/sc,vw/sc,vh/sc)};
-  layer(STV.shade,4.3,T*34+170,T*13+230,.42*k);
+  layer(STV.shade,4.3,T*34+170,T*13+230,.2*k);
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle='rgba(70,108,166,'+(.2*k).toFixed(3)+')';g.fillRect(0,0,ow,oh);
   /* nuages bas, deux altitudes (parallaxe : ils glissent plus vite que le sol quand la carte défile) */
-  layer(STV.cloud,4.3,T*34-c.x*.16,T*13-c.y*.16,.42*k);
-  if(hq)layer(STV.cloud,7.2,T*62-c.x*.42+900,T*20-c.y*.42,.26*k);
+  layer(STV.cloud,4.3,T*34-c.x*.16,T*13-c.y*.16,.15*k);
+  if(hq)layer(STV.cloud,7.2,T*62-c.x*.42+900,T*20-c.y*.42,.08*k);
   /* étalonnage froid : lumière de nuit américaine */
-  scr();ctx.globalAlpha=1;ctx.globalCompositeOperation='multiply';const m=(a)=>Math.round(255+(a-255)*k);ctx.fillStyle='rgb('+m(160)+','+m(192)+','+m(240)+')';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';
+  scr();ctx.globalAlpha=1;if(window.T3&&T3.on()){ctx.fillStyle='rgba(6,40,104,'+(.36*k).toFixed(3)+')';ctx.fillRect(0,0,W,H)}else{ctx.globalCompositeOperation='multiply';const m=(a)=>Math.round(255+(a-255)*k);ctx.fillStyle='rgb('+m(160)+','+m(192)+','+m(240)+')';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'}
   ctx.drawImage(O,0,0,ow/q,oh/q);
   /* lueur des éclairs au sol et dans les nuages */
   const B=STV.bolts.map(b=>[b,stmEnv(T-b.t)]).filter(b=>b[1]>.01);let fl=0;
@@ -18168,7 +18169,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v317';
+const GAME_VER='v318';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -21038,9 +21039,9 @@ window.__v207c=()=>mtComp();
        Chaque escorteur garde sa place (attribution à la plus proche quand le groupe change) ; il suit l'unité, tire sur
        ce qui la menace puis revient (comportement d'engagement inchangé). Escorter défait une formation au sol.
    Hôte et solo calculent ; l'invité envoie des ordres ordinaires (fly/move/esc). */
-const FORM_NO=['harv','doz','mcv','tgev','lmine','kaa','kpat','sat','bmis','drone','fpv','idrone','jet','bomber'];
+const FORM_NO=['lmine','kaa','kpat','sat','bmis','drone','fpv','idrone','jet','bomber'];
 const formGround=u=>!!u&&u.k!=='b'&&u.team===0&&!u.rail&&!!UT[u.type]&&!FORM_NO.includes(u.type)&&!UT[u.type].air&&!UT[u.type].nav;
-const xfAir=u=>!!u&&u.k==='u'&&u.team===0&&!u.dead&&(u.type==='heli'||u.type==='chinook'||u.type==='tb2');
+const xfAir=u=>!!u&&u.k==='u'&&u.team===0&&!u.dead&&(u.type==='heli'||u.type==='chinook'||u.type==='tb2'||isDrn(u.type));
 const xfNav=u=>!!u&&u.k==='u'&&u.team===0&&!u.dead&&isNav(u.type);
 /* ---------- (2) formations d'appareils et de navires ---------- */
 function xfSpacing(us,kind){
@@ -21192,7 +21193,7 @@ escStep=function(u,dt){
 };
 /* unités à mise à jour spéciale (CAESAR, lance-missiles, lanceur, laser, brouilleur, char du génie, soutien\u2026) :
    leur propre logique effaçait l'ordre de formation ; pendant la marche en formation on les fait avancer comme les autres */
-const FM_OWN=['medic','ambulance','mech','rep'];
+const FM_OWN=['medic','ambulance','mech','rep','harv','doz','mcv','tgev'];
 {const o=updUnit;updUnit=function(u,dt){
   try{
     const f=u&&u.form;
@@ -31868,6 +31869,112 @@ async function ouvre(){
   m.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sv]');if(!b)return;e.stopPropagation();setmOpen(false);if(b.dataset.sv==='s')nommer();else quitter()},true);
   const o=setmSync;setmSync=function(){const r=o.apply(this,arguments);const on=possible();m.querySelectorAll('.svs').forEach(x=>x.style.display=on?'':'none');m.querySelector('[data-sv="s"]').textContent=T('Sauvegarder la partie','Save game');m.querySelector('[data-sv="q"]').textContent=T('Sauvegarder et quitter','Save and quit');return r}}}
 window.__sv={nommer,sauver,liste,charger,oter,ouvre,quitter,plat,relief,HORS,photo,reprendre};
+}
+/* ===================== v318 : patrouille et formation pour toutes les unités, vision +25 %, portée balistique +25 % (28 déc. 2026) =====================
+   Theo : « la patrouille est possible sur toutes les unités, véhicules et infanterie, avions et bateaux. Augmente de 25 % le champ de vision des
+   hélicoptères, des snipers, des avions et de tous les drones. Augmente aussi la portée des lance-missiles balistiques\u2026 formation pour toutes les unités ».
+   La tempête (voile froid qui devenait opaque au-dessus de la 3D) est corrigée dans page.py. */
+{
+/* ---------- chiffres : chaque fiche (OTAN, Russie, variantes) une seule fois ---------- */
+{const V=['heli','chinook','snip','jet','bomber','b52','drone','idrone','fpv','tb2','swarm','orlan','geran','gerbera','fparm','su34'],F=window.__FAC,vu=new Set();
+ const maj=(t,d)=>{if(!d||vu.has(d))return;vu.add(d);if(V.includes(t)&&d.sight>0)d.sight=Math.round(d.sight*1.25);if(t==='icbm')d.rng=Math.round(d.rng*1.25)};
+ for(const T of [UT,F.U.nato,F.U.ru,F.VO])for(const t in T)maj(t,T[t])}
+
+const inv=()=>DG.on&&DG.role==='guest',mien=u=>u&&u.k==='u'&&u.team===0&&!u.dead;
+/* ---------- patrouille ----------
+   Avions de chasse, hélicoptères, TB2 et navires de guerre gardent leur patrouille d'origine. Les autres : u.pat = {a, b, leg}, un aller-retour fait
+   d'ordres ordinaires (attaque en mouvement si l'unité est armée). Une formation entière patrouille ensemble (f.pat). Tout nouvel ordre l'arrête.
+   En ligne, l'invité envoie {c:'pt'} et l'hôte fait la patrouille. */
+const NAT=u=>u.type==='jet'||u.type==='heli'||u.type==='tb2'||NPAT_T.includes(u.type),AV=u=>u.type==='bomber'||u.type==='b52';
+const patOK=u=>!!u&&u.k==='u'&&!u.dead&&!u.rail&&UT[u.type]&&UT[u.type].sp>0;
+patBtn=patOK;
+const SUITE=new Set(['atk','amove','move','fly','dmove','damove','jmove','fmove','heal','rep','repb','harv','fire']);
+const armee=u=>(UT[u.type].dmg>0&&u.type!=='idrone'&&u.type!=='icbm')||u.type==='caesar'||u.type==='kodiak'||u.type==='swarm';
+function patVa(u,p){const x=p.leg?p.bx:p.ax,y=p.leg?p.by:p.ay;u.path=null;u.rp=0;
+  if(AV(u))u.order={t:'jmove',x,y};else if(isKam(u.type))u.order={t:'damove',x,y};else if(armee(u))amoveTo(u,x,y);else moveTo(u,x,y);
+  p.o=u.order;p.t0=G.t}
+function patMet(u,x,y){if(u.form)breakForm([u]);u.hold=false;u.pat={ax:u.x,ay:u.y,bx:clamp(x,12,WW-12),by:clamp(y,12,WH-12),leg:1,n:0,o:null,t0:0};u.st&&u.type==='harv'&&(u.st='seek');patVa(u,u.pat)}
+function patTick(u){
+  const p=u.pat,o=u.order;
+  if(u.hold||u.form&&u.form.moving){u.pat=null;return}
+  if(AV(u)){
+    if(o){if(o!==p.o&&o.t!=='jmove'){u.pat=null;return}
+      if(dist(u.x,u.y,o.x,o.y)<(u.type==='b52'?460:300)){p.leg=p.leg?0:1;o.x=p.leg?p.bx:p.ax;o.y=p.leg?p.by:p.ay}return}
+    /* fin de vol : il rentre, se pose, puis repart */
+    if(u.parked){p.att=(p.att||G.t+6);if(G.t>=p.att&&!(u.rl>0)){p.att=0;patVa(u,p)}}return}
+  if(o){if(!SUITE.has(o.t))u.pat=null;return}
+  if((isKam(u.type)||u.type==='idrone')&&u.fuel<=0){u.pat=null;return}
+  /* arrivée, ou chemin impossible : demi-tour ; quatre échecs de suite arrêtent la patrouille */
+  const x=p.leg?p.bx:p.ax,y=p.leg?p.by:p.ay;
+  if(dist(u.x,u.y,x,y)<110||G.t-p.t0>4)p.n=0;else if(++p.n>=4){u.pat=null;if(u.team===0)msg('Patrouille interrompue : point inaccessible');return}
+  p.leg=p.leg?0:1;patVa(u,p)}
+{const o=updUnit;updUnit=function(u){
+  if(u&&u.pat&&!u.dead)try{patTick(u)}catch(e){u.pat=null;ffErr('patrouille',e,u)}
+  /* moissonneuse en formation : elle reste à sa place jusqu'à « Briser » */
+  if(u&&u.type==='harv'&&u.form&&!u.order&&!u.form.moving&&!u.dead)return;
+  return o.apply(this,arguments)}}
+{const o=updForms;updForms=function(){const r=o.apply(this,arguments);
+  for(const f of G.forms){const p=f.pat;if(!p||f.moving||f.esc||f.dead||G.t<p.nx)continue;p.nx=G.t+1.5;p.leg=p.leg?0:1;formMove(f,p.leg?p.bx:p.ax,p.leg?p.by:p.ay,true)}return r}}
+const finPat=us=>{for(const u of us)if(u&&u.k==='u'){if(u.pat)u.pat=null;if(u.form&&u.form.pat)u.form.pat=null}};
+{const o=orderAt;orderAt=function(){finPat(G.sel.filter(mien));return o.apply(this,arguments)}}
+{const o=toggleHold;toggleHold=function(us){finPat(us);return o.apply(this,arguments)}}
+{const o=dHostOrder;dHostOrder=function(u){if(u)u.pat=null;return o.apply(this,arguments)}}
+/* places en grille autour du point, comme un déplacement ordinaire */
+const patGrille=(us,x,y)=>formation(us,{x,y},(u,a,b)=>patMet(u,a,b));
+{const o=dHostCmd;dHostCmd=function(c,P){
+  if(c.c!=='pt')return o.apply(this,arguments);
+  if(!Array.isArray(c.i)||!isFinite(c.x)||!isFinite(c.y))return;
+  const us=[...new Set(c.i.slice(0,300).map(i=>dMine(i,P.seat)))].filter(u=>patOK(u)&&!NAT(u));if(us.length)patGrille(us,+c.x,+c.y)}}
+{const o=patrolAt;patrolAt=function(w){
+  const S=G.sel,L=S.filter(u=>mien(u)&&patOK(u));let fait=0;
+  try{
+    finPat(L);const pris=new Set();
+    /* appareils ou navires en formation : chacun garde son écart au groupe */
+    for(const f of new Set(L.map(u=>u.xf).filter(Boolean))){const m=f.m.filter(alive);if(f.kind!=='air'||!m.every(u=>L.includes(u)))continue;
+      const g=m.filter(u=>u.type==='heli'||u.type==='tb2');if(g.length<2)continue;const cx=g.reduce((a,u)=>a+u.x,0)/g.length,cy=g.reduce((a,u)=>a+u.y,0)/g.length;
+      for(const u of g){u.order={t:'hpat',ax:u.x,ay:u.y,bx:clamp(w.x+u.x-cx,8,WW-8),by:clamp(w.y+u.y-cy,8,WH-8),leg:1,eng:null};pris.add(u);fait++}}
+    if(!inv())for(const f of new Set(L.map(u=>u.form).filter(Boolean))){const m=f.m.filter(alive);if(m.length<2||f.rem||!m.every(u=>L.includes(u)))continue;
+      const ax=m.reduce((a,u)=>a+u.x,0)/m.length,ay=m.reduce((a,u)=>a+u.y,0)/m.length;f.esc=null;f.pat={ax,ay,bx:w.x,by:w.y,leg:1,nx:G.t+1.5};formMove(f,w.x,w.y,true);for(const u of m){pris.add(u);fait++}}
+    const reste=L.filter(u=>!pris.has(u)&&!NAT(u));
+    if(reste.length){if(inv())dQueueSend({c:'pt',i:reste.map(u=>u.id),x:Math.round(w.x),y:Math.round(w.y)});else patGrille(reste,w.x,w.y);fait+=reste.length}
+    G.sel=L.filter(u=>NAT(u)&&!pris.has(u))}
+  catch(e){ffErr('patrouille',e)}
+  try{if(G.sel.length)o.call(this,w);else G.pmode=false}finally{G.sel=S}
+  if(fait){ping(w.x,w.y,'#8be0ff');msg(L.length+(L.length>1?' unités':' unité')+' en patrouille')}G.sig=''}}
+/* trajet des unités sélectionnées, en pointillés */
+{const o=drawPost;drawPost=function(){
+  try{if(G&&!overlayOn){const T=[];for(const u of G.sel)if(mien(u)){const p=u.pat||u.form&&u.form.pat;if(p&&!T.includes(p)&&T.length<24)T.push(p)}
+    if(T.length){const z=G.cam.z;ctx.save();isoT(ctx);ctx.globalAlpha=1;ctx.lineWidth=1.5/z;ctx.strokeStyle='rgba(139,224,255,.7)';
+      for(const p of T){ctx.setLineDash([7/z,6/z]);ctx.beginPath();ctx.moveTo(p.ax,p.ay);ctx.lineTo(p.bx,p.by);ctx.stroke();ctx.setLineDash([]);for(const [x,y] of [[p.ax,p.ay],[p.bx,p.by]]){ctx.beginPath();ctx.arc(x,y,7/z,0,7);ctx.stroke()}}
+      ctx.restore();ctx.setTransform(dpr,0,0,dpr,0,0)}}}catch(e){}
+  return o.apply(this,arguments)}}
+
+/* ---------- formations ----------
+   Au sol : aussi moissonneuse, bulldozer, camion PC, camionnette (page.py : FORM_NO, FM_OWN). Dans les airs : aussi les drones (page.py : xfAir).
+   Bombardiers et B-52 : u.pf, les suivants tiennent leur place derrière le premier pendant le vol. Chaque groupe (sol, appareils, avions, navires) a la sienne. */
+{const o=xfPlace;xfPlace=function(f){const r=o.apply(this,arguments);if(f.kind==='air')for(const u of f.m)if(isDrn(u.type)&&u.order&&u.order.t==='fly')u.order={t:'dmove',x:u.order.x,y:u.order.y};return r}}
+const finPF=us=>{for(const u of us)if(u&&u.pf){const f=u.pf;u.pf=null;f.m=f.m.filter(x=>x!==u);if(f.m.length<2)for(const x of f.m)x.pf=null}};
+function faitPF(us,shape){finPF(us);const off=formOffsets(shape,us.length,us.some(u=>u.type==='b52')?150:95);let li=0;off.forEach((o,i)=>{if(o[0]>off[li][0]+.1||Math.abs(o[0]-off[li][0])<.1&&Math.abs(o[1])<Math.abs(off[li][1]))li=i});
+  const L=off[li],f={m:us.slice(),rel:[[0,0],...off.filter((_,i)=>i!==li).map(o=>[o[0]-L[0],o[1]-L[1]])]};for(const u of us)u.pf=f;msg('Formation aérienne '+FORMS[shape].toLowerCase()+' ('+us.length+' avions)')}
+{const o=updUnit;updUnit=function(u,dt){
+  const r=o.apply(this,arguments);const f=u&&u.pf;
+  if(f&&!u.dead&&!u.parked){
+    if(f.m.some(x=>x.dead||x.pf!==f))f.m=f.m.filter(x=>!x.dead&&x.pf===f);
+    const L=f.m[0],i=f.m.indexOf(u);
+    if(f.m.length<2)u.pf=null;
+    else if(i>0&&L&&!L.parked&&!u.run&&u.order&&u.order.t==='jmove'&&L.order&&L.order.t==='jmove'){
+      const q=f.rel[i]||[-100*i,0],c=Math.cos(L.a),s=Math.sin(L.a),dx=L.x+c*q[0]-s*q[1]-u.x,dy=L.y+s*q[0]+c*q[1]-u.y,d=Math.hypot(dx,dy),m=Math.min(d,(40+d*.9)*dt,UT[u.type].sp*1.2*dt);
+      if(d>.5){u.x+=dx/d*m;u.y+=dy/d*m}if(d<260)u.a+=clamp(wrapA(L.a-u.a),-2.6*dt,2.6*dt)}}
+  return r}}
+formUI=function(row,s){
+  const g=[[s.filter(canForm),(us,k)=>{let x=0,y=0;for(const u of us){x+=Math.cos(u.a);y+=Math.sin(u.a);u.pat=null}makeForm(us,k,Math.atan2(y,x))}],
+    [s.filter(xfAir),(us,k)=>{finPat(us);makeXForm(us,k,'air')}],[s.filter(xfNav),(us,k)=>{finPat(us);makeXForm(us,k,'nav')}],
+    [s.filter(u=>u.type==='jet'&&u.team===0),(us,k)=>makeJetForm(us,k)],[s.filter(u=>AV(u)&&u.team===0),faitPF]].filter(x=>x[0].length>=2);
+  if(g.length){
+    if(G.fmenu){for(const k of Object.keys(FORMS))row.appendChild(mkBtn(FORMS[k],'','',()=>{for(const [us,f] of g)f(us,k);G.fmenu=false;G.sig=''},1));row.appendChild(mkBtn('Retour','','',()=>{G.fmenu=false},1))}
+    else row.appendChild(icBtn('form','Formation','',()=>{G.fmenu=true}))}
+  if(!G.fmenu&&s.some(u=>u.form||u.jf||u.xf||u.pf))row.appendChild(mkBtn('Briser','','',()=>{breakForm(s);breakJetForm(s);finPF(s);G.sig='';msg('Formation brisée')},1))};
+window.__v318={patOK,patMet,faitPF};
 }
 /* ===================== v309 : départ classique (27 déc. 2026) =====================
    Theo : « un début de partie classique comme avant : 1 bulldozer, 2 moissonneuses, 1 SUV, 1 poste de commandement et 5 000 par joueur ».
