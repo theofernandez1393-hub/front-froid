@@ -60,7 +60,7 @@ function cardIm(b,live){const key=cardKey(b)+(live?'|'+b.id:'');let c=CARD.get(k
 const LIVE={mine:120,well:120,nlaunch:400,offshore:200,airport:500};
 /* unité → description en mètres ; les champs du jeu restent accessibles par u.src */
 const un=u=>({id:u.id,type:u.type,ru:ruOf(u.team),team:u.team,col:TC(u.team),x:u.x*MPP,z:u.y*MPP,a:u.a,ta:u.ta==null?u.a:u.ta,hp:u.hp,mhp:u.mhp,sel:G.sel.includes(u),src:u,
-  ...(window.__v348&&!isNav(u.type)&&!flying(u)?__v348.pos(u):{y:0}),moving:!!u.mv,spd:u._sp3||0,turn:u._tr3||0,aim:G.t-(u.lf||-9)<1.2,dead:false});
+  ...(window.__v348&&!isNav(u.type)&&!flying(u)?__v348.pos(u):{y:0}),...(u.type==='tunnel'&&(u.pl||u.sou)?window.__v346.pose3(u):null),moving:!!u.mv,spd:u._sp3||0,turn:u._tr3||0,aim:G.t-(u.lf||-9)<1.2,dead:false});
 function mesure(u,dt){if(u._x3!=null&&dt>0){const d=Math.hypot(u.x-u._x3,u.y-u._y3)*MPP/dt,k=Math.min(1,dt*8);u._sp3=(u._sp3||0)+((d>60?0:d)-(u._sp3||0))*k;let a=u.a-u._a3;a=Math.atan2(Math.sin(a),Math.cos(a))/dt;u._tr3=(u._tr3||0)+(a-(u._tr3||0))*k}u._x3=u.x;u._y3=u.y;u._a3=u.a}
 /* repères 2D d'une unité dessinée en 3D : tout ce que drawUnit et ses ajouts écrivaient autour du modèle */
 const lab=(u,t,x,y)=>{const w=8+t.length*6;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y,w,11);ctx.fillStyle='#e8ece6';ctx.font='600 9px IBM Plex Mono,monospace';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+8.5)};
@@ -247,5 +247,5 @@ let BM=0;/* dans boom() : les particules d'explosion 2D ne sont pas créées qua
 {const o=fire;fire=function(s,tg,d,kind){if(s)s._f3=(s._f3||0)+1;if(T3.on()&&T3.ev.length<200&&s&&tg)T3.ev.push({k:'fire',kind,id:s.id,src:s,tg,x:s.x*MPP,z:s.y*MPP});return o.apply(this,arguments)}}
 {const o=kill;kill=function(e){if(T3.on()&&e&&!e.dead&&T3.ev.length<200)T3.ev.push({k:'kill',e:e.k,id:e.id,type:e.type,ru:ruOf(e.team),team:e.team,x:e.x*MPP,z:e.y*MPP,a:e.a,w:(e.w||0)*10,d:(e.h||0)*10,src:e});return o.apply(this,arguments)}}
 /* cratères : le jeu ne les note qu'en qualité haute ; la 3D en a besoin dans toutes */
-{const o=craterBake;craterBake=function(x,y,r){if(T3.on()&&!HIQ()&&r<39&&window.__gx&&window.__gx.crater&&!wetAt(x,y))window.__gx.crater(x,y,r);return o.apply(this,arguments)}}
+{const o=craterBake;craterBake=function(x,y,r){if(window.__sansCr)return;if(T3.on()&&!HIQ()&&r<39&&window.__gx&&window.__gx.crater&&!wetAt(x,y))window.__gx.crater(x,y,r);return o.apply(this,arguments)}}
 }
