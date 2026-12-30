@@ -33,7 +33,7 @@ const etape=(e,o)=>{T3.et=e;GF.etape(e,Object.assign({d3:1,q:T3.qe||'',jeu:0},o)
 let tMo=0;GF.info=()=>{const n=performance.now();if(T3.api&&n-tMo>20000){tMo=n;try{T3.mo=T3.api.E.memoire()}catch(e){}}return {u:G?G.units.length:0,b:G?G.blds.length:0,z:G?Math.round(G.cam.z*100)/100:0,pv:window.__PV3||0,v:GAME_VER,mo:T3.mo||0,ips:Math.round(T3.ips||0)}};
 const ruOf=t=>typeof ffRuFac==='function'&&ffRuFac(t)==='ru';
 /* description de la carte : les tableaux sont ceux du jeu, en direct */
-const mkJ=()=>({season:SAIS[G.season]||'ete',map:G.mapt||'std',n:MW,blk:G.blk,road:G.road,wat:G.wat||null,plat:G.plat||null,ore:G.ore,oreAt:G.oreAt,oil:G.oil,oilAt:G.oilAt,pipe:G.pipe,rail:G.rail,terr,G,TS,MPP,TQ,
+const mkJ=()=>({season:SAIS[G.season]||'ete',/* cartes importées : feuillage et mer d'une carte du même genre, hauteur des falaises, routes goudronnées */map:impOn()&&impC().alias||G.mapt||'std',kh:impOn()?impC().kh:0,roche:impOn()?impC().roche:0,auto:impOn()&&DHWY.length>0,n:MW,blk:G.blk,road:G.road,wat:G.wat||null,plat:G.plat||null,ore:G.ore,oreAt:G.oreAt,oil:G.oil,oilAt:G.oilAt,pipe:G.pipe,rail:G.rail,terr,G,TS,MPP,TQ,
   city:G.season==='desert'?DCITY.map(c=>({x:c.x,y:c.y,hw:c.hw,hh:c.hh})):[{x:CX,y:CY}],inCity:(x,y,m)=>inCity(x,y,m||0),BT,UT,same:(a,b)=>same(a,b),ruOf,/* place d'un missile (x, y au sol, hauteur) et couleur d'un camp, pour j_missiles.js */mq:(m,p)=>isoQ(m,p),TC:t=>TC(t),
   /* armées présentes : seuls leurs modèles sont construits */camps:(()=>{const c={nato:0,ru:0};for(const o of G.units.concat(G.blds))if(o.team!=null&&o.team!==NEU)c[ruOf(o.team)?'ru':'nato']=1;return c.nato||c.ru?c:{nato:1,ru:0}})()});
 T3.build=async()=>{if(T3.busy)return;T3.busy=1;const g=G,moi=T3.jeton={},vif=()=>T3.jeton===moi&&G===g&&!T3.perdu;try{T3.libere();
