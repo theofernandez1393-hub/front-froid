@@ -4207,7 +4207,7 @@ function drawBldUI(b){
   }
   const sm=['wall','gate','well','gaswell','pipe','rail'].includes(b.type);
   if(b.type==='patriot'&&b.team===0&&b.prog>=1){isoA(isoAn);const a=b.abm==null?ABM_N:b.abm;for(let i=0;i<ABM_N;i++){ctx.fillStyle=i<a?'#8be0ff':'rgba(0,0,0,.55)';ctx.fillRect(isoAn.x-15+i*8,isoAn.y-17,6,6)}isoZ()}
-  if(sel||b.hp<b.mhp){const L=Math.min(110,Math.max(26,(w+h)*.42)),a=isoAn;bar(a.x-L/2,a.y-7,L,b.hp/b.mhp)}isoAn=null;
+  if(b.prog>=1&&(sel||b.hp<b.mhp)){const L=Math.min(110,Math.max(26,(w+h)*.42)),a=isoAn;bar(a.x-L/2,a.y-7,L,b.hp/b.mhp)}isoAn=null;
 }
 function jetPath(sc){
   const h=[[17,0],[6,-3],[-2,-15],[-7,-15],[-5,-3],[-12,-3],[-15,-7],[-17,-7],[-16,0]];
@@ -5835,8 +5835,8 @@ function drawNL(b,x,y,w,h,tc){
   ctx.fillStyle=tc;ctx.fillRect(x+7,y+h-11,w-14,3);
 }
 /* ---------- v35 : rendu réaliste (saisons, particules, marques persistantes, pertes, lumière) ---------- */
-const GFX=(()=>{let s={season:'winter',q:'high'};try{const v=JSON.parse(localStorage.getItem('ff_gfx')||'{}');if(v.season)s.season=v.season;if(v.q)s.q=v.q}catch(e){}return s})();
-const saveGFX=()=>{try{localStorage.setItem('ff_gfx',JSON.stringify(GFX))}catch(e){}};
+const GFX=(()=>{let s={season:'winter',q:'high',v339:1};try{const v=JSON.parse(localStorage.getItem('ff_gfx')||'{}');if(v.season)s.season=v.season;if(v.q&&v.v339)s.q=v.q}catch(e){}return s})();
+const saveGFX=()=>{try{localStorage.setItem('ff_gfx',JSON.stringify(GFX))}catch(e){}};saveGFX();
 let NOWIN=0;const WIN=()=>!NOWIN&&!!G&&G.season==='winter';
 const HIQ=()=>GFX.q==='high';
 const QF=()=>HIQ()?1:.45;
@@ -17560,8 +17560,8 @@ showOverlay=function(kind){
   dBtns.forEach((b,i)=>{const x=document.createElement('button');x.className='btn'+(i===sel?' act':'');x.type='button';x.innerHTML='<span class="n"></span>';x.firstChild.textContent=(b.querySelector('.n')||b).textContent;
     x.onclick=()=>{sel=i;try{localStorage.setItem('ff_diff',String(i))}catch(e){}[...dn.children].forEach((y,j)=>y.classList.toggle('act',j===i));sync()};dn.appendChild(x)});
   grp('Niveau des adversaires',dn);
-  grp('Graphismes',qRow);
-  const hid=document.createElement('div');hid.hidden=true;hid.appendChild(dRow);root.appendChild(hid);
+  
+  const hid=document.createElement('div');hid.hidden=true;hid.appendChild(dRow);if(qRow)hid.appendChild(qRow);root.appendChild(hid);
   if(duel)R('.m2duel').appendChild(duel);else R('.m2duel').remove();
   const play=R('.m2play');play.textContent=isStart?'\u25b6 Lancer la partie':'\u25b6 Nouvelle partie';
   play.onclick=()=>{const b=dBtns[sel];if(b)b.click()};
@@ -18173,7 +18173,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v338';
+const GAME_VER='v339';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
