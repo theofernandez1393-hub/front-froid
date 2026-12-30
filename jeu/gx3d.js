@@ -60,7 +60,7 @@ function cardIm(b,live){const key=cardKey(b)+(live?'|'+b.id:'');let c=CARD.get(k
 const LIVE={mine:120,well:120,nlaunch:400,offshore:200,airport:500};
 /* unité → description en mètres ; les champs du jeu restent accessibles par u.src */
 const un=u=>({id:u.id,type:u.type,ru:ruOf(u.team),team:u.team,col:TC(u.team),x:u.x*MPP,z:u.y*MPP,a:u.a,ta:u.ta==null?u.a:u.ta,hp:u.hp,mhp:u.mhp,sel:G.sel.includes(u),src:u,
-  y:0,moving:!!u.mv,spd:u._sp3||0,turn:u._tr3||0,aim:G.t-(u.lf||-9)<1.2,dead:false});
+  ...(window.__v348&&!isNav(u.type)&&!flying(u)?__v348.pos(u):{y:0}),moving:!!u.mv,spd:u._sp3||0,turn:u._tr3||0,aim:G.t-(u.lf||-9)<1.2,dead:false});
 function mesure(u,dt){if(u._x3!=null&&dt>0){const d=Math.hypot(u.x-u._x3,u.y-u._y3)*MPP/dt,k=Math.min(1,dt*8);u._sp3=(u._sp3||0)+((d>60?0:d)-(u._sp3||0))*k;let a=u.a-u._a3;a=Math.atan2(Math.sin(a),Math.cos(a))/dt;u._tr3=(u._tr3||0)+(a-(u._tr3||0))*k}u._x3=u.x;u._y3=u.y;u._a3=u.a}
 /* repères 2D d'une unité dessinée en 3D : tout ce que drawUnit et ses ajouts écrivaient autour du modèle */
 const lab=(u,t,x,y)=>{const w=8+t.length*6;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y,w,11);ctx.fillStyle='#e8ece6';ctx.font='600 9px IBM Plex Mono,monospace';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+8.5)};
@@ -119,12 +119,12 @@ T3.frame=function(){
   const vis=u=>u.team===0||visAt(u.x,u.y)===2;
   /* invité en ligne : les cases du portail étaient marquées par le dessin 2D */
   for(const b of G.blds)if(b.type==='gate'&&b.gd&&!b.city)for(const [x,y] of gExt(b)){const k=y*MW+x;if(k>=0&&k<N&&G.blk[k]===0){G.blk[k]=3;G.gt[k]=b.team}}
-  const us=G.units.filter(u=>inV(u.x,u.y,isNav(u.type)?160:60)&&vis(u)&&!sealHidden(u,0)).sort((a,b)=>a.x+a.y-b.x-b.y),vb=G.blds.filter(b=>inV(b.x,b.y,b.city?300:200)&&(b.team===0||visAt(b.x,b.y)>=1));
+  const us=G.units.filter(u=>inV(u.x,u.y,isNav(u.type)?160:60)&&vis(u)&&!sealHidden(u,0)).sort((a,b)=>a.x+a.y-b.x-b.y),vb=G.blds.filter(b=>inV(b.x,b.y,b.city?300:b.type==='pont'||b.type==='jetee'?380:200)&&(b.team===0||visAt(b.x,b.y)>=1));
   const M=A.M,u3=[],u2=[],b3=[],cards=[];
   for(const u of us){mesure(u,dt);if(M.armee.has(u.type,ruOf(u.team),u)&&!(u.pdr>0))u3.push(un(u));else u2.push(u)}
   for(const b of vb){if(b.roof)continue;const ru=ruOf(b.team),mod=b.city?M.cite:M.batis;const o={id:b.id,type:b.type,ru,team:b.team,col:TC(b.team),x:b.x*MPP,z:b.y*MPP,w:b.w*10,d:b.h*10,prog:b.prog,hp:b.hp/b.mhp,a:b.a,sel:G.sel.includes(b),src:b};
     const an=typeof hqBusy==='function'&&hqBusy(b);if(!an&&mod.has(b.type,ru,b)){b3.push(o);continue}
-    if(b.type==='pipe'||b.type==='rail'){cards.push({key:'',b});continue}
+    if(b.type==='pipe'||b.type==='rail'||b.type==='pont'||b.type==='jetee'){cards.push({key:'',b});continue}
     const c=cardIm(b,b.prog<1||typeof hqBusy==='function'&&hqBusy(b)?(CTEL?160:90):LIVE[b.type]||(b.tg?160:0));cards.push({key:c.key,im:c.im,x:o.x,z:o.z,hw:o.w/2,hd:o.d/2,h:Math.max(2,(b.city?((BT[b.type]||{}).bh||16):bldTop(b))*MPP)})}
   const S={t:G.t,units:u3,blds:b3,cards:cards.filter(c=>c.im),bul:G.bul,ms:G.ms,ev:T3.ev,G};T3.st=A.frame(dt,S);T3.ev.length=0;
   /* le témoin dit si une très grosse explosion est à l'écran */
@@ -136,7 +136,7 @@ T3.frame=function(){
   for(const b of vb){drawBldUI(b);if(b.city?M.cite.has(b.type,false,b):!b.roof&&M.batis.has(b.type,ruOf(b.team),b)){if(b.city)uiCite(b);else uiBat(b)}}
   /* rayons de réparation */
   for(const u of G.units)if(u.beam&&u.beam.w&&alive(u.beam)&&G.t-u.bm<.2){ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(120,255,160,.8)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(clamp(u.x,u.beam.tx*TS,(u.beam.tx+u.beam.w)*TS),clamp(u.y,u.beam.ty*TS,(u.beam.ty+u.beam.h)*TS));ctx.stroke();ctx.globalCompositeOperation='source-over'}
-  for(const u of us)if(!u2.includes(u))uiU(u);
+  for(const u of us)if(!u2.includes(u)){/* v348 : repères à la hauteur du pont */const h=window.__v348&&!isNav(u.type)&&!flying(u)?__v348.pos(u).y/MPP*KX:0;if(!h){uiU(u);continue}const x=u.x,y=u.y;u.x-=h;u.y-=h;try{uiU(u)}finally{u.x=x;u.y=y}}
   for(const u of u2)if(flying(u))drawUnit(u);
   drawJamRings();
   const fx3=M.effets,c=V,vw=c.w,vh=c.h;

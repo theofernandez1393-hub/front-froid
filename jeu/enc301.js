@@ -616,6 +616,13 @@ Object.assign(ENC_B,{
   c:[[['La construire','Build it'],['Il faut un port terminé, puis une barge avec un bulldozer à bord, sur un gisement en mer.','You need a finished port, then a barge carrying a bulldozer, on a sea field.'],null]],
   l:()=>[['Seulement sur un gisement en mer.','Only on a sea field.'],['À l’arrêt quand le courant manque.','Stops when power runs short.'],...NOPW2('offshore')]}
 });
+/* v348 : barge-pont et ponts */
+Object.assign(ENC_B,{
+ jetee:{g:'mil',r:['Une barge géante sur pieux. Reliées par des ponts, plusieurs barges font passer vos unités au-dessus de la mer, jusqu’au rivage.','A giant barge standing on legs. Linked by bridges, several barges carry your units across the sea to the shore.'],d:'jetee',k:['Les ponts se déploient, puis les chars passent du rivage au large.','The bridges unfold, then the tanks drive from the shore out to sea.'],
+  c:()=>[[['La construire','Build it'],['Une barge de construction avec un bulldozer à bord, bouton Barge-pont. Hologramme vert : 10 cases au plus d’un rivage ou d’une autre barge-pont. Pivoter change son sens.','A construction barge carrying a bulldozer, Bridge barge button. Green hologram: 10 tiles at most from a shore or another bridge barge. Rotate changes its direction.'],null],
+     [['Construire un pont','Build a bridge'],[`Sélectionnez une barge-pont terminée, bouton Construire un pont (${usd(BT.pont.cost)}), puis touchez un hologramme vert : l’autre barge ou le rivage.`,`Select a finished bridge barge, Build a bridge button (${usd(BT.pont.cost)}), then tap a green hologram: the other barge or the shore.`],null],
+     [['Replier un pont','Fold a bridge'],['Sélectionnez le pont, bouton Replier le pont : vos navires passent, et vous êtes remboursé.','Select the bridge, Fold the bridge button: your ships can pass, and you get a refund.'],null]],
+  l:()=>[['Seulement sur les cartes avec de la mer.','Only on maps with sea.'],['Deux ponts au plus par barge, un à chaque bout.','Two bridges at most per barge, one at each end.'],['Toutes les unités au sol y passent, celles de l’ennemi aussi.','All ground units can cross it, the enemy’s too.'],['Si la barge ou le pont est détruit, les unités dessus sont perdues.','If the barge or the bridge is destroyed, the units on it are lost.']]}});
 const ENC_BRU={
  silo:{r:['Tire le missile Voevoda : 6 têtes autour de la cible, avec 2 missiles en réserve.','Fires the Voevoda missile: 6 warheads around the target, with 2 missiles in reserve.'],
   l:()=>[['Deux missiles en réserve, au lieu d’un.','Two missiles in reserve, instead of one.'],['Le porteur n’est abattable qu’en fin de descente ; ensuite 2 tirs de Patriot par tête.','The carrier can only be shot down late in its descent; after that 2 Patriot shots per warhead.'],NOPW('silo')]},
@@ -836,6 +843,12 @@ const bAt=(t,x,y,ex)=>{const d=BT[t];return Object.assign({...fake('b',t,0),id:1
 /* scène écrite à la main : durée, accélération, cadrage (largeur, hauteur en px du jeu) et dessin en fonction du temps */
 function scene(cv,len,spd,vw,vh,fn,cxy){let t=0;const cam=CAM();return {step(dt){t+=dt;if(t>len)t=0},draw(){const f=fit(cv);if(!f.w)return;const z=Math.min(f.w/((vw+vh)*IA),f.h/((vw+vh)*IB+30))*1.08;cam.x=cxy?cxy(t)[0]:0;cam.y=cxy?cxy(t)[1]:0;cam.z=z;const q=begin(cv,cam);fn(q.g,t,q)},spd:()=>typeof spd==='function'?spd(t):X1(spd),still(){t=len*.55;this.draw()}}}
 const SCN={
+jetee:cv=>scene(cv,14,1,470,220,(g,t,f)=>{seaFill(g,f.x0,f.y0-400,f.x0+f.vw+500,f.y0+f.vh+400,1);g.fillStyle='#c9b283';g.fillRect(f.x0-300,f.y0-400,150-f.x0,f.vh+800);g.fillStyle='#4f5b35';g.fillRect(f.x0-300,f.y0-400,132-f.x0,f.vh+800);
+    const B=(x,a)=>{g.save();g.globalAlpha=a;g.translate(x,0);g.fillStyle='#8f9aa0';g.beginPath();g.moveTo(-58,-13);g.lineTo(-46,-20);g.lineTo(58,-20);g.lineTo(58,20);g.lineTo(-46,20);g.lineTo(-58,13);g.closePath();g.fill();g.fillStyle='#585e62';g.fillRect(-58,-12,116,24);for(const q of [-34,-8,18,44])for(const s of [-16,16]){g.fillStyle='#d9d8d0';g.beginPath();g.arc(q,s,4.4,0,7);g.fill();g.fillStyle='#b2322a';g.beginPath();g.arc(q,s,2.4,0,7);g.fill()}g.fillStyle='#42a8ff';g.fillRect(4,-19,12,7);g.fillStyle='#424d59';g.fillRect(-56,-19,7,38);g.restore()},
+      P=(x0,x1,q)=>{if(q<=0)return;const x=x1+(x0-x1)*q;g.fillStyle='#424d59';g.fillRect(x,-10,x1-x,20);g.fillStyle='#6a7075';g.fillRect(x,-8,x1-x,16);g.fillStyle='#e6e2d2';for(let i=x+4;i<x1-6;i+=14)g.fillRect(i,-.8,7,1.6)};
+    B(-44,1);B(142,clamp(t/2.4,.15,1));P(-166,-98,clamp((t-2.6)/1.6,0,1));P(14,88,clamp((t-4)/1.6,0,1));
+    if(t>5.6)for(let i=0;i<3;i++){const x=lerp(-214,150,clamp((t-5.6-i*.9)/5.6,0,1));if(x>-213)entDraw(g,uAt(['tank','ifv','htank'][i],x-(x>149?i*30:0),0,0,{mv:x<149?1:0}))}},()=>[0,0]),
+
 drague:cv=>scene(cv,13,1,430,190,(g,t,f)=>{ENG_FOND(g,f);const q=clamp((t-1.6)/8.4,0,1),n=Math.floor(q*6+.001),x=lerp(-230,-150,ease(t/1.4))+Math.min(1,q)*200;ENG_EAU(g,-116,-110+n*220/6,44);g.save();g.translate(x,0);g.fillStyle='#8f9ca6';g.fillRect(-46,-15,80,30);g.fillStyle='#5d6e7d';g.fillRect(-44,-13,76,26);g.fillStyle='#c4ced5';g.fillRect(-38,-10,22,20);g.fillStyle='#c99a22';g.fillRect(6,-3,48,6);g.fillRect(20,-13,5,26);g.save();g.translate(56,0);g.rotate(q>0&&q<1?t*5:0);g.fillStyle='#b8b3a6';for(let i=0;i<6;i++){g.rotate(1.047);g.fillRect(2,-1.5,7,3)}g.restore();g.restore();if(q>=1){const k=clamp((t-10.3)/2.4,0,1);entDraw(g,uAt('frigate',lerp(230,-60,k)+40,0,Math.PI,{mv:1,spd:UT.frigate.sp}))}},()=>[0,0]),
 tunnel:cv=>scene(cv,11,1,430,190,(g,t,f)=>{ENG_FOND(g,f);const s=clamp((t-1.4)/4.6,0,1),x=lerp(-86,88,s),e=clamp((t-7)/1,0,1),w=clamp((t-7.6)/2,0,1);if(e<=0){g.strokeStyle='#5cc8ff';g.lineWidth=3;g.setLineDash([7,6]);g.beginPath();g.moveTo(-86,0);g.lineTo(x,0);g.stroke();g.setLineDash([])}else{g.fillStyle='#6b5034';g.fillRect(-100,-20,200*e,40);if(w>0)ENG_EAU(g,-116,lerp(-110,116,w),34);if(e<1){g.fillStyle='rgba(255,170,80,.8)';g.beginPath();g.arc(-100+200*e,0,26,0,7);g.fill()}}
     if(t<7){g.save();g.translate(x,0);g.globalAlpha=t<1.4?1:.45;g.fillStyle='#4f5636';g.fillRect(-20,-10,32,20);g.fillStyle='#c99a22';g.fillRect(12,-11,6,22);g.fillStyle='#8b8f90';g.fillRect(18,-9,3,18);g.restore()}},()=>[0,0]),
@@ -1255,7 +1268,7 @@ function ficheB(box){
   const sp=$q(box,'.spd'),pp=$q(box,'.pp'),D=$q(box,'#encD'),A=mkDemo(D,U,()=>{}),dr=A.draw;A.draw=function(){dr.call(A);const x=A.spd();if(sp.textContent!==x)sp.textContent=x};
   let R0=null;const lab=()=>pp.textContent=R0&&!R0.pause?T('Pause','Pause'):T('Lire','Play');if(calm())A.still();else R0=play(D,A);lab();pp.onclick=()=>{if(!R0)R0=play(D,A);else R0.pause=!R0.pause;lab()};
 }
-function heroB(cv,t){
+function heroB(cv,t){if(t==='jetee'&&window.__vig)return __vig.dessine(cv,t,FC(),Math.min(4,(devicePixelRatio||1)*1.5),.94,()=>{});
   if(['wall','pipe','gate'].includes(t)){thumb(cv,'b',t);return}
   const f=fit(cv),d=BT[t],up=d.city?(d.bh||16)+6:(BMH[t]||20)+4,w=(d.w+d.h)*TS*IA+26,h=(d.w+d.h)*TS*IB+up+20,z=Math.min(f.w/w,f.h/h,3.4);
   isoG(f.g,f.r*z,f.r*f.w/2,f.r*(f.h/2+up*z*.45));entDraw(f.g,bAt(t,0,0,{team:d.city?NEU:0,hk:clamp(Math.ceil(z*f.r),3,8),a:-.5,conn:1}));
