@@ -18182,7 +18182,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v350';
+const GAME_VER='v351';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -34023,6 +34023,291 @@ function sandboxV1(){
   setTimeout(()=>msg('Mode test : niveau 7, tous les bâtiments, 2 unités par catégorie, 500 000 crédits'),400);
 }
 
+/* ===================== v351 : in-game tutorial, in English (30 Dec 2026) =====================
+   A guided practice game on the Arabia map: no AI, one small training outpost to destroy.
+   Game rules and online play are unchanged (the tutorial is solo and is never saved). */
+{
+const touch=()=>!window.matchMedia||matchMedia('(pointer:coarse)').matches;
+const say=(t,m)=>touch()?t:m;
+const TUT={on:false,i:0,lang:null,base:null,foe:null,t0:0,cam0:null,el:null,mk:null,hl:null,min:false,end:false};
+
+/* ---------- helpers ---------- */
+const mine=t=>G.units.filter(u=>u.team===0&&u.type===t&&!u.dead);
+const bld=t=>G.blds.find(b=>b.team===0&&b.type===t&&!b.dead);
+const built=t=>G.blds.some(b=>b.team===0&&b.type===t&&!b.dead&&b.prog>=1);
+const selHas=t=>G.sel.some(s=>s.team===0&&s.type===t);
+const fighters=()=>G.sel.filter(s=>s.k==='u'&&s.team===0&&(s.type==='rifle'||s.type==='tank')).length;
+const panelOpen=()=>SB.el&&(sbDocked()||SB.el.classList.contains('open'));
+const tabBtn=i=>SB.el&&SB.el.querySelectorAll('.sbt button')[i];
+const cell=t=>{const c=SB.el&&SB.cells.find(x=>x[0]===t);return c?c[1]:null};
+const lookAt=e=>{if(!e)return;G.cam.x=e.x-W/G.cam.z/2;G.cam.y=e.y-H/G.cam.z/2;clampCam()};
+
+/* where to point while the player builds something */
+function buildAim(type){
+  const tab=SBCATS.findIndex(c=>c[2].includes(type));
+  if(G.place&&G.place.type===type)return {hint:say('Now tap a free spot close to your Command Post.','Now click a free spot close to your Command Post.')};
+  if(!selHas('doz')||!panelOpen()){
+    const d=mine('doz')[0];
+    return {world:d,hint:say('Tap your bulldozer to open the build bar.','Click your bulldozer to open the build bar.')};
+  }
+  if(SB.tab!==tab||SB.prod)return {dom:tabBtn(tab),hint:'Open the highlighted tab.'};
+  return {dom:cell(type),hint:'Choose the highlighted building.'};
+}
+function waitAim(type){
+  const b=bld(type);if(!b)return buildAim(type);
+  const d=mine('doz')[0];
+  return {world:b,hint:'Under construction: '+Math.floor(b.prog*100)+'%. If nothing moves, select the bulldozer, then '+say('tap','click')+' the site.',world2:d};
+}
+function trainAim(b,u){
+  const s=bld(b);
+  if(!selHas(b)||!panelOpen()){
+    return {world:s,hint:say('Tap','Click')+' your '+(b==='barracks'?'Barracks':'Factory')+'.'};
+  }
+  const q=s.q.filter(it=>it.type===u).length;
+  return {dom:cell(u),hint:q?'In production… '+say('Tap','click')+' again to queue more.':say('Tap','Click')+' the highlighted unit.'};
+}
+
+/* the build bar tabs are written once, at start-up: write them again after a language change */
+const tabNames=()=>{if(SB.el){SB.el.querySelectorAll('.sbt button i').forEach((e,i)=>e.textContent=SBCATS[i][1]);SB.sig=''}};
+/* ---------- the steps ---------- */
+const STEPS=[
+ {t:'Welcome, Commander',
+  x:'This practice mission takes about 5 minutes. Nobody will attack your base.<br><br><b>In a real game</b> you win by destroying every enemy base, and you lose if you lose your Command Post (and its mobile truck).',
+  next:'Start'},
+ {t:'Look around',
+  x:()=>say('<b>Drag</b> with one finger to move the map. <b>Pinch</b> with two fingers to zoom. You can also tap the minimap (top right).','<b>Drag</b> with the middle button, or use the arrow keys or WASD, to move the map. Use the <b>mouse wheel</b> to zoom.'),
+  enter(){TUT.cam0={x:G.cam.x,y:G.cam.y,z:G.cam.z}},
+  done(){const c=TUT.cam0;return Math.hypot(G.cam.x-c.x,G.cam.y-c.y)>120||Math.abs(G.cam.z-c.z)>.12}},
+ {t:'Money',
+  x:()=>'Your <b>Harvesters</b> collect ore on their own and bring it back to the Command Post. Credits are shown at the top left.<br><br>To send one to a chosen field: select it, then '+say('tap','right-click')+' the ore.',
+  enter(){lookAt(bld('hq'))},
+  aim(){return {world:mine('harv')[0]}},
+  next:'Got it'},
+ {t:'Select your bulldozer',
+  x:()=>'The <b>bulldozer</b> builds everything. '+say('Tap','Click')+' it.',
+  enter(){lookAt(bld('hq'));select([])},
+  aim(){return {world:mine('doz')[0]}},
+  done(){return selHas('doz')}},
+ {t:'Power first',
+  x:'Buildings use electricity (the ⚡ gauge at the top). Build a <b>Power plant</b> (Infra tab).',
+  aim(){return buildAim('power')},
+  done(){return !!bld('power')}},
+ {t:'Construction',
+  x:'The bulldozer drives to the site and builds it. More bulldozers build faster.',
+  aim(){return waitAim('power')},
+  done(){return built('power')}},
+ {t:'Barracks',
+  x:'Now build a <b>Barracks</b> (Military tab). It trains your soldiers.',
+  aim(){return buildAim('barracks')},
+  done(){return !!bld('barracks')}},
+ {t:'Construction',
+  x:'Wait for the Barracks to be finished.',
+  aim(){return waitAim('barracks')},
+  done(){return built('barracks')}},
+ {t:'Train 3 Riflemen',
+  x:()=>'Units are trained in their building. '+say('Tap','Click')+' <b>Rifleman</b> three times. <br><br>Tip: hold the button for 3 seconds to order as many as possible.',
+  aim(){return trainAim('barracks','rifle')},
+  count(){return mine('rifle').length+' / 3'},
+  done(){return mine('rifle').length>=3}},
+ {t:'War factory',
+  x:'Vehicles come from the <b>Factory</b> (Military tab). Build one.',
+  aim(){return buildAim('factory')},
+  done(){return !!bld('factory')}},
+ {t:'Construction',
+  x:'Wait for the Factory to be finished.',
+  aim(){return waitAim('factory')},
+  done(){return built('factory')}},
+ {t:'Train 2 Tanks',
+  x:'Tanks are strong against buildings and vehicles. Order two.',
+  aim(){return trainAim('factory','tank')},
+  count(){return mine('tank').length+' / 2'},
+  done(){return mine('tank').length>=2}},
+ {t:'Select your army',
+  x:()=>say('<b>Press and hold</b> on empty ground, then <b>drag</b> a box around your tanks and riflemen.<br><br>Double-tap a unit to select all units of the same type on screen.','<b>Drag</b> a box around your tanks and riflemen with the left button.<br><br>Double-click a unit to select all units of the same type on screen.'),
+  enter(){closeSheet();select([]);lookAt(mine('tank')[0])},
+  aim(){return {world:mine('tank')[0]}},
+  count(){return fighters()+' / 4 selected'},
+  done(){return fighters()>=4}},
+ {t:'Attack!',
+  x:()=>'An enemy training outpost is marked on the map. With your army selected, '+say('tap','right-click')+' the <b>enemy Command Post</b> to destroy it.<br><br>The sword button means attack-move: your units fight anything on the way.',
+  enter(){reveal();TUT.army=G.sel.slice()},
+  aim(){const f=TUT.foe;if(!fighters())return {world:mine('tank')[0]||mine('rifle')[0],hint:'Select your army again first.'};
+    return {world:f,hint:'Enemy health: '+Math.max(0,Math.ceil(f.hp/f.mhp*100))+'%'}},
+  go:['Show the enemy',()=>lookAt(TUT.foe)],
+  done(){return TUT.foe.dead||TUT.foe.hp<=0}},
+];
+const TIPS='<ul><li><b>Level up</b>: build every building of your level, then tap the <b>Level</b> box at the top to unlock stronger units.</li>'+
+ '<li><b>More money</b>: add Mines, oil wells and extra Harvesters.</li>'+
+ '<li><b>Rally point</b>: select a building, then press and hold the ground for 1 second (mouse too).</li>'+
+ '<li><b>Every unit</b> is explained in the <b>Encyclopedia</b> in the main menu.</li>'+
+ '<li><b>With friends</b>: host or join an online game from the main menu.</li></ul>';
+
+/* ---------- card, marker, highlight ---------- */
+function css(){
+  if($('tutcss'))return;const s=document.createElement('style');s.id='tutcss';s.textContent=`
+#tut{position:absolute;z-index:8;left:max(8px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 58px);width:min(270px,62vw);max-height:calc(100% - 140px);overflow:auto;background:rgba(17,23,19,.95);border:1px solid #e6b53c;border-radius:8px;padding:9px 11px;font:13px/1.35 var(--body);color:var(--fg);box-shadow:0 4px 18px rgba(0,0,0,.5);touch-action:pan-y}
+#tut header{display:flex;align-items:center;gap:6px}
+#tut header small{flex:1;font:500 10px var(--mono);color:var(--muted);letter-spacing:.08em}
+#tut header button{min-width:34px;height:28px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;font-size:14px}
+#tut h3{margin:4px 0;font:900 17px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#e6b53c}
+#tut .hn{margin-top:6px;color:#8be0ff;font-weight:600}
+#tut .ct{margin-top:4px;font:500 12px var(--mono)}
+#tut .bt{display:flex;gap:6px;flex-wrap:wrap;position:sticky;bottom:-9px;margin:4px -2px -9px;padding:5px 2px 9px;background:#111713}
+#tut .bt button{padding:6px 12px;border-radius:5px;border:1px solid var(--line);background:var(--panel2);font:700 13px var(--display);letter-spacing:.08em;text-transform:uppercase}
+#tut .bt button.go{background:#e6b53c;border-color:#e6b53c;color:#1a1405}
+#tut ul{margin:6px 0 0;padding-left:16px}#tut li{margin:3px 0}
+#tut.min .bd{display:none}
+#tutmk{position:absolute;z-index:4;width:0;height:0;pointer-events:none}
+#tutmk i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border:3px solid #ffd24a;border-radius:50%;animation:tutp 1s ease-in-out infinite;box-shadow:0 0 10px #000}
+#tutmk b{position:absolute;left:-12px;top:-58px;width:24px;text-align:center;font:900 28px var(--display);color:#ffd24a;text-shadow:0 1px 4px #000;animation:tutb 1s ease-in-out infinite}
+.tut-hl{outline:3px solid #ffd24a!important;outline-offset:-1px;animation:tutg 1s ease-in-out infinite}
+@keyframes tutp{50%{transform:scale(1.25);opacity:.6}}@keyframes tutb{50%{transform:translateY(-8px)}}@keyframes tutg{50%{box-shadow:0 0 14px 4px #ffd24a}}
+@media(max-height:460px){#tut{font-size:12px;width:min(320px,44vw);line-height:1.28}#tut br+br{display:none}#tut h3{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#tutmk i,#tutmk b,.tut-hl{animation:none}}
+#tutb{display:block;width:100%;margin-top:8px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font:600 14px var(--body);color:var(--fg)}
+#tutb.new{border:2px solid #e6b53c;color:#e6b53c}`;
+  document.head.appendChild(s);
+}
+function ui(){
+  css();if(TUT.el)return;
+  const app=$('app'),c=document.createElement('div');c.id='tut';c.setAttribute('role','dialog');c.setAttribute('aria-label','Tutorial');
+  for(const n of ['pointerdown','pointerup','wheel','touchstart','contextmenu'])c.addEventListener(n,e=>e.stopPropagation(),{passive:true});
+  const m=document.createElement('div');m.id='tutmk';m.innerHTML='<i></i><b>▼</b>';m.hidden=true;
+  app.appendChild(c);app.appendChild(m);TUT.el=c;TUT.mk=m;
+}
+function btn(box,label,cls,fn){const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();fn()};box.appendChild(b)}
+function draw(){
+  const c=TUT.el,s=STEPS[TUT.i];c.innerHTML='';
+  const hd=document.createElement('header');hd.innerHTML='<small>'+(TUT.end?'DONE':'TUTORIAL · '+(TUT.i+1)+' / '+STEPS.length)+'</small>';
+  btn(hd,TUT.min?'▢':'—','mn',()=>{TUT.min=!TUT.min;draw()});hd.lastChild.setAttribute('aria-label',TUT.min?'Show':'Hide');
+  btn(hd,'✕','x',quit);hd.lastChild.setAttribute('aria-label','Exit tutorial');
+  c.appendChild(hd);c.classList.toggle('min',TUT.min&&!TUT.end);
+  const bd=document.createElement('div');bd.className='bd';
+  const bt=document.createElement('div');bt.className='bt';
+  if(TUT.end){
+    bd.innerHTML='<h3>Mission complete!</h3>You know the basics. A few tips for your first real game:'+TIPS;
+    btn(bt,'Back to menu','go',quit);
+  }else{
+    bd.innerHTML='<h3>'+s.t+'</h3><div>'+(typeof s.x==='function'?s.x():s.x)+'</div><div class="ct"></div><div class="hn"></div>';
+    if(s.next)btn(bt,s.next,'go',advance);
+    if(s.go)btn(bt,s.go[0],'go',s.go[1]);
+    if(!s.next&&TUT.i<STEPS.length-1)btn(bt,'Skip','',skip);
+  }
+  bd.appendChild(bt);c.appendChild(bd);
+}
+function highlight(el){
+  if(TUT.hl===el)return;if(TUT.hl)TUT.hl.classList.remove('tut-hl');TUT.hl=el||null;if(el){el.classList.add('tut-hl');if(el.scrollIntoView)el.scrollIntoView({block:'nearest'})}
+}
+function point(e){
+  const m=TUT.mk;if(!e||e.dead||overlayOn){m.hidden=true;return}
+  const r=cv.getBoundingClientRect(),a=$('app').getBoundingClientRect(),p=isoS(e.x,e.y);
+  let x=p.x*r.width/W+r.left-a.left,y=p.y*r.height/H+r.top-a.top;
+  /* off screen: keep the arrow on the edge, towards the target */
+  const sr=panelOpen()&&SB.el.getBoundingClientRect(),droite=sr&&sr.width&&sr.left>a.left+a.width/2?sr.left-a.left:a.width;
+  x=clamp(x,30,droite-30);y=clamp(y,110,a.height-90);
+  m.hidden=false;m.style.left=x+'px';m.style.top=y+'px';
+}
+
+/* ---------- flow ---------- */
+function enter(i){
+  TUT.i=i;TUT.min=false;TUT.wait=0;highlight(null);const s=STEPS[i];if(s.enter)s.enter();draw();
+}
+function advance(){if(TUT.i<STEPS.length-1)enter(TUT.i+1);else finish()}
+/* "Skip" does the step for the player, so that the next ones stay possible */
+function skip(){
+  const i=TUT.i,hq=bld('hq');
+  const make=(t,w,h)=>{let b=bld(t);if(!b){const d=BT[t];for(let r=4;r<30&&!b;r++)for(let k=0;k<32&&!b;k++){const a=k/32*6.283,tx=Math.round(hq.tx+Math.cos(a)*r),ty=Math.round(hq.ty+Math.sin(a)*r);
+      if(canPlace(t,tx,ty,0))b=placeBld(t,0,tx,ty)}}if(b){b.prog=1;updPower()}G.place=null};
+  const train=(t,n)=>{while(mine(t).length<n){const p=adjFree(hq,hq.x+80+mine(t).length*30,hq.y+120+(t==='tank'?50:0));mkUnit(t,0,p.x,p.y)}};
+  const t=STEPS[i].t,d=mine('doz')[0];
+  if(i===3&&d)select([d]);
+  if(i===4||i===5)make('power');
+  if(i===6||i===7)make('barracks');
+  if(i===8){const b=bld('barracks');if(b)b.q.length=0;train('rifle',3)}
+  if(i===9||i===10)make('factory');
+  if(i===11){const b=bld('factory');if(b)b.q.length=0;train('tank',2)}
+  if(i===12)select(mine('tank').concat(mine('rifle')));
+  advance();
+}
+function finish(){
+  TUT.end=true;G.over=1;highlight(null);TUT.mk.hidden=true;closeSheet();select([]);
+  try{localStorage.setItem('ff_tuto_done','1')}catch(e){}
+  draw();
+}
+function tick(){
+  if(!TUT.on||!TUT.el)return;
+  /* the card never covers the bottom panel */
+  {const c=TUT.el,p=$('panel'),a=$('app').getBoundingClientRect(),pr=p&&p.offsetParent?p.getBoundingClientRect():null,bas=pr&&pr.height?pr.top:a.bottom-10;
+   const h=Math.max(150,Math.round(bas-c.getBoundingClientRect().top-6))+'px';if(c.style.maxHeight!==h)c.style.maxHeight=h}
+  if(TUT.end||overlayOn){TUT.mk.hidden=true;highlight(null);return}
+  const s=STEPS[TUT.i];
+  if(G.cr[0]<2000)G.cr[0]=2000;/* the practice game never runs out of money */
+  const a=s.aim?s.aim():null;
+  highlight(a&&a.dom);point(a&&a.world);
+  const hn=TUT.el.querySelector('.hn'),ct=TUT.el.querySelector('.ct');
+  if(hn){const h=a&&a.hint||'';if(hn.textContent!==h)hn.textContent=h}
+  if(ct){const v=s.count?s.count():'';if(ct.textContent!==v)ct.textContent=v}
+  /* short pause so the player sees that the action worked */
+  if(s.done&&s.done()){if(!TUT.wait)TUT.wait=performance.now();else if(performance.now()-TUT.wait>700)advance()}else TUT.wait=0;
+}
+setInterval(()=>{try{tick()}catch(e){console.warn('tutorial',e)}},100);
+
+/* ---------- practice game ---------- */
+function setup(){
+  G.aiTeams=[];delete G._sv;G.tuto=1;
+  for(let i=G.units.length-1;i>=0;i--){const u=G.units[i];if(u.team!==0&&u.team!==NEU)G.units.splice(i,1)}
+  for(let i=G.blds.length-1;i>=0;i--){const b=G.blds[i];if(b.team!==0&&b.team!==NEU){markBld(b,0);G.blds.splice(i,1)}}
+  G.cr[0]=5000;G.lv[0]=1;
+  const hq=G.blds.find(b=>b.team===0&&b.type==='hq');
+  /* training outpost: a weakened command post and two riflemen, towards the centre of the map */
+  const ang=Math.atan2(MH/2-hq.ty,MW/2-hq.tx),d=BT.hq;let f=null;
+  for(let r=26;r<60&&!f;r+=2)for(const da of [0,.25,-.25,.5,-.5,.9,-.9]){const tx=Math.round(hq.tx+Math.cos(ang+da)*r),ty=Math.round(hq.ty+Math.sin(ang+da)*r);
+    if(tx<4||ty<4||tx>MW-8||ty>MH-8)continue;let ok=true;
+    for(let j=-1;j<=d.h&&ok;j++)for(let i=-1;i<=d.w&&ok;i++){const k=(ty+j)*MW+tx+i;if(G.blk[k]||(G.wat&&G.wat[k])||G.oreAt[k]>=0||G.oilAt[k]>=0)ok=false}
+    if(ok){f=mkBld('hq',1,tx,ty,1);break}}
+  if(!f)f=mkBld('hq',1,clamp(hq.tx+20,4,MW-8),hq.ty,1);
+  f.mhp=f.hp=900;TUT.foe=f;
+  for(const s of [-1,1]){const p=adjFree(f,f.x+s*70,f.y+80);mkUnit('rifle',1,p.x,p.y)}
+  updPower();updateVis();select([]);lookAt(hq);
+}
+/* the enemy outpost stays visible once it has been announced */
+function reveal(){TUT.shown=true}
+{const o=updateVis;updateVis=function(){o.apply(this,arguments);if(TUT.on&&TUT.shown&&TUT.foe&&G.vis){
+  const f=TUT.foe;for(let j=-4;j<f.h+4;j++)for(let i=-4;i<f.w+4;i++){const x=f.tx+i,y=f.ty+j;if(x>=0&&y>=0&&x<MW&&y<MH)G.vis[y*MW+x]=2}}}}
+
+function start(){
+  const card=$('card'),go=card.querySelector('[data-d="0"]');if(!go)return;
+  if(DG.on)return;
+  ui();
+  TUT.lang=window.__L&&window.__L.lang;if(window.__L)window.__L.setLang('en');tabNames();
+  const pf=MAPTF,tm=teamMode,sm=MAPS.small,ti=MAPS.tiny;
+  MAPTF='arabia';teamMode='classic';MAPS.small=true;MAPS.tiny=false;
+  try{go.click()}finally{MAPTF=pf;teamMode=tm;MAPS.small=sm;MAPS.tiny=ti}
+  TUT.on=true;TUT.end=false;TUT.shown=false;TUT.el.hidden=false;
+  setup();enter(0);
+}
+function stop(){
+  if(!TUT.on)return;TUT.on=false;TUT.end=false;highlight(null);
+  if(TUT.el)TUT.el.hidden=true;if(TUT.mk)TUT.mk.hidden=true;
+  if(window.__L&&TUT.lang&&TUT.lang!=='en'){window.__L.setLang(TUT.lang);tabNames()}
+}
+function quit(){stop();if(G)G.over=1;showOverlay('start')}
+
+/* the menu button, and the end of the practice game */
+{const o=showOverlay;showOverlay=function(kind){
+  if(TUT.on){
+    if(kind==='win'){finish();return}
+    stop();
+  }
+  const r=o.apply(this,arguments);
+  try{const p=document.querySelector('#card .m2play');
+    if(p&&!document.getElementById('tutb')){css();const b=document.createElement('button');b.id='tutb';b.type='button';b.textContent='🎓 Tutorial · learn to play';
+      let seen=false;try{seen=!!localStorage.getItem('ff_tuto_done')}catch(e){}if(!seen)b.className='new';
+      b.onclick=start;p.insertAdjacentElement('afterend',b)}}catch(e){console.warn('tutorial',e)}
+  return r}}
+window.__tuto={TUT,start,STEPS,skip,advance};
+if(overlayOn)showOverlay('start');
+}
 window.__rts={sandbox,startPlace:t=>startPlace(t),nukeLaunch:(b,x,y)=>nukeLaunch(b,x,y),HPK:()=>HPK,clampCam:()=>clampCam(),shcN:()=>SHC.size,kill:e=>kill(e),boardAt:(a,b)=>boardAt(a,b),unload:a=>unload(a),vanBoom:u=>vanBoom(u),tgeConvert:(b,u)=>tgeConvert(b,u),prodMax:(t,s,f)=>prodMax(t,s,f),dq:c=>dQueueSend(c),hqPack:b=>hqPack(b),mcvDeploy:u=>mcvDeploy(u),update:()=>update,boom,addBody,GFX,nukeLaunch,nukeAt,updNL,canPlace,randTeams,droneBlast,buyC4,kill,hasC4,prodMax,launchFpv,sealN,checkDefeats,hackDur,sealInsert,ugvMine,launchRk,lineCharge,teamSees,flying,canBoard,releaseSwarm,roofHostFor,rubAt,findPath,departTrain,railOrder,patrolAt,stLoad,updTrains,railPath,setPT:t=>{PT=t},updPower,corridorEnemy,hasFast,buyFast,boardAt,unload,tap,entityAt,get G(){return G},newGame,render,uiTick,orderAt,select,canPlace,placeBld,startLevel,paintWall,placeMine,unload,toggleHold,amoveTo,mkUnit,buildPanel,canHit,findEnemy,makeForm,formMove,breakForm,moveSat,deployDrones,railPath,aiTick,aiCmd,aiPickEnemy,BT,UT,paintWall,moveTo,orderAt,selSame,fireAt,makeJetForm,breakJetForm,jetSlot,edgePan,buyFast,buyFort,launchRk,escortAt,setRally,levelUp,ejectBunker,delPipeAt,entityAt,satAt,tap,launchAt,removeBld,updPipes,cancelModes,anyMode,treeAt,goGarage,tileOf};
 })();
 </script>
