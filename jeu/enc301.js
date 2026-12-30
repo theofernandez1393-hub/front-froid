@@ -461,6 +461,18 @@ Object.assign(ENC_U,{
   c:()=>[[['Bombarder','Bomb'],['Bouton Bombarder, puis appuyez et glissez : la flèche donne le sens de la ligne de bombes.','Bomb button, then press and drag: the arrow sets the direction of the bomb line.'],['Bouton Bombarder, puis cliquez et glissez dans le sens voulu.','Bomb button, then click and drag in the direction you want.']],[['Parachuter','Paradrop'],[`Embarquez jusqu’à ${UT.b52.cap} fantassins sur l’aéroport, bouton Parachuter, puis glissez sur la zone.`,`Board up to ${UT.b52.cap} foot soldiers at the airport, Paradrop button, then drag over the area.`],null],AREP],
   l:()=>[['Sans arme contre ce qui vole : escortez-le.','No weapon against anything flying: escort it.'],[`${B52N()} bombes de ${nf(B52_DU)} dégâts, sur une ligne d’environ ${cs(400)} cases.`,`${B52N()} bombs of ${nf(B52_DU)} damage, along a line of about ${cs(400)} tiles.`],['Gros et lent : une cible facile pour les Patriot et les chasseurs.','Big and slow: an easy target for Patriots and fighters.']]}
 });
+/* v345-v346 : charges du commando, canal au bombardier, drague, tunnelier */
+const ENG_FOND=(g,f,t)=>{g.fillStyle='#4f5b35';g.fillRect(f.x0,f.y0,f.vw,f.vh);seaFill(g,f.x0,f.y0,-110,f.y0+f.vh,1);seaFill(g,110,f.y0,f.x0+f.vw,f.y0+f.vh,1)},ENG_EAU=(g,x0,x1,h)=>{if(x1<=x0)return;g.fillStyle='#8a6a45';g.fillRect(x0-4,-h/2-5,x1-x0+8,h+10);seaFill(g,x0-6,-h/2,x1+6,h/2,1)};
+{const s=ENC_U.seal,b=ENC_U.b52,sl=s.l,bl=b.l,bc=b.c;s.c=[...s.c,[['Ouvrir un passage à l’eau','Open a waterway'],['Bouton Poser une charge, touchez la terre près de l’eau, puis Faire sauter.','Plant a charge button, tap the ground near the water, then Detonate.'],null]];
+ s.l=()=>[...sl(),['3 charges, une nouvelle toutes les 45 s ; chacune creuse 4 cases de large, que l’eau voisine remplit.','3 charges, a new one every 45 s; each digs 4 tiles wide, filled by nearby water.']];
+ b.c=()=>{const L=bc();return [...L.slice(0,2),[['Ouvrir un canal','Open a canal'],['Bouton Ouvrir un canal ($3 000), appuyez au milieu du canal et glissez : environ 14 cases de long, 4 de large.','Open a canal button ($3,000), press the middle of the canal and drag: about 14 tiles long, 4 wide.'],null],...L.slice(2)]}}
+Object.assign(ENC_U,{
+ drague:{r:['Creuse un canal dans la terre depuis l’eau, pour ouvrir un passage aux navires.','Digs a canal through the land from the water, to open a passage for ships.'],d:'drague',
+  c:[[['Creuser un canal','Dig a canal'],['Bouton Creuser un canal, puis touchez l’autre plan d’eau ou un point de la terre : elle va seule au bord le plus proche.','Dig a canal button, then tap the other body of water or a point on land: it goes to the nearest shore by itself.'],null]],
+  l:()=>[NOARM,[`Une case toutes les 4 s, 25 cases au plus par canal.`,`One tile every 4 s, 25 tiles at most per canal.`],['S’arrête devant un bâtiment, un mur ou une falaise.','Stops at a building, a wall or a cliff.']]},
+ tunnel:{r:['Creuse un tunnel sans être vu, puis le fait s’effondrer : tout ce qui est au-dessus est frappé et l’eau remplit la tranchée.','Digs a tunnel unseen, then collapses it: everything above is hit and water fills the trench.'],d:'tunnel',
+  c:[[['Creuser un tunnel','Dig a tunnel'],['Près de l’eau, bouton Creuser un tunnel, puis touchez l’arrivée.','Near the water, Dig a tunnel button, then tap the end point.'],null],[['Effondrer','Collapse'],['Quand vous voulez, même avant l’arrivée.','Whenever you want, even before the end.'],null]],
+  l:()=>[NOARM,['Perdu quand le tunnel s’effondre ; un seul par joueur.','Lost when the tunnel collapses; only one per player.'],['Sous terre, seul un satellite ennemi le voit.','Underground, only an enemy satellite sees it.'],[`20 cases au plus. L’effondrement frappe aussi vos propres bâtiments.`,`20 tiles at most. The collapse also hits your own buildings.`]]}})
 const EU=t=>FC()==='ru'&&ENC_RU[t]?Object.assign({},ENC_U[t],ENC_RU[t]):ENC_U[t];
 
 const GRP=[['inf','Infanterie','Infantry'],['veh','Véhicules','Vehicles'],['air','Appareils et drones','Aircraft and drones'],['nav','Marine','Navy'],['spc','Spécial','Special']];
@@ -824,6 +836,10 @@ const bAt=(t,x,y,ex)=>{const d=BT[t];return Object.assign({...fake('b',t,0),id:1
 /* scène écrite à la main : durée, accélération, cadrage (largeur, hauteur en px du jeu) et dessin en fonction du temps */
 function scene(cv,len,spd,vw,vh,fn,cxy){let t=0;const cam=CAM();return {step(dt){t+=dt;if(t>len)t=0},draw(){const f=fit(cv);if(!f.w)return;const z=Math.min(f.w/((vw+vh)*IA),f.h/((vw+vh)*IB+30))*1.08;cam.x=cxy?cxy(t)[0]:0;cam.y=cxy?cxy(t)[1]:0;cam.z=z;const q=begin(cv,cam);fn(q.g,t,q)},spd:()=>typeof spd==='function'?spd(t):X1(spd),still(){t=len*.55;this.draw()}}}
 const SCN={
+drague:cv=>scene(cv,13,1,430,190,(g,t,f)=>{ENG_FOND(g,f);const q=clamp((t-1.6)/8.4,0,1),n=Math.floor(q*6+.001),x=lerp(-230,-150,ease(t/1.4))+Math.min(1,q)*200;ENG_EAU(g,-116,-110+n*220/6,44);g.save();g.translate(x,0);g.fillStyle='#8f9ca6';g.fillRect(-46,-15,80,30);g.fillStyle='#5d6e7d';g.fillRect(-44,-13,76,26);g.fillStyle='#c4ced5';g.fillRect(-38,-10,22,20);g.fillStyle='#c99a22';g.fillRect(6,-3,48,6);g.fillRect(20,-13,5,26);g.save();g.translate(56,0);g.rotate(q>0&&q<1?t*5:0);g.fillStyle='#b8b3a6';for(let i=0;i<6;i++){g.rotate(1.047);g.fillRect(2,-1.5,7,3)}g.restore();g.restore();if(q>=1){const k=clamp((t-10.3)/2.4,0,1);entDraw(g,uAt('frigate',lerp(230,-60,k)+40,0,Math.PI,{mv:1,spd:UT.frigate.sp}))}},()=>[0,0]),
+tunnel:cv=>scene(cv,11,1,430,190,(g,t,f)=>{ENG_FOND(g,f);const s=clamp((t-1.4)/4.6,0,1),x=lerp(-86,88,s),e=clamp((t-7)/1,0,1),w=clamp((t-7.6)/2,0,1);if(e<=0){g.strokeStyle='#5cc8ff';g.lineWidth=3;g.setLineDash([7,6]);g.beginPath();g.moveTo(-86,0);g.lineTo(x,0);g.stroke();g.setLineDash([])}else{g.fillStyle='#6b5034';g.fillRect(-100,-20,200*e,40);if(w>0)ENG_EAU(g,-116,lerp(-110,116,w),34);if(e<1){g.fillStyle='rgba(255,170,80,.8)';g.beginPath();g.arc(-100+200*e,0,26,0,7);g.fill()}}
+    if(t<7){g.save();g.translate(x,0);g.globalAlpha=t<1.4?1:.45;g.fillStyle='#4f5636';g.fillRect(-20,-10,32,20);g.fillStyle='#c99a22';g.fillRect(12,-11,6,22);g.fillStyle='#8b8f90';g.fillRect(18,-9,3,18);g.restore()}},()=>[0,0]),
+
   heal(cv){const me=ENC.unit,D=UT[me],mech=me==='mech',pt=mech?'tank':'rifle',n=me==='ambulance'?5:mech?1:3,M=UT[pt].hp,L=[...Array(n)].map((_,i)=>({x:me==='ambulance'?Math.cos(i*1.26)*62:mech?30:26+(i%2)*16,y:me==='ambulance'?Math.sin(i*1.26)*52:(i-(n-1)/2)*30}));
     const per=(M*.65)/D.heal,tot=me==='ambulance'?per:per*n,k=tot>9?Math.ceil(tot/8):1,len=1.4+tot/k+1.2;
     return scene(cv,len,k,250,150,(g,t)=>{const q=Math.max(0,t-1.4)*k;L.forEach((p,i)=>{const h=Math.min(M,M*.35+D.heal*(me==='ambulance'?q:clamp(q-i*per,0,per)));entDraw(g,uAt(pt,p.x,p.y,-.5,{id:1101+i,hp:h}))});
@@ -1156,7 +1172,7 @@ function fiche(box){
   pp.onclick=()=>{if(!R0)R0=play(D,A);else R0.pause=!R0.pause;lab()};
 }
 /* grand modèle : vu de dessus, nez vers le haut pour les appareils */
-function hero(cv,t){
+function hero(cv,t){if((t==='drague'||t==='tunnel')&&window.__vig)return __vig.dessine(cv,t,FC(),Math.min(4,(devicePixelRatio||1)*1.5),.94,()=>{});
   if(ENC_U[t].sp&&t!=='tgev'||_isDrn(t)){thumb(cv,'u',t);return}
   const tb=VB(t),f=fit(cv),d=UT[t],r=_isNav(t)?NVS[tb].L*.53:tb==='bomber'?30:tb==='tb2'?25:tb==='chinook'?34:tb==='heli'?28:tb==='jet'?21:tb==='seal'?18:_isInf(t)?11:_isDrn(t)?10:tb==='icbm'?44:(d.r||12)*1.85,z=Math.min(f.w/(r*2),f.h/(r*2)),up=['jet','bomber','tb2','heli','chinook','b52'].includes(tb);
   isoG(f.g,f.r*z,f.r*(f.w/2),f.r*f.h*.56);withCtx(f.g,()=>drawUnit(Object.assign(fake('u',t,0),{id:1008,a:up?.35:.45,ta:up?0:.45,ammo:UT.jet.missiles,ak:tb==='jet'||tb==='bomber'?0:1,rk:RK.N,disg:tb==='tgev'?1:0})));
