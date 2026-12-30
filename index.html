@@ -5268,6 +5268,11 @@ function zoomAt(f,cx,cy){
 }
 function busy(){return !G||overlayOn||G.over}
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+/* v354 : pas de rechargement par accident (l'hôte perdait la partie).
+   Clic droit : menu du navigateur bloqué sur toute la page, sauf dans les cases de texte.
+   Quitter ou recharger pendant une partie : le navigateur demande confirmation. */
+window.addEventListener('contextmenu',e=>{const t=e.target;if(!(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"]')))e.preventDefault()},true);
+window.addEventListener('beforeunload',e=>{if(G&&!overlayOn&&!G.over){e.preventDefault();e.returnValue=''}});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!busy())zoomAt(e.deltaY<0?1.12:1/1.12,ptX(e),ptY(e))},{passive:false});
 cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -18182,7 +18187,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v353';
+const GAME_VER='v354';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
