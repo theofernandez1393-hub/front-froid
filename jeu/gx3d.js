@@ -153,7 +153,7 @@ T3.frame=function(){
   drawV26fx();drawV31fx();
   /* champignons en 3D : le dessin 2D ne sert plus, on garde seulement le retrait après 12 s que faisait drawNukes */
   const nk3=fx3.has('nuk');if(!nk3)drawNukes();else if(G.nuk&&G.nuk.length)G.nuk=G.nuk.filter(n=>G.t-n.t0<=12);
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(fogC,0,0,WW,WH);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(fogC,0,0,WW,WH);if(window.__visee)__visee();/* v355 */
   if(nk3&&fx3.nuages)fx3.nuages(perce);
   {const nk=G.nuk;if(nk3)G.nuk=null;try{drawSat()}finally{if(nk3)G.nuk=nk}}T3.fin();T3.compte()};
 /* fin de l'image, commune avec l'affichage 2D (pose d'un bâtiment, cadre, minicarte) : remplie par render() */
