@@ -10919,7 +10919,7 @@ const dPlayer=t=>(DG.teams||[0,1]).includes(t);
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=240;
+const DUEL_VER=241;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -11122,7 +11122,7 @@ function dSendSnap(S,P){
 }}
 /* ---------- hôte : exécution des ordres des invités ---------- */
 const dMine=(id,T)=>{const e=DG.GM.get(id)||G.units.find(u=>u.id===id)||G.blds.find(b=>b.id===id);return e&&!e.dead&&e.team===T?e:null};
-const dAny=id=>{const e=G.units.find(u=>u.id===id)||G.blds.find(b=>b.id===id);return e&&!e.dead?e:null};
+const dAny=id=>{const e=G.units.find(u=>u.id===id)||G.blds.find(b=>b.id===id)||(window.__bouche?__bouche(id):null);return e&&!e.dead?e:null};
 const dAlive=t=>t===0?!G.hostOut&&(G.blds.some(b=>b.team===0&&b.type==='hq'&&!b.dead)||hasMcv(0)):!(G.elim&&G.elim[t])&&(G.blds.some(b=>b.team===t&&b.type==='hq'&&!b.dead)||hasMcv(t));
 function dHostOrder(u,o,h){
   if(h!=null)u.hold=!!h;
@@ -18188,7 +18188,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v355';
+const GAME_VER='v356';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -33312,7 +33312,7 @@ const stock=u=>u.chn==null?CH_N:u.chn,file=u=>u.order&&u.order.t==='chg'?1+(u.or
 /* ---------- l'explosion qui creuse ---------- */
 /* v351 : toutes les charges d'un même lot ouvrent une seule tranchée continue (v351.js), à la première qui saute ; plus de cratère rond par charge */
 function ouvre(P){for(const q of P){if(q.ouv||q.lot==null)continue;const A=[...P,...(G.canq||[])].filter(o=>o.lot===q.lot).sort((a,b)=>a.t-b.t);for(const o of A)o.ouv=1;window.__v351[q.nb?'nuage':'droite'](A,G.t,A.length>1?(A[A.length-1].t-A[0].t):0)}}
-function perce(q){const {x,y,tm}=q;if(wetAt(x,y))return;/* v347 : 2,61 = explosion enterrée, dessinée en ligne (src/j_ligne.js) */boom(x,y,2.61);
+function perce(q){const {x,y,tm}=q;if(wetAt(x,y))return;/* v347 : 2,61 = explosion enterrée, dessinée en ligne (src/j_ligne.js) */window.__tunC=q.tn?1:0;try{boom(x,y,2.61)}finally{window.__tunC=0}
   if(!q.dg)return;for(const e of [...G.units,...G.blds]){if(e.dead||e.roof||q.dg<2&&e.team!==NEU&&!foe(e.team,tm)||e.sou||e.k==='u'&&flying(e))continue;const d=e.k==='b'?distTo({x,y},e):dist(e.x,e.y,x,y);if(d<RC*1.15){e.hp-=(e.k==='b'?900:q.du||260)*(1-d/(RC*1.15)*.5);if(e.hp<=0)kill(e)}}}
 /* sons (v347), pareils chez l'hôte et l'invité : une ligne qui saute = un grondement, pas dix explosions empilées ; une bombe qui s'enterre = un choc sourd */
 {let td=-9;const o=boom;boom=function(x,y,s){const li=Math.abs(s-2.61)<.004,en=Math.abs(s-.96)<.004;if(!li&&!en||!G)return o.apply(this,arguments);window.__sansCr=li?1:0;try{return boum.call(this,o,arguments,x,y,li,en)}finally{window.__sansCr=0}};
@@ -33387,7 +33387,7 @@ window.__v345={poser,sauter,canOrd,perce,stock,libre,toucher};
    u.dg = 1 : outil en marche (3D) ; u.dl = ligne de la drague, pour l'affichage. L'hôte décide. */
 {
 const T=(f,e)=>window.__L&&window.__L.lang==='en'?e:f,inv=()=>nvGuest(),Z=v=>clamp(Math.round(v),0,1e6);
-const DR=42,DT=4,DMAX=25,DB=84,TMAX=20,TMIN=4,TV=22,TPL=4.4,TSO=3.8,RL=48,NTUN=4,TUNMAX=4,PROFT=7.4;
+const DR=42,DT=4,DMAX=25,DB=84,TMAX=25,TMIN=4,TV=22,TPL=4.4,TSO=3.8,RL=48,NTUN=4,TUNMAX=4,PROFT=7.4;
 /* ---------- fiches ---------- */
 UT.drague={n:'Drague',hp:1100,sp:36,r:30,cost:3500,t:30,sight:210,by:'port',lv:4,nav:1};
 UT.tunnel={n:'Tunnelier',hp:1500,sp:32,r:16,cost:8000,t:50,sight:170,by:'heavyfac',lv:6};
@@ -33472,9 +33472,9 @@ function tunStep(u,dt){u.cd-=dt;let j=u.tj;
 /* hauteur (m) et pente de l'engin, pour la 3D */
 const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},pose3=u=>{const p=u.pl||0;if(!p)return {y:-PROFT,pit:0};if(p<1)return {y:-PROFT*ss(.12,1,p)-.001,pit:-.44*ss(0,.30,p)*(1-ss(.78,1,p))};const q=p-2;return {y:-PROFT*(1-ss(0,.88,q))-.001,pit:.44*ss(0,.2,q)*(1-ss(.62,.97,q))}};
 const dSeg=(t,x,y)=>{const a=t.x1-t.x0,b=t.y1-t.y0,f=clamp(((x-t.x0)*a+(y-t.y0)*b)/(a*a+b*b||1),0,1);return Math.hypot(x-t.x0-a*f,y-t.y0-b*f)},gene=t=>G.units.some(u=>u.type==='tunnel'&&u.team===t.tm&&!u.dead&&!u.sou&&dSeg(t,u.x,u.y)<96);
-function effondrer(t){if(!t||!(G.tun||[]).includes(t))return false;if(gene(t)){if(t.tm===0)msg(T('Écartez d\u2019abord le tunnelier : il est sur le tunnel','Move the borer away first: it is on the tunnel'));return false}
-  const a=t.x1-t.x0,b=t.y1-t.y0,n=Math.max(1,Math.round(Math.hypot(a,b)/62)),C=G.canq||(G.canq=[]),lot=G.lot=(G.lot||0)+1;for(let i=0;i<=n;i++)C.push({x:t.x0+a*i/n,y:t.y0+b*i/n,t:G.t+.3+i*.045,tm:t.tm,dg:2,lot});
-  G.tun=G.tun.filter(q=>q!==t);if(t.tm===0){G.sig='';msg(T('Le tunnel s\u2019effondre','The tunnel is collapsing'))}return true}
+function effondrer(t,fo,d){if(!t||!(G.tun||[]).includes(t))return false;if(!fo&&gene(t)){if(t.tm===0)msg(T('Écartez d\u2019abord le tunnelier : il est sur le tunnel','Move the borer away first: it is on the tunnel'));return false}
+  const a=t.x1-t.x0,b=t.y1-t.y0,n=Math.max(1,Math.round(Math.hypot(a,b)/62)),C=G.canq||(G.canq=[]),lot=G.lot=(G.lot||0)+1;for(let i=0;i<=n;i++){const f=(d?n-i:i)/n;C.push({x:t.x0+a*f,y:t.y0+b*f,t:G.t+.3+i*.045,tm:t.tm,dg:2,lot,tn:1})}
+  const morts=window.__tunMort?__tunMort(t):0;G.tun=G.tun.filter(q=>q!==t);if(fo)return morts;if(t.tm===0){G.sig='';msg(T('Le tunnel s\u2019effondre','The tunnel is collapsing'))}return true}
 {const o=updUnit;updUnit=function(u,dt){if(u&&u.type==='tunnel'&&!u.dead&&!inv()&&(u.sou||u.tj||u.order&&u.order.t==='tun')){try{return tunStep(u,dt)}catch(e){ffErr('tunnelier',e,u);u.order=null;return}}if(u&&u.type==='tunnel'&&(u.dg||u.pl)&&!u.sou&&!inv())u.dg=u.pl=0;return o.apply(this,arguments)}}
 /* un tunnelier par joueur ; satellites ennemis */
 let tt=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);try{if(!G||G.over||inv())return r;if(G.t-tt>.4||G.t<tt){tt=G.t;const n={};let vus=0;for(const u of G.units)if(u.type==='tunnel'&&!u.dead){n[u.team]=(n[u.team]||0)+1;if(u.sou&&((G.sats||[]).some(z=>!z.jam&&foe(z.team,u.team)&&dist(z.x,z.y,u.x,u.y)<SAT_R)||G.gsat&&!G.off&&foe(0,u.team)))u.rev=G.t+1}
@@ -33491,7 +33491,7 @@ function envoie(t,x,y,X,Y){G.crm=0;G.sig='';const u=proche(t,x,y);if(!u)return f
   if(inv()){let q=dr?g?traceDir(u,x,y,X,Y):trace(u,x,y):g?plan(u,x,y,X,Y):plan(u,u.x,u.y,x,y);if(q&&q.non)q=q.non;if(typeof q==='string'){msg(q);return true}dQueueSend(Object.assign({c:'cn',a:dr?'d':'t',i:u.id,x:Z(x),y:Z(y)},g?{X:Z(X),Y:Z(Y)}:null));ping(bx,by,'#5cc8ff');msg(dr?T('Drague en route','Dredger on its way'):T('Tunnelier en route','Borer on its way'));return true}
   if((dr?draguer:forer)(u,x,y,X,Y)){ping(bx,by,'#5cc8ff');if(dr)msg(T('Drague en route : '+u.order.n+' cases à creuser','Dredger on its way: '+u.order.n+' tiles to dig'))}return true}
 /* plusieurs tunnels prêts : on touche celui à effondrer */
-const tuns=()=>(G.tun||[]).filter(t=>t.tm===0),ordreEff=t=>{if(!t)return;if(gene(t)){msg(T('Écartez d\u2019abord le tunnelier : il est sur le tunnel','Move the borer away first: it is on the tunnel'));return}if(inv())dQueueSend({c:'cn',a:'e',i:t.i});else effondrer(t);G.sig=''};
+const tuns=()=>(G.tun||[]).filter(t=>t.tm===0),ordreEff=t=>{if(!t)return;if(gene(t)){msg(T('Écartez d\u2019abord le tunnelier : il est sur le tunnel','Move the borer away first: it is on the tunnel'));return}if(window.__tunConf&&!__tunConf(t))return;if(inv())dQueueSend({c:'cn',a:'e',i:t.i});else effondrer(t);G.sig=''};
 function boutonEff(){const L=tuns();if(!L.length){msg(T('Creusez d\u2019abord un tunnel','Dig a tunnel first'));return}if(L.length===1){ordreEff(L[0]);return}G.crm=G.crm==='eff'?0:'eff';if(G.crm)msg(T('Touchez le tunnel à effondrer','Tap the tunnel to collapse'));G.sig=''}
 function toucher(w){const t=G.crm;if(t==='eff'){G.crm=0;G.sig='';const c=tuns().sort((a,b)=>dSeg(a,w.x,w.y)-dSeg(b,w.x,w.y))[0];if(c&&dSeg(c,w.x,w.y)<TS*5)ordreEff(c);else msg(T('Aucun tunnel ici','No tunnel here'));return true}return envoie(t,w.x,w.y)}
 /* appuyer, glisser, relâcher : comme le bombardier. Un appui sans glisser reste un simple toucher. */
@@ -33513,7 +33513,7 @@ const bEff=()=>{const n=tuns().length;return mkBtn(T('Effondrer','Collapse'),n>1
   if(s.every(u=>u.type==='tunnel')){const so=s.find(occ),sf=s.some(u=>!occ(u));if(so&&!sf)for(const b of [...row.querySelectorAll('.btn')])if(/Patrouille|Patrol|Formation|Escort|Tenir|Hold|Défense|Defen|Embarquer|Board/i.test(b.textContent))b.remove();
     if(sf)bx.appendChild(mkBtn(T('Creuser un tunnel','Dig a tunnel'),T(TMAX+' cases au plus',TMAX+' tiles at most'),G.crm==='tunnel'?'act':'',()=>{G.crm=G.crm==='tunnel'?0:'tunnel';if(G.crm)msg(T('Appuyez au départ, étirez jusqu\u2019à la sortie, puis relâchez','Press at the start, drag to the end, then release'));G.sig=''},1));
     bx.appendChild(bEff());row.insertBefore(bx,row.firstChild);
-    const l=so&&so.tn?Math.hypot(so.tn[2]-so.tn[0],so.tn[3]-so.tn[1]):0;note(row,so?so.sou?T('Sous terre, invisible : ','Underground, unseen: ')+Math.floor(so.ts/TS)+' / '+Math.round(l/TS)+T(' cases',' tiles'):so.pl>=2?T('Il ressort…','Coming out…'):T('Il plonge…','Diving…'):tuns().length?tuns().some(gene)?T('Tunnel prêt : écartez le tunnelier avant d\u2019effondrer','Tunnel ready: move the borer away before collapsing'):T('Tunnel prêt : effondrez-le quand vous voulez','Tunnel ready: collapse it whenever you want'):T('Creuse sous terre, ressort, puis le sol s\u2019effondre et l\u2019eau remplit la tranchée','Digs underground, comes out, then the ground collapses and water fills the trench'))}
+    const l=so&&so.tn?Math.hypot(so.tn[2]-so.tn[0],so.tn[3]-so.tn[1]):0;note(row,so?so.sou?T('Sous terre, invisible : ','Underground, unseen: ')+Math.floor(so.ts/TS)+' / '+Math.round(l/TS)+T(' cases',' tiles'):so.pl>=2?T('Il ressort…','Coming out…'):T('Il plonge…','Diving…'):tuns().length?tuns().some(gene)?T('Tunnel prêt : écartez le tunnelier avant d\u2019effondrer','Tunnel ready: move the borer away before collapsing'):T('Tunnel prêt : effondrez-le quand vous voulez','Tunnel ready: collapse it whenever you want'):T('Vos unités terrestres passent par le tunnel tant qu\u2019il n\u2019est pas effondré','Your ground units can use the tunnel until it is collapsed'))}
   }catch(e){ffErr('engins, panneau',e)}return r}}
 let cle='';{const o=uiTick;uiTick=function(){const r=o.apply(this,arguments);try{const k=G.sel.filter(u=>u.team===0&&(u.type==='tunnel'||u.type==='drague')).map(u=>u.id+'.'+(u.sou?1+Math.floor((u.ts||0)/TS):0)+'.'+(u.dl?1:0)+(u.pl?u.pl<1?'p':'s':'')).join()+(G.crm||'')+tuns().map(t=>t.i+(gene(t)?'g':'')).join();if(k!==cle){cle=k;G.sig=''}}catch(e){}return r}}
 /* ---------- à l'écran : ligne de la drague, tunnel de son camp, bourrelet de terre au-dessus de l'engin ---------- */
@@ -33878,12 +33878,12 @@ function nuage(P,t,d){const A=P.filter(p=>!wetAt(p.x,p.y)),n=A.length;if(!n)retu
 /* entrée d'un tunnel : elle disparaît avec lui, ou avec l'engin perdu avant la fin */
 let tt=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);try{if(G&&hote()&&G.tra&&(G.t-tt>.4||G.t<tt)){tt=G.t;if(G.tra.some(e=>e.k===1)){const T=new Set((G.tun||[]).map(t=>t.i)),n=G.tra.length;G.tra=G.tra.filter(e=>e.k!==1||(e.tn?T.has(e.tn):G.units.some(u=>u.id===e.u&&!u.dead)));}}}catch(e){ffErr('tranchées',e)}return r}}
 /* ---------- en ligne ---------- */
-{const o=dHostSnap;dHostSnap=function(P){const S=o.apply(this,arguments);if(S&&P)try{const A=G.tra||[],h=A.map(e=>e.i+'.'+e.v).join(),B=(G.tun||[]).filter(t=>t.tm===P.seat),hb=B.map(t=>t.i).join(),re=(S.n|0)%200===7;
+{const o=dHostSnap;dHostSnap=function(P){const S=o.apply(this,arguments);if(S&&P)try{const A=G.tra||[],h=A.map(e=>e.i+'.'+e.v).join(),B=(G.tun||[]).filter(t=>t.tm===P.seat),hb=B.map(t=>t.i+':'+(t.oc||[]).map(o=>o.u.id).join('.')).join(),re=(S.n|0)%200===7;
   if(h!==(P.trh||'')||re&&A.length){P.trh=h;S.tra=A.map(e=>[e.i,e.k,e.x0,e.y0,e.x1,e.y1,e.R,Math.round((G.t-e.t)*100),Math.round(e.tau*100),e.v])}
-  if(hb!==(P.tuh||'')||re&&B.length){P.tuh=hb;S.tun=B.map(t=>[t.i,Math.round(t.x0),Math.round(t.y0),Math.round(t.x1),Math.round(t.y1)])}}catch(e){ffErr('tranchées, envoi',e)}return S}}
+  if(hb!==(P.tuh||'')||re&&B.length){P.tuh=hb;S.tun=B.map(t=>[t.i,Math.round(t.x0),Math.round(t.y0),Math.round(t.x1),Math.round(t.y1),(t.oc||[]).map(o=>o.u.id)])}}catch(e){ffErr('tranchées, envoi',e)}return S}}
 {const o=dGuestApply;dGuestApply=function(S){const r=o.apply(this,arguments);if(S)try{
   if(S.tra){const V=new Map(L().map(e=>[e.i,e]));G.tra=S.tra.map(a=>{let e=V.get(a[0]);if(!e){e={i:a[0],k:a[1],x0:a[2],y0:a[3],x1:a[4],y1:a[5],R:a[6],t:G.t-a[7]/100,tau:a[8]/100,v:a[9]};pose(e)}else if(e.v!==a[9]){e.x0=a[2];e.y0=a[3];e.x1=a[4];e.y1=a[5];e.v=a[9]}return e})}
-  if(S.tun){G.tun=S.tun.map(a=>({i:a[0],x0:a[1],y0:a[2],x1:a[3],y1:a[4],tm:0}));G.sig=''}}catch(e){ffErr('tranchées, réception',e)}return r}}
+  if(S.tun){G.tun=S.tun.map(a=>({i:a[0],x0:a[1],y0:a[2],x1:a[3],y1:a[4],tm:0,ids:a[5]||[]}));G.sig=''}}catch(e){ffErr('tranchées, réception',e)}return r}}
 window.__v351={ajoute,droite,nuage,RT};
 }
 /* ===================== v355 : pistes, moissonneuses, visée au doigt, roche percée (31 déc. 2026) =====================
@@ -34057,6 +34057,119 @@ aiPipes=function(tm){const A=G.ais[tm],dz=G.units.filter(u=>u.team===tm&&u.type=
 let t1=0,t2=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);try{if(!G||G.over||inv())return r;if(G.t<t1)t1=t2=0;if(G.t-t1>.4){t1=G.t;limitePC()}
   if(G.t-t2>1){t2=G.t;const n=(t2|0)%6;if(ia(n)&&!(G.elim&&G.elim[n]))passage(n)}}catch(e){ffErr('v355',e)}return r}}
 window.__v355={perceRoche,tombe,zones,passage,champs,nPC,ligneB,V,mode,coupe,PCMAX,TUNMAX};
+}
+/* ===================== v356 : on passe par les tunnels (31 déc. 2026) =====================
+   Theo : « Ajouter 5 cases de portée aux tunneliers. Tant que le tunnelier n'a pas fait sauter le tunnel, des unités passent par le tunnel : infanterie,
+   véhicules terrestres de l'usine, usine d'armement, hôpital, PC (sauf camion PC). À l'intérieur elles ne sont pas visibles ; si un joueur tire ou frappe
+   l'entrée ou la sortie, le tunnel saute avec tout le monde dedans. »
+   Tout se passe chez l'hôte. Un tunnel prêt (G.tun) reçoit : oc : [{u, s, d}] unités sous terre (hors de G.units ; s : distance depuis leur entrée, d : 0 entrées par x0,y0, 1 par x1,y1),
+   g : [t, t] heure à laquelle chaque bouche est de nouveau libre, b : [bouche, bouche] cibles sans place dans G.blds (type 'tunb', 1 PV), vu : 1 dès qu'une unité y est passée.
+   Unité : u.tv = {i, d, n} en route vers une bouche (ordre 'move' ordinaire) ; u.tp = {i, d, ph, ...} sur la rampe (1 elle descend, 3 elle remonte), affichée par u.pl comme le tunnelier.
+   Invité : G.tun[].ids (ses unités dedans), G.tbo : bouches des autres joueurs. */
+{
+const T=(f,e)=>window.__L&&window.__L.lang==='en'?e:f,inv=()=>nvGuest(),RL=48;
+Object.defineProperty(BT,'tunb',{configurable:true,enumerable:false,writable:true,value:{n:'Entrée de tunnel',w:1,h:1,hp:1,cost:0,bt:1,sight:0,makes:[],bp:1}});
+const M=window.__v346,liste=()=>G.tun||(G.tun=[]),nb=t=>t.ids?t.ids.length:(t.oc||[]).length,tunI=i=>(G.tun||[]).find(t=>t.i===i);
+/* ---------- qui passe : infanterie et véhicules terrestres des usines, de l'hôpital et du PC ---------- */
+let OK=null;const BAT=['barracks','factory','armsfac','heavyfac','hospital','hq'];
+function types(){if(OK)return OK;OK=new Set();const F=typeof FAC!=='undefined'?FAC:null;for(const b of BAT)for(const t of BT[b].makes||[])OK.add(t);for(const t in UT)if(BAT.includes(UT[t].by))OK.add(t);
+  for(const t of [...OK]){const d=UT[t];if(!d||d.item||!d.sp||d.air||isAir(t)||isDrn(t)||isNav(t)||['mcv','tunnel','jet','bomber','b52','idrone','geran','gerbera','drone','fpv'].includes(t))OK.delete(t)}return OK}
+const passe=u=>!!u&&u.k==='u'&&!u.dead&&!u.rail&&!u.cvp&&!u.parked&&!u.tp&&!u.sou&&u.type!=='mcv'&&u.type!=='tunnel'&&(isInf(u.type)||types().has(u.type))&&!flying(u);
+/* ---------- géométrie ---------- */
+const bout=(t,d)=>d?[t.x1,t.y1]:[t.x0,t.y0],lon=t=>Math.hypot(t.x1-t.x0,t.y1-t.y0)||1,sens=(t,d)=>{const l=lon(t),k=d?-1:1;return [(t.x1-t.x0)/l*k,(t.y1-t.y0)/l*k]};
+const dRampe=(x0,y0,ux,uy,x,y)=>{const f=clamp((x-x0)*ux+(y-y0)*uy,0,RL);return Math.hypot(x-x0-ux*f,y-y0-uy*f)};
+const pres=(L,x,y,r)=>{let b=null,bd=r;for(const t of L)for(const d of [0,1]){const [X,Y]=bout(t,d),[ux,uy]=sens(t,d),l=dRampe(X,Y,ux,uy,x,y);if(l<bd){bd=l;b={t,d}}}return b};
+const miens=()=>(G.tun||[]).filter(t=>t.tm===0),libre=(x,y)=>{const k=(y/TS|0)*MW+(x/TS|0);return x>TS&&y>TS&&x<WW-TS&&y<WH-TS&&G.blk[k]===0&&!(G.wat&&G.wat[k])};
+/* ---------- ordre ---------- */
+function envoyer(us,t,d){let n=0;for(const u of us){if(!passe(u))continue;try{breakForm([u])}catch(e){}u.mis=null;const [x,y]=bout(t,d);moveTo(u,x,y);u.tv={i:t.i,d,n:0,t:G.t};n++}return n}
+function ordre(us,t,d){us=us.filter(passe);if(!us.length)return false;const [x,y]=bout(t,d);if(inv())dQueueSend({c:'cn',a:'p',ids:us.map(u=>u.id),i:t.i,d});else envoyer(us,t,d);ping(x,y,'#5cc8ff');msg(us.length>1?T(us.length+' unités prennent le tunnel',us.length+' units take the tunnel'):T('L\u2019unité prend le tunnel','The unit takes the tunnel'));return true}
+/* bouche la plus proche du groupe */
+const cote=(t,us)=>{let a=0,b=0;for(const u of us){a+=dist(u.x,u.y,t.x0,t.y0);b+=dist(u.x,u.y,t.x1,t.y1)}return b<a?1:0};
+/* ---------- marche : approche, rampe, dessous, sortie ---------- */
+const vit=u=>Math.max(26,UT[u.type].sp||0),reste=(u,t,d)=>{const [x,y]=bout(t,d);return dist(u.x,u.y,x,y)};
+function approche(u){const v=u.tv,t=tunI(v.i);if(!t||!passe(u)){u.tv=null;return}const [x,y]=bout(t,v.d),o=u.order,l=dist(u.x,u.y,x,y);
+  if(o&&(o.t!=='move'||u.gx!=null&&Math.hypot(u.gx-x,u.gy-y)>2)){u.tv=null;return}/* autre ordre entre-temps */
+  if(l<34||l<64&&(!o||G.t-(v.pt||G.t)>1.2)){if(G.t>=((t.g||(t.g=[0,0]))[v.d]||0))entre(u,t,v.d);return}
+  if(l<64){if(!v.pt)v.pt=G.t}else v.pt=0;
+  if(!o&&G.t-v.t>.5){if(++v.n>4){u.tv=null;if(u.team===0)msg(T('Entrée du tunnel inaccessible','The tunnel entrance cannot be reached'));return}v.t=G.t;moveTo(u,x,y);if(!u.order)v.t=G.t+1}}
+function entre(u,t,d){const [ux,uy]=sens(t,d),[x,y]=bout(t,d),X=x+ux*RL,Y=y+uy*RL;u.tv=null;u.order=null;u.path=null;u.dep=0;t.vu=1;t.g[d]=G.t+(u.r*2+10)/vit(u);u.tp={i:t.i,d,ph:1,x:u.x,y:u.y,X,Y,l:Math.max(RL,Math.hypot(X-u.x,Y-u.y)),p:0}}
+const tourne=(u,a,dt)=>{const w=wrapA(a-u.a);u.a+=clamp(w,-5*dt,5*dt);if(u.ta!=null)u.ta+=clamp(wrapA(u.a-u.ta),-5*dt,5*dt)};
+function rampe(u,dt){const j=u.tp,t=tunI(j.i);if(!t){u.tp=null;u.pl=0;return}const v=vit(u)*.8,[ux,uy]=sens(t,j.d);u.mv=1;u.path=null;
+  if(j.ph===1){j.p=Math.min(1,j.p+v*dt/j.l);u.x=j.x+(j.X-j.x)*j.p;u.y=j.y+(j.Y-j.y)*j.p;tourne(u,Math.atan2(j.Y-j.y,j.X-j.x),dt);const [x,y]=bout(t,j.d),f=((u.x-x)*ux+(u.y-y)*uy)/RL;u.pl=f>.02?Math.min(.999,f):0;
+    if(j.p>=1){u.tp=null;u.pl=0;u.mv=0;u.order=null;const i=G.units.indexOf(u);if(i>=0)G.units.splice(i,1);const s=G.sel.indexOf(u);if(s>=0)G.sel.splice(s,1);u.x=j.X;u.y=j.Y;(t.oc||(t.oc=[])).push({u,s:RL,d:j.d});G.sig=''}return}
+  /* elle remonte vers l'autre bout */
+  const [x,y]=bout(t,1-j.d),L=RL+10;j.p=Math.min(1,j.p+v*dt/L);const s=-RL+L*j.p;u.x=x+ux*s;u.y=y+uy*s;u.a=Math.atan2(uy,ux);if(u.ta!=null)u.ta=u.a;const f=(s+RL)/RL;u.pl=f<1?2+clamp(f,0,.999):0;
+  if(j.p>=1){u.tp=null;u.pl=0;u.mv=0;const o=u.order;if(!o||o.auto){const c=place(t,j.d);if(c)moveTo(u,c[0],c[1])}}}
+/* places autour de la sortie : cases libres et reliées, les plus proches d'un point un peu devant la bouche */
+function place(t,d){const [x,y]=bout(t,1-d),[ux,uy]=sens(t,d),fx=x+ux*TS*2.4,fy=y+uy*TS*2.4,k0=(y/TS|0)*MW+(x/TS|0),vu=new Set([k0]),q=[k0],C=[];
+  for(let h=0;h<q.length&&q.length<170;h++){const k=q[h],i=k%MW,j=k/MW|0;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=i+a,Y=j+b,n=Y*MW+X;if(X<1||Y<1||X>=MW-1||Y>=MH-1||vu.has(n)||G.blk[n]!==0||G.wat&&G.wat[n])continue;vu.add(n);q.push(n)}}
+  const R=(t.pl=(t.pl||[]).filter(e=>G.t-e[1]<9&&e[1]<=G.t)),pris=new Set(R.map(e=>e[0]));for(const u of G.units)if(!u.dead&&!u.path&&!u.tp&&!flying(u))pris.add((u.y/TS|0)*MW+(u.x/TS|0));
+  for(const k of q){const X=(k%MW+.5)*TS,Y=((k/MW|0)+.5)*TS;if(pris.has(k)||dRampe(x,y,-ux,-uy,X,Y)<TS*1.1)continue;C.push([Math.hypot(X-fx,Y-fy),X,Y,k])}
+  if(!C.length)return null;C.sort((a,b)=>a[0]-b[0]);R.push([C[0][3],G.t]);return [C[0][1],C[0][2]]}
+function dessous(t,dt){const O=t.oc;if(!O||!O.length)return;const l=lon(t);for(let i=0;i<O.length;i++){const o=O[i],u=o.u;let a=l;for(let k=i-1;k>=0;k--)if(O[k].d===o.d){a=O[k].s-O[k].u.r-u.r-4;break}
+    if(o.s<l-RL)o.s=Math.max(o.s,Math.min(l-RL,a,o.s+vit(u)*dt));const [x,y]=bout(t,o.d),[ux,uy]=sens(t,o.d);u.x=x+ux*o.s;u.y=y+uy*o.s;
+    if(o.s<l-RL-.01)continue;const e=1-o.d,[X,Y]=bout(t,e);if(G.t<((t.g||(t.g=[0,0]))[e]||0))continue;
+    if(!libre(X,Y)){/* bouche fermée (mur, bâtiment, eau) : demi-tour, si l'autre est ouverte */const [A,B]=bout(t,o.d);if(!libre(A,B)){if(!t.bm&&t.tm===0){t.bm=1;msg(T('Tunnel bouché des deux côtés : libérez une entrée','Tunnel blocked at both ends: clear an entrance'))}continue}o.d=e;o.s=RL;if(t.tm===0&&!(G.t-(t.dm||-9)<8)){t.dm=G.t;msg(T('Sortie bouchée : les unités font demi-tour','Exit blocked: the units turn back'))}O.splice(i--,1);O.push(o);continue}
+    O.splice(i--,1);t.g[e]=G.t+(u.r*2+12)/vit(u);t.bm=0;u.order=null;u.path=null;u.dead=0;u.a=Math.atan2(uy,ux);if(u.ta!=null)u.ta=u.a;u.pl=2.001;u.mv=1;u.tp={i:t.i,d:o.d,ph:3,p:0};G.units.push(u);G.sig=''}}
+{const o=updUnit;updUnit=function(u,dt){if(u&&u.tp&&!u.dead&&!inv()){try{return rampe(u,dt)}catch(e){ffErr('passage du tunnel',e,u);u.tp=null;u.pl=0}}return o.apply(this,arguments)}}
+/* ---------- le tunnel saute ---------- */
+/* appelé par effondrer() : tous ceux qui sont dedans ou sur la rampe meurent */
+window.__tunMort=t=>{let n=0;const l=t.oc||[];t.oc=[];for(const o of l){o.u.dead=0;G.units.push(o.u);o.u.quiet=1;o.u.hp=0;kill(o.u);n++}for(const u of G.units.slice())if(u.tp&&u.tp.i===t.i&&!u.dead){u.hp=0;kill(u);n++}for(const b of t.b||[]){b.dead=1;b.hp=0}return n};
+function saute(t,d,par){if(!liste().includes(t))return;const n=M.effondrer(t,1,d);if(t.tm===0)msg(n?T('Tunnel touché : il saute avec '+n+(n>1?' unités':' unité')+' à l\u2019intérieur','Tunnel hit: it blows up with '+n+(n>1?' units':' unit')+' inside'):T('Tunnel touché : il s\u2019effondre','Tunnel hit: it collapses'));else if(par===0)msg(T('Tunnel ennemi détruit','Enemy tunnel destroyed'));G.sig=''}
+/* cibles : une par bouche, visibles seulement de ceux qui regardent là */
+function bouches(t){if(!t.b||t.b.some(b=>b.dead))t.b=[0,1].map(d=>{const [x,y]=bout(t,d);return {id:G.nid++,k:'b',type:'tunb',bou:t.i,d,team:t.tm,tx:x/TS|0,ty:y/TS|0,w:1,h:1,x,y,hp:1,mhp:1,prog:1,q:[],cd:0,a:0,r:16,bp:1}});return t.b}
+const toutes=()=>inv()?G.tbo||[]:(G.tun||[]).flatMap(t=>t.b||[]);
+window.__bouche=id=>toutes().find(b=>b.id===id&&!b.dead)||null;
+/* tirs directs : 1 PV, ou un simple impact (certaines armes ne font rien aux bâtiments) */
+let KD=0;{const o=kill;kill=function(e){if(e&&e.bou!=null){if(!inv()&&!e.dead){const t=tunI(e.bou),s=e.lastHit&&e.lastHit.src;e.dead=1;if(t)saute(t,e.d,s?s.team:null)}return}KD++;try{return o.apply(this,arguments)}finally{KD--}}}
+/* frappes : obus, bombes, missiles, drones, charges ; pas l'explosion d'une unité ou d'un bâtiment détruit à côté, ni celle d'un autre tunnel */
+const AT=[];{const o=boom;boom=function(x,y,s){if(!KD&&s>=.65&&G&&G.tun&&G.tun.length&&!inv()&&!window.__tunC){const b=pres(G.tun,x,y,s>=2.4?TS*3:s>=1.4?TS*2:s>=.9?TS*1.2:TS*.8);if(b)AT.push(b)}return o.apply(this,arguments)}}
+/* ---------- armées de l'ordinateur : elles visent une bouche en vue par où des unités sont passées, sauf si le tunnel passe sous leur base ---------- */
+const dSeg=(t,x,y)=>{const a=t.x1-t.x0,b=t.y1-t.y0,f=clamp(((x-t.x0)*a+(y-t.y0)*b)/(a*a+b*b||1),0,1);return Math.hypot(x-t.x0-a*f,y-t.y0-b*f)};
+function ordi(){const IA=(G.aiTeams||[]).filter(t=>!(G.elim&&G.elim[t]));if(!IA.length)return;for(const t of G.tun){if(!t.vu)continue;for(const tm of IA){if(!foe(tm,t.tm)||G.blds.some(b=>b.team===tm&&!b.dead&&dSeg(t,b.x,b.y)<TS*2+(b.w+b.h)*TS/4))continue;
+    for(const b of bouches(t)){if(!teamSees(tm,b.x,b.y))continue;let n=0;for(const u of G.units){if(n>2)break;if(u.team!==tm||u.dead||u.tp||flying(u)||isNav(u.type)||!(UT[u.type].dmg>0)||u.order&&!(u.order.t==='amove')||dist(u.x,u.y,b.x,b.y)>(UT[u.type].rng||0)+TS*5||!canHit(u,b))continue;u.order={t:'atk',tg:b,auto:1,hx:u.x,hy:u.y};u.path=null;u.rp=0;n++}}}}}
+let ti=0,tz=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);if(!G||inv())return r;try{
+  if(AT.length){const l=AT.splice(0);if(!G.over)for(const b of l)if(liste().includes(b.t))saute(b.t,b.d,null)}
+  if(!G.tun||!G.tun.length){if(G.t-tz>1||G.t<tz){tz=G.t;for(const u of G.units)if(u.tv)u.tv=null}return r}
+  for(const t of G.tun.slice()){for(const b of bouches(t))if(b.lastHit&&!b.dead){kill(b);break}if(G.tun.includes(t))dessous(t,dt)}
+  for(const u of G.units)if(u.tv&&!u.dead)approche(u);
+  if(!G.over&&(G.t-ti>1.3||G.t<ti)){ti=G.t;ordi()}}catch(e){ffErr('tunnels',e)}return r}}
+/* une armée éliminée perd ses tunnels et ceux qui sont dedans */
+{const o=defeatTeam;defeatTeam=function(tm){for(const t of (G.tun||[]).filter(t=>t.tm===tm)){window.__tunMort(t);G.tun=G.tun.filter(q=>q!==t)}return o.apply(this,arguments)}}
+/* ---------- en ligne ---------- */
+{const o=dHostCmd;dHostCmd=function(c,P){if(!c||c.c!=='cn'||c.a!=='p')return o.apply(this,arguments);const t=tunI(c.i);if(!t||t.tm!==P.seat||!Array.isArray(c.ids))return;envoyer(c.ids.slice(0,400).map(i=>G.units.find(u=>u.id===i&&u.team===P.seat)).filter(Boolean),t,c.d?1:0)}}
+{const o=dHostSnap;dHostSnap=function(P){const S=o.apply(this,arguments);if(S&&P)try{const A=(G.tun||[]).filter(t=>t.tm!==P.seat&&t.b),h=A.map(t=>t.i).join(),re=(S.n|0)%200===11;if(h!==(P.tbh||'')||re&&A.length){P.tbh=h;S.tbo=A.map(t=>[t.b[0].id,t.b[1].id,t.x0,t.y0,t.x1,t.y1,t.tm].map(Math.round))}}catch(e){ffErr('tunnels, envoi',e)}return S}}
+{const o=dGuestApply;dGuestApply=function(S){const av=G&&G.tun;const r=o.apply(this,arguments);if(S&&G)try{
+  if(S.tbo){const V=new Map((G.tbo||[]).map(b=>[b.id,b]));G.tbo=S.tbo.flatMap(a=>{const t={x0:a[2],y0:a[3],x1:a[4],y1:a[5]};return [0,1].map(d=>V.get(a[d])||{id:a[d],k:'b',type:'tunb',bou:0,d,t,team:dsw(a[6]),tx:(d?a[4]:a[2])/TS|0,ty:(d?a[5]:a[3])/TS|0,w:1,h:1,x:d?a[4]:a[2],y:d?a[5]:a[3],hp:1,mhp:1,prog:1,q:[],cd:0,a:0,r:16,bp:1})});for(const b of V.values())if(!G.tbo.includes(b)){b.dead=1;b.hp=0}}
+  /* un de ses tunnels a sauté sans qu'il l'ait demandé */
+  if(S.tun&&av)for(const t of av)if(!G.tun.some(q=>q.i===t.i)&&!t.eff){const n=(t.ids||[]).length;msg(n?T('Tunnel touché : il saute avec '+n+(n>1?' unités':' unité')+' à l\u2019intérieur','Tunnel hit: it blows up with '+n+(n>1?' units':' unit')+' inside'):T('Tunnel touché : il s\u2019effondre','Tunnel hit: it collapses'))}}catch(e){ffErr('tunnels, réception',e)}return r}}
+/* ---------- commandes du joueur ---------- */
+/* la bouche ennemie se touche comme un bâtiment */
+{const o=entityAt;entityAt=function(x,y,pad){const e=o.apply(this,arguments);if(e||!G||!G.sel.some(u=>u.team===0))return e;let b=null,bd=16+(pad||0);for(const q of toutes()){if(q.dead||!foe(q.team,0)||visAt(q.x,q.y)!==2)continue;const t=q.t||tunI(q.bou);if(!t)continue;const [ux,uy]=sens(t,q.d),l=dRampe(q.x,q.y,ux,uy,x,y);if(l<bd){bd=l;b=q}}return b}}
+const elus=()=>G.sel.filter(u=>u.team===0&&passe(u));
+/* toucher une de ses entrées avec des unités choisies : elles y vont ; les autres unités choisies ne bougent pas */
+function toucher(w,strict){if(!G||!w)return false;const pas=G.crm==='pass';if(!pas&&(G.crm||anyMode()||G.b52m))return false;const L=miens();if(pas){G.crm=0;G.sig='';const us=elus();if(!us.length)return true;const b=pres(L,w.x,w.y,TS*5);if(b)ordre(us,b.t,b.d);else msg(T('Touchez une entrée de tunnel','Tap a tunnel entrance'));return true}
+  if(!L.length)return false;const us=elus();if(!us.length)return false;const b=pres(L,w.x,w.y,14+12/(G.cam.z||1));if(!b)return false;if(strict){const e=entityAt(w.x,w.y,2);if(e&&e.k==='u'&&!G.sel.includes(e))return false}return ordre(us,b.t,b.d)}
+{const o=tap;tap=function(w){if(toucher(w,1))return;return o.apply(this,arguments)}}
+{const o=clickSelect;clickSelect=function(w,shift){if(!shift&&toucher(w,1))return;return o.apply(this,arguments)}}
+{const o=orderAt;orderAt=function(w,kind){if(kind!=='amove'&&toucher(w))return;return o.apply(this,arguments)}}
+/* effondrer avec du monde dedans : il faut le demander deux fois */
+let cf=null;window.__tunConf=t=>{const n=nb(t)+(inv()?0:G.units.filter(u=>u.tp&&u.tp.i===t.i&&!u.dead).length),now=performance.now();if(!n||cf&&cf.i===t.i&&now-cf.t<6000){cf=null;t.eff=1;return true}cf={i:t.i,t:now};msg(n>1?T(n+' de vos unités sont dans ce tunnel : appuyez encore pour l\u2019effondrer quand même',n+' of your units are in this tunnel: press again to collapse it anyway'):T('Une de vos unités est dans ce tunnel : appuyez encore pour l\u2019effondrer quand même','One of your units is in this tunnel: press again to collapse it anyway'));return false};
+/* bouton : un seul tunnel, on y va ; plusieurs, on touche l'entrée voulue */
+{const o=buildPanel;buildPanel=function(){const r=o.apply(this,arguments);try{const L=miens(),row=$('row');if(L.length&&row&&G.sel.length){const us=elus();if(us.length)row.appendChild(mkBtn(T('Prendre le tunnel','Take the tunnel'),L.length>1?T('Touchez une entrée','Tap an entrance'):T('Vers l\u2019autre bout','To the other end'),G.crm==='pass'?'act':'',()=>{const A=miens(),s=elus();if(!A.length||!s.length)return;if(A.length===1){ordre(s,A[0],cote(A[0],s));return}G.crm=G.crm==='pass'?0:'pass';if(G.crm)msg(T('Touchez l\u2019entrée de tunnel à prendre','Tap the tunnel entrance to take'));G.sig=''},1))}}catch(e){ffErr('tunnels, panneau',e)}return r}}
+/* unités choisies avant d'entrer : choisies de nouveau à la sortie, si le joueur n'a rien choisi d'autre */
+let grp=new Set(),av=new Set();function suivi(){const ded=new Set();for(const t of miens())if(t.ids)for(const i of t.ids)ded.add(i);else for(const o of t.oc||[])ded.add(o.u.id);
+  const S=G.sel.filter(u=>u.k==='u'),ids=new Set(S.map(u=>u.id));for(const i of av)if(ded.has(i)&&!ids.has(i))grp.add(i);
+  if(grp.size){if(G.sel.length&&![...ids].some(i=>grp.has(i)||av.has(i))||!G.sel.length&&[...av].some(i=>!ded.has(i)&&G.units.some(u=>u.id===i))||G.sel.some(u=>u.k!=='u'))grp.clear();
+    else{for(const i of [...grp])if(!ded.has(i)){grp.delete(i);const u=G.units.find(u=>u.id===i&&u.team===0&&!u.dead);if(u&&!G.sel.includes(u)){G.sel.push(u);ids.add(i);G.sig=''}}}}av=ids}
+{const o=uiTick;uiTick=function(){try{if(G)suivi()}catch(e){}return o.apply(this,arguments)}}
+/* ---------- repères à l'écran ---------- */
+function anneau(x,y,ux,uy,c,z){const p=.5+.5*Math.sin(performance.now()/260),r=(13+3*p)/Math.max(.7,z);ctx.lineWidth=2.4/z;ctx.strokeStyle='rgba('+c+','+(.55+.4*p)+')';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();const k=8/Math.max(.7,z),a=r+k*.7;ctx.beginPath();ctx.moveTo(x-ux*(a+k)-uy*k,y-uy*(a+k)+ux*k);ctx.lineTo(x-ux*a,y-uy*a);ctx.lineTo(x-ux*(a+k)+uy*k,y-uy*(a+k)-ux*k);ctx.stroke()}
+{const o=drawMissiles;drawMissiles=function(){const r=o.apply(this,arguments);try{const L=miens(),E=toutes();if(!L.length&&!E.length)return r;const z=G.cam.z||1,ps=L.length&&elus().length;ctx.save();ctx.lineCap='round';
+  for(const t of L){if(ps)for(const d of [0,1]){const [x,y]=bout(t,d),[ux,uy]=sens(t,d);anneau(x,y,ux,uy,'120,212,255',z)}const n=nb(t);if(n){const x=(t.x0+t.x1)/2,y=(t.y0+t.y1)/2,k=14/z;ctx.save();ctx.textAlign='center';ctx.font='700 '+k+'px IBM Plex Mono,monospace';ctx.lineWidth=k*.26;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#bfeaff';isoA(null,x,y);const s=n+T(n>1?' unités':' unité',n>1?' units':' unit');ctx.strokeText(s,x,y);ctx.fillText(s,x,y);isoZ();ctx.restore()}}
+  if(G.sel.some(u=>u.team===0&&u.k==='u'&&(UT[u.type].dmg>0||u.type==='caesar'||u.type==='kodiak')))for(const b of E){if(b.dead||!foe(b.team,0)||visAt(b.x,b.y)!==2)continue;const t=b.t||tunI(b.bou);if(!t)continue;const [ux,uy]=sens(t,b.d);anneau(b.x,b.y,ux,uy,'255,106,87',z)}
+  ctx.restore()}catch(e){}return r}}
+window.__v356={passe,types,envoyer,ordre,cote,saute,toutes,bouches,pres,toucher,suivi,get grp(){return grp}};
 }
 let last=performance.now();
 function loop(now){
