@@ -18194,7 +18194,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v358';
+const GAME_VER='v359';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -34519,13 +34519,16 @@ function sandboxV1(){
   setTimeout(()=>msg('Mode test : niveau 5, tous les bâtiments, 2 unités par catégorie, 500 000 crédits'),400);
 }
 
-/* ===================== v351 : in-game tutorial, in English (30 Dec 2026) =====================
-   A guided practice game on the Arabia map: no AI, one small training outpost to destroy.
+/* ===================== v359 : in-game tutorial, French and English, five levels (31 Dec 2026) =====================
+   A guided practice game on the Arabia map: no AI, two training targets. From the first building to the nuclear rocket
+   (level 5), with the v357 rules: required buildings (LV_REQ), reserve of 3 command trucks.
+   Text follows the game language (L(french, english)). Research, construction and bomb loading are sped up.
    Game rules and online play are unchanged (the tutorial is solo and is never saved). */
 {
 const touch=()=>!window.matchMedia||matchMedia('(pointer:coarse)').matches;
-const say=(t,m)=>touch()?t:m;
-const TUT={on:false,i:0,lang:null,base:null,foe:null,t0:0,cam0:null,el:null,mk:null,hl:null,min:false,end:false};
+const TAP=(t,m)=>touch()?t:m;
+const EN_=()=>!!(window.__L&&window.__L.lang==='en'),L=(f,e)=>EN_()?e:f,LL=a=>{if(typeof a==='function')a=a();return Array.isArray(a)?L(a[0],a[1]):a};
+const TUT={on:false,i:0,base:null,foe:null,t0:0,cam0:null,el:null,mk:null,hl:null,min:false,end:false};
 
 /* ---------- helpers ---------- */
 const mine=t=>G.units.filter(u=>u.team===0&&u.type===t&&!u.dead);
@@ -34536,108 +34539,209 @@ const fighters=()=>G.sel.filter(s=>s.k==='u'&&s.team===0&&(s.type==='rifle'||s.t
 const panelOpen=()=>SB.el&&(sbDocked()||SB.el.classList.contains('open'));
 const tabBtn=i=>SB.el&&SB.el.querySelectorAll('.sbt button')[i];
 const cell=t=>{const c=SB.el&&SB.cells.find(x=>x[0]===t);return c?c[1]:null};
-const lookAt=e=>{if(!e)return;G.cam.x=e.x-W/G.cam.z/2;G.cam.y=e.y-H/G.cam.z/2;clampCam()};
+/* centre of the part of the map that the card leaves free */
+const lookAt=e=>{if(!e)return;const c=TUT.el&&!TUT.el.hidden?TUT.el.getBoundingClientRect():null,r=cv.getBoundingClientRect();let X=W/2;if(c&&c.width&&c.right<r.left+r.width*.55)X=((c.right-r.left+r.width-(r.width<900?80:0))/2)*W/r.width;G.cam.x=e.x-X/G.cam.z;G.cam.y=e.y-H/G.cam.z/2;clampCam()};
 
 /* where to point while the player builds something */
 function buildAim(type){
   const tab=SBCATS.findIndex(c=>c[2].includes(type));
-  if(G.place&&G.place.type===type)return {hint:say('Now tap a free spot close to your Command Post.','Now click a free spot close to your Command Post.')};
+  if(G.place&&G.place.type===type)return {hint:TAP(L('Touche un endroit libre près de ton PC.','Now tap a free spot close to your HQ.'),L('Clique sur un endroit libre près de ton PC.','Now click a free spot close to your HQ.'))};
   if(!selHas('doz')||!panelOpen()){
     const d=mine('doz')[0];
-    return {world:d,hint:say('Tap your bulldozer to open the build bar.','Click your bulldozer to open the build bar.')};
+    return {world:d,hint:L('Sélectionne ton bulldozer pour ouvrir la barre de construction.','Select your bulldozer to open the build bar.')};
   }
-  if(SB.tab!==tab||SB.prod)return {dom:tabBtn(tab),hint:'Open the highlighted tab.'};
-  return {dom:cell(type),hint:'Choose the highlighted building.'};
-}
-function waitAim(type){
-  const b=bld(type);if(!b)return buildAim(type);
-  const d=mine('doz')[0];
-  return {world:b,hint:'Under construction: '+Math.floor(b.prog*100)+'%. If nothing moves, select the bulldozer, then '+say('tap','click')+' the site.',world2:d};
+  if(SB.tab!==tab||SB.prod)return {dom:tabBtn(tab),hint:L('Ouvre l’onglet encadré.','Open the highlighted tab.')};
+  return {dom:cell(type),hint:L('Choisis le bâtiment encadré.','Choose the highlighted building.')};
 }
 function trainAim(b,u){
   const s=bld(b);
   if(!selHas(b)||!panelOpen()){
-    return {world:s,hint:say('Tap','Click')+' your '+(b==='barracks'?'Barracks':'Factory')+'.'};
+    return {world:s,hint:({barracks:L('Sélectionne ta caserne.','Select your Barracks.'),factory:L('Sélectionne ton usine.','Select your Factory.'),hq:L('Sélectionne ton poste de commandement.','Select your Command Post.')})[b]};
   }
   const q=s.q.filter(it=>it.type===u).length;
-  return {dom:cell(u),hint:q?'In production… '+say('Tap','click')+' again to queue more.':say('Tap','Click')+' the highlighted unit.'};
+  return {dom:cell(u),hint:q?(u==='mcv'?L('En production…','In production…'):L('En production… Appuie encore pour en ajouter.','In production… Press again to queue more.')):L('Choisis l’unité encadrée.','Choose the highlighted unit.')};
 }
 
 /* the build bar tabs are written once, at start-up: write them again after a language change */
 const tabNames=()=>{if(SB.el){SB.el.querySelectorAll('.sbt button i').forEach((e,i)=>e.textContent=SBCATS[i][1]);SB.sig=''}};
-/* ---------- the steps ---------- */
+/* ---------- where to point, levels 2 to 7 ---------- */
+const oreSpot=uranium=>{const h=bld('hq');let b=null,bd=1e9;for(const o of G.ore){if(o.a<=0||(o.k==='pu')!==uranium)continue;const d=Math.hypot((o.x+.5)*TS-h.x,(o.y+.5)*TS-h.y);if(d<bd){bd=d;b=o}}return b&&{x:(b.x+.5)*TS,y:(b.y+.5)*TS}};
+const oilOK=o=>!o.w&&!o.sea&&canPlace(o.kind==='gas'?'gaswell':'well',o.x,o.y,0);
+/* nearest deposit where a well can really be built (some are out of reach or blocked); looked up once per second */
+let oilT=0,oilR=null;
+const oilBest=()=>{if(bld('well')||bld('gaswell'))return oilR;if(oilR&&performance.now()-oilT<1000)return oilR;oilT=performance.now();const h=bld('hq');let b=null,bd=1e9;
+  for(const o of G.oil){const d=Math.hypot((o.x+.5)*TS-h.x,(o.y+.5)*TS-h.y);if(d<bd&&oilOK(o)){bd=d;b=o}}
+  return oilR=b&&{x:(b.x+.5)*TS,y:(b.y+.5)*TS,gas:b.kind==='gas'}};
+const oilSpot=()=>oilBest();
+const wellType=()=>{const o=oilBest();return bld('gaswell')?'gaswell':bld('well')?'well':o&&o.gas?'gaswell':'well'};
+const allBuilt=t=>G.blds.filter(b=>b.team===0&&b.type===t&&!b.dead);
+function siteAim(type){
+  const b=allBuilt(type).find(b=>b.prog<1);
+  if(b)return {world:b,hint:L('En construction : ','Under construction: ')+Math.floor(b.prog*100)+L(' % (accéléré). Si rien ne bouge, sélectionne le bulldozer, puis le chantier.','% (sped up). If nothing moves, select the bulldozer, then the site.')};
+  const a=buildAim(type);
+  if(G.place&&G.place.type===type){
+    if(type==='mine'){a.world=oreSpot(false);a.hint=L('Pose la mine contre le gisement (flèche).','Put the Mine right next to the ore field (arrow).')}
+    if(type==='well'||type==='gaswell'){a.world=oilSpot(type==='well'?'oil':'gas');a.hint=type==='well'?L('Pose-le exactement sur le pétrole (flèche).','Put it exactly on the oil deposit (arrow).'):L('Pose-la exactement sur le gaz (flèche).','Put it exactly on the gas deposit (arrow).')}
+  }
+  return a;
+}
+const launcher=()=>bld('nlaunch');
+const freePower=()=>G.pw[0].p-G.pw[0].c;
+const hq2=()=>G.blds.filter(b=>b.team===0&&b.type==='hq'&&!b.dead)[1];
+const rowBtn=re=>[...document.querySelectorAll('#row button,#bsb button')].find(b=>b.offsetParent&&re.test(b.textContent.trim()));
+
+/* a "build this" step */
+const BUILD=(type,title,text,cash)=>({id:type,t:title,x:()=>LL(text),cash:cash||BT[type].cost+1500,build:type,
+  aim(){return siteAim(type)},done(){return built(type)}});
+/* a pair of "level up" steps: press the Level box, then wait for the research */
+const LEVEL=(n,need,unlocks)=>[
+ {id:'up'+n,t:['Passe au niveau '+n,'Level up to '+n],lv:n,cash:LVC[n]+1000,
+  x:()=>L('Le niveau '+n+' exige <b>'+need[0]+'</b> : c’est fait. '+TAP('Touche','Clique sur')+' la case <b>Niveau</b> en haut : <b>$'+money(LVC[n])+'</b>.<br><br><i>Pendant l’entraînement, l’argent est offert.</i>',
+   'Level '+n+' requires <b>'+need[1]+'</b>: done. '+TAP('Tap','Click')+' the <b>Level</b> box at the top: <b>$'+money(LVC[n])+'</b>.<br><br><i>In training, the money is on us.</i>'),
+  aim(){const m=lvMissing(n);return m.length?{hint:L('Il manque : ','Still missing: ')+m.map(x=>window.__L?window.__L.tr(x):x).join(', ')}:{dom:$('lvb')}},
+  done(){return G.lv[0]>=n||!!(G.res&&G.res.to===n)}},
+ {id:'lv'+n,t:['Niveau '+n,'Level '+n],lv:n,
+  x:()=>L('<b>Débloqué :</b> ','<b>Unlocked:</b> ')+LL(unlocks),
+  count(){return G.lv[0]>=n?L('Niveau '+n+' atteint','Level '+n+' reached'):L('Recherche : ','Research: ')+Math.floor(G.res?G.res.p/G.res.dur*100:0)+L(' % (accéléré)','% (sped up)')},
+  next:['Continuer','Continue'],ready:()=>G.lv[0]>=n}];
+
+/* ---------- the steps (each text: French, English) ---------- */
 const STEPS=[
- {t:'Welcome, Commander',
-  x:'This practice mission takes about 5 minutes. Nobody will attack your base.<br><br><b>In a real game</b> you win by destroying every enemy base, and you lose if you lose your Command Post (and its mobile truck).',
-  next:'Start'},
- {t:'Look around',
-  x:()=>say('<b>Drag</b> with one finger to move the map. <b>Pinch</b> with two fingers to zoom. You can also tap the minimap (top right).','<b>Drag</b> with the middle button, or use the arrow keys or WASD, to move the map. Use the <b>mouse wheel</b> to zoom.'),
+ {id:'hello',t:['Bienvenue, Commandant','Welcome, Commander'],
+  x:()=>L('Cet entraînement te mène de ton premier bâtiment à la <b>bombe atomique</b> (niveau 5, le dernier). Personne n’attaquera ta base.<br><br><b>Dans une vraie partie</b>, tu gagnes en détruisant tous les <b>postes de commandement</b> (PC) ennemis et leurs camions PC. Tu perds si tu n’en as plus.',
+   'This training takes you from your first building to the <b>nuclear bomb</b> (level 5, the last one). Nobody will attack your base.<br><br><b>In a real game</b> you win by destroying every enemy <b>Command Post</b> (HQ) and command truck. You lose when you have none left.'),
+  next:['Commencer','Start']},
+ {id:'look',t:['Regarder autour','Look around'],
+  x:()=>touch()?L('<b>Glisse</b> un doigt pour déplacer la carte. <b>Pince</b> avec deux doigts pour zoomer. Tu peux aussi toucher la minicarte, en haut à droite.','<b>Drag</b> with one finger to move the map. <b>Pinch</b> with two fingers to zoom. You can also tap the minimap (top right).')
+   :L('<b>Glisse</b> avec le bouton du milieu, ou utilise les flèches du clavier, pour déplacer la carte. La <b>molette</b> sert à zoomer.','<b>Drag</b> with the middle button, or use the arrow keys, to move the map. Use the <b>mouse wheel</b> to zoom.'),
   enter(){TUT.cam0={x:G.cam.x,y:G.cam.y,z:G.cam.z}},
   done(){const c=TUT.cam0;return Math.hypot(G.cam.x-c.x,G.cam.y-c.y)>120||Math.abs(G.cam.z-c.z)>.12}},
- {t:'Money',
-  x:()=>'Your <b>Harvesters</b> collect ore on their own and bring it back to the Command Post. Credits are shown at the top left.<br><br>To send one to a chosen field: select it, then '+say('tap','right-click')+' the ore.',
+ {id:'money',t:['L’argent','Money'],
+  x:()=>L('Tes <b>moissonneuses</b> ramassent le minerai toutes seules et le rapportent au poste de commandement. Tes crédits sont affichés en haut à gauche.<br><br>Pour en envoyer une sur un gisement précis : sélectionne-la, puis '+TAP('touche','fais un clic droit sur')+' le minerai.',
+   'Your <b>Harvesters</b> collect ore on their own and bring it back to the Command Post. Credits are shown at the top left.<br><br>To send one to a chosen field: select it, then '+TAP('tap','right-click')+' the ore.'),
   enter(){lookAt(bld('hq'))},
   aim(){return {world:mine('harv')[0]}},
-  next:'Got it'},
- {t:'Select your bulldozer',
-  x:()=>'The <b>bulldozer</b> builds everything. '+say('Tap','Click')+' it.',
+  next:['Compris','Got it']},
+ {id:'doz',t:['Sélectionne ton bulldozer','Select your bulldozer'],
+  x:()=>L('C’est le <b>bulldozer</b> qui construit tout. '+TAP('Touche-le','Clique dessus')+'.','The <b>bulldozer</b> builds everything. '+TAP('Tap','Click')+' it.'),
   enter(){lookAt(bld('hq'));select([])},
   aim(){return {world:mine('doz')[0]}},
   done(){return selHas('doz')}},
- {t:'Power first',
-  x:'Buildings use electricity (the ⚡ gauge at the top). Build a <b>Power plant</b> (Infra tab).',
-  aim(){return buildAim('power')},
-  done(){return !!bld('power')}},
- {t:'Construction',
-  x:'The bulldozer drives to the site and builds it. More bulldozers build faster.',
-  aim(){return waitAim('power')},
-  done(){return built('power')}},
- {t:'Barracks',
-  x:'Now build a <b>Barracks</b> (Military tab). It trains your soldiers.',
-  aim(){return buildAim('barracks')},
-  done(){return !!bld('barracks')}},
- {t:'Construction',
-  x:'Wait for the Barracks to be finished.',
-  aim(){return waitAim('barracks')},
-  done(){return built('barracks')}},
- {t:'Train 3 Riflemen',
-  x:()=>'Units are trained in their building. '+say('Tap','Click')+' <b>Rifleman</b> three times. <br><br>Tip: hold the button for 3 seconds to order as many as possible.',
+ BUILD('power',['D’abord l’électricité','Power first'],['Les bâtiments consomment de l’électricité (la jauge ⚡). Construis une <b>centrale électrique</b> (onglet Infra).','Buildings use electricity (the ⚡ gauge). Build a <b>Power plant</b> (Infra tab).']),
+ BUILD('barracks',['La caserne','Barracks'],['Construis une <b>caserne</b> (onglet Militaire). Elle forme tes soldats.','Now build a <b>Barracks</b> (Military tab). It trains your soldiers.']),
+ {id:'rifle',t:['Forme 3 fusiliers','Train 3 Riflemen'],
+  x:()=>L('Chaque unité sort de son bâtiment. '+TAP('Touche','Clique sur')+' <b>Fusilier</b> trois fois.<br><br>Astuce : garde le bouton appuyé 3 secondes pour en commander le plus possible.','Units are trained in their building. '+TAP('Tap','Click')+' <b>Rifleman</b> three times.<br><br>Tip: hold the button for 3 seconds to order as many as possible.'),
   aim(){return trainAim('barracks','rifle')},
   count(){return mine('rifle').length+' / 3'},
   done(){return mine('rifle').length>=3}},
- {t:'War factory',
-  x:'Vehicles come from the <b>Factory</b> (Military tab). Build one.',
-  aim(){return buildAim('factory')},
-  done(){return !!bld('factory')}},
- {t:'Construction',
-  x:'Wait for the Factory to be finished.',
-  aim(){return waitAim('factory')},
-  done(){return built('factory')}},
- {t:'Train 2 Tanks',
-  x:'Tanks are strong against buildings and vehicles. Order two.',
+ BUILD('factory',['L’usine','Factory'],['Les véhicules sortent de l’<b>usine</b> (onglet Militaire). Construis-en une.','Vehicles come from the <b>Factory</b> (Military tab). Build one.']),
+ {id:'tank',t:['Produis 2 chars','Train 2 Tanks'],cash:2000,
+  x:()=>L('Les chars sont forts contre les bâtiments et les véhicules. Commandes-en deux.','Tanks are strong against buildings and vehicles. Order two.'),
   aim(){return trainAim('factory','tank')},
   count(){return mine('tank').length+' / 2'},
   done(){return mine('tank').length>=2}},
- {t:'Select your army',
-  x:()=>say('<b>Press and hold</b> on empty ground, then <b>drag</b> a box around your tanks and riflemen.<br><br>Double-tap a unit to select all units of the same type on screen.','<b>Drag</b> a box around your tanks and riflemen with the left button.<br><br>Double-click a unit to select all units of the same type on screen.'),
+ {id:'army',t:['Sélectionne ton armée','Select your army'],
+  x:()=>touch()?L('<b>Garde le doigt appuyé</b> sur un sol vide, puis <b>étire</b> un cadre autour de tes chars et fusiliers.<br><br>Deux touchers rapides sur une unité : toutes celles du même type à l’écran.','<b>Press and hold</b> on empty ground, then <b>drag</b> a box around your tanks and riflemen.<br><br>Double-tap a unit to select all units of the same type on screen.')
+   :L('<b>Étire</b> un cadre autour de tes chars et fusiliers avec le bouton gauche.<br><br>Double-clic sur une unité : toutes celles du même type à l’écran.','<b>Drag</b> a box around your tanks and riflemen with the left button.<br><br>Double-click a unit to select all units of the same type on screen.'),
   enter(){closeSheet();select([]);lookAt(mine('tank')[0])},
   aim(){return {world:mine('tank')[0]}},
-  count(){return fighters()+' / 4 selected'},
+  count(){return fighters()+' / 4 '+L('sélectionnés','selected')},
   done(){return fighters()>=4}},
- {t:'Attack!',
-  x:()=>'An enemy training outpost is marked on the map. With your army selected, '+say('tap','right-click')+' the <b>enemy Command Post</b> to destroy it.<br><br>The sword button means attack-move: your units fight anything on the way.',
-  enter(){reveal();TUT.army=G.sel.slice()},
-  aim(){const f=TUT.foe;if(!fighters())return {world:mine('tank')[0]||mine('rifle')[0],hint:'Select your army again first.'};
-    return {world:f,hint:'Enemy health: '+Math.max(0,Math.ceil(f.hp/f.mhp*100))+'%'}},
-  go:['Show the enemy',()=>lookAt(TUT.foe)],
+ {id:'attack',t:['Première attaque','First attack'],
+  x:()=>L('Un avant-poste ennemi est marqué sur la carte. Avec ton armée sélectionnée, '+TAP('touche','fais un clic droit sur')+' la <b>caserne ennemie</b> pour la détruire.<br><br>Le bouton à l’épée fait avancer en attaquant tout sur le chemin.','An enemy outpost is marked on the map. With your army selected, '+TAP('tap','right-click')+' the <b>enemy Barracks</b> to destroy it.<br><br>The sword button means attack-move: your units fight anything on the way.'),
+  enter(){reveal(TUT.foe)},
+  aim(){const f=TUT.foe;if(!fighters())return {world:mine('tank')[0]||mine('rifle')[0],hint:L('Resélectionne d’abord ton armée.','Select your army again first.')};
+    return {world:f,hint:L('Vie de la cible : ','Enemy health: ')+Math.max(0,Math.ceil(f.hp/f.mhp*100))+' %'}},
   done(){return TUT.foe.dead||TUT.foe.hp<=0}},
+ BUILD('mine',['La mine','Mine'],['Une <b>mine</b> (onglet Ressources) rapporte de l’argent sans moissonneuse. Elle doit toucher un gisement.','A <b>Mine</b> (Resources tab) earns money without harvesters. It must touch an ore field.']),
+ BUILD('turret',['La tourelle','Turret'],['Une <b>tourelle</b> (onglet Défense) tire toute seule sur les ennemis. '+TURRET_MAX+' au maximum par joueur.','A <b>Turret</b> (Defense tab) shoots enemies on its own. '+TURRET_MAX+' at most per player.']),
+
+ ...LEVEL(2,['la centrale électrique, la caserne et l’usine','a Power plant, a Barracks and a Factory'],
+  ['char lourd, VCI, sniper, drones kamikazes et intercepteurs, médecin. Bâtiments : <b>usine d’armement</b>, <b>raffinerie</b>, puits ou usine GNL, garage de réparation, hôpital.','heavy tank, armored carrier, sniper, kamikaze and interceptor drones, medic. Buildings: <b>Armaments factory</b>, <b>Refinery</b>, Well or LNG plant, Repair garage, Hospital.']),
+ {id:'mcv',t:['La réserve de camions PC','Command truck reserve'],cash:4500,
+  x:()=>L('Un <b>camion PC</b> fonde une nouvelle base. Tu n’en as que <b>3 pour toute la partie</b> (niveaux 2, 3 et 4), de plus en plus chers. La case <b>PC</b> en haut montre combien il en reste à chacun.<br><br>Commande un camion PC à ton poste de commandement.','A <b>command truck</b> starts a new base. You only get <b>3 for the whole game</b> (at levels 2, 3 and 4), each more expensive. The <b>HQ</b> box at the top shows how many everyone has left.<br><br>Order a command truck at your Command Post.'),
+  enter(){lookAt(bld('hq'));select([])},
+  aim(){return trainAim('hq','mcv')},
+  done(){return mine('mcv').length>0||!!hq2()}},
+ {id:'deploy',t:['Déploie le deuxième PC','Deploy your second HQ'],
+  x:()=>L('Sélectionne le camion, envoie-le sur un terrain dégagé, puis appuie sur <b>Déployer</b>. Tant qu’il te reste un PC, tu n’as pas perdu : garde-les loin l’un de l’autre.','Select the truck, send it to open ground, then press <b>Deploy</b>. You are not beaten while you still have one HQ, so keep them far apart.'),
+  aim(){const b=hq2(),u=mine('mcv')[0];
+    if(b)return {world:b,hint:L('Installation : ','Setting up: ')+Math.floor(b.prog*100)+' %'};
+    if(!u)return null;if(!G.sel.includes(u))return {world:u,hint:TAP(L('Touche','Tap'),L('Clique sur','Click'))+L(' le camion PC.',' the command truck.')};
+    return {dom:rowBtn(/^(Déployer|Deploy)/),hint:L('Appuie sur Déployer. S’il refuse, avance le camion.','Press Deploy. If it refuses, move the truck a little.')}},
+  done(){const b=hq2();return !!b&&b.prog>=1}},
+ BUILD('refinery',['La raffinerie','Refinery'],['Construis une <b>raffinerie</b> (onglet Ressources). Elle est exigée pour le niveau 3.','Build a <b>Refinery</b> (Resources tab). It is required for level 3.']),
+ {id:'oil',t:['Pétrole ou gaz','Oil or gas'],cash:3000,
+  x:()=>L('Construis un <b>puits</b> sur un gisement de pétrole, ou une <b>usine GNL</b> sur un gisement de gaz (onglet Ressources).<br><br>Dans une vraie partie, relie-le à la raffinerie par une <b>conduite</b> tracée au bulldozer : c’est ce qui rapporte.','Build a <b>Well</b> on an oil deposit, or an <b>LNG plant</b> on a gas deposit (Resources tab).<br><br>In a real game, link it to the refinery with a <b>pipeline</b> laid by the bulldozer: that is what earns money.'),
+  aim(){const t=wellType(),a=siteAim(t);if(!a.world&&!a.dom)a.world=oilSpot(t==='well'?'oil':'gas');return a},
+  done(){return built('well')||built('gaswell')}},
+ BUILD('armsfac',['L’usine d’armement','Armaments factory'],['L’<b>usine d’armement</b> (onglet Militaire) produit les <b>drones</b> et les <b>mines</b>. Exigée pour le niveau 3.','The <b>Armaments factory</b> (Military tab) makes <b>drones</b> and land <b>mines</b>. Required for level 3.']),
+
+ ...LEVEL(3,['la raffinerie et l’usine d’armement','a Refinery and an Armaments factory'],
+  ['avion de chasse, hélicoptère de combat, Chinook, drones TB2 et FPV, antiaériens. Bâtiments : <b>centrale nucléaire</b>, <b>aéroport</b>, <b>Patriot</b>, et le port sur les cartes avec de l’eau.','fighter jet, combat helicopter, Chinook, TB2 and FPV drones, anti-aircraft vehicles. Buildings: <b>Nuclear plant</b>, <b>Airport</b>, <b>Patriot</b>, and the Naval base on water maps.']),
+ BUILD('nuke',['La centrale nucléaire','Nuclear plant'],['La <b>centrale nucléaire</b> (onglet Infra) donne beaucoup de courant et accélère la recherche de 30 %. Exigée pour le niveau 4.','The <b>Nuclear plant</b> (Infra tab) gives a lot of power and speeds up research by 30%. Required for level 4.']),
+ BUILD('airport',['L’aéroport','Airport'],['L’<b>aéroport militaire</b> (onglet Militaire) est grand : dézoome pour trouver la place. Il produit, répare et réarme les avions. Exigé pour le niveau 4 (un port le remplace sur les cartes avec de l’eau).','The <b>Military airport</b> (Military tab) is large: zoom out to find room. It builds, repairs and rearms aircraft. Required for level 4 (a Naval base also counts on water maps).']),
+ BUILD('patriot',['Le Patriot','Patriot'],['Le <b>Patriot</b> (onglet Défense) abat les avions et les missiles balistiques, mais pas la bombe atomique. 6 au maximum.','The <b>Patriot</b> (Defense tab) shoots down aircraft and ballistic missiles, but not the nuclear bomb. 6 at most.']),
+
+ ...LEVEL(4,['la centrale nucléaire et l’aéroport','a Nuclear plant and an Airport'],
+  ['lance-missiles, canon CAESAR, commandos, hacker, satellite, char du génie. Bâtiments : <b>usine d’armement lourd</b>, <b>service secret</b>, tourelle Gatling, brouilleur anti-drone. Et les améliorations C4, Renforcer et Portée.','rocket launcher, CAESAR gun, commandos, hacker, satellite, engineering tank. Buildings: <b>Heavy armaments factory</b>, <b>Secret service</b>, Gatling turret, Anti-drone jammer. Plus the C4, armor and range upgrades.']),
+ BUILD('heavyfac',['L’usine d’armement lourd','Heavy armaments factory'],['L’<b>usine d’armement lourd</b> (onglet Militaire) produit l’artillerie à longue portée. Exigée pour le niveau 5.','The <b>Heavy armaments factory</b> (Military tab) builds long-range artillery. Required for level 5.']),
+ BUILD('spy',['Le service secret','Secret service'],['Le <b>service secret</b> (onglet Infra) donne le <b>satellite</b> pour voir l’ennemi, et les hackers. Exigé pour le niveau 5.','The <b>Secret service</b> (Infra tab) gives you the <b>satellite</b> to watch the enemy, and hackers. Required for level 5.']),
+
+ ...LEVEL(5,['l’usine d’armement lourd et le service secret','a Heavy armaments factory and a Secret service'],
+  ['bombardier furtif, B-52, lanceur balistique mobile, essaim de drones, tunnelier, porte-avions et sous-marin. Bâtiments : <b>silo de missile</b> et <b>lanceur de fusée nucléaire</b>. C’est le dernier niveau.','stealth bomber, B-52, mobile ballistic launcher, drone swarm, tunnel borer, carrier and submarine. Buildings: <b>Missile silo</b> and <b>Nuclear rocket launcher</b>. This is the last level.']),
+ {id:'tunnel',t:['Le tunnelier','Tunnel borer'],
+  x:()=>L('Le <b>tunnelier</b> (usine d’armement lourd) creuse un tunnel de 4 à 25 cases, même sous la roche ou une base ennemie. Tes soldats et véhicules y passent sans être vus : sélectionne-les, puis '+TAP('touche','clique sur')+' l’entrée.<br><br>Attention : un seul tir sur une entrée fait sauter le tunnel et tous ceux qui sont dedans.','The <b>tunnel borer</b> (Heavy armaments factory) digs a tunnel of 4 to 25 tiles, even under rock or an enemy base. Your soldiers and vehicles go through unseen: select them, then '+TAP('tap','click')+' the entrance.<br><br>Careful: a single shot at an entrance blows up the tunnel and everyone inside.'),
+  next:['Compris','Got it']},
+ BUILD('silo',['Le silo de missile','Missile silo'],['Le <b>silo de missile</b> (onglet Militaire) prépare et tire des <b>missiles balistiques</b>. Les Patriot ennemis peuvent les intercepter.','The <b>Missile silo</b> (Military tab) prepares and fires <b>ballistic missiles</b>. Enemy Patriots can shoot them down.']),
+ {id:'power2',t:['Du courant pour la bombe','Power for the bomb'],cash:5000,
+  x:()=>L('Le lanceur a besoin de <b>'+money(NL_PW)+' ⚡ libres</b>. Construis d’autres <b>centrales nucléaires</b> (onglet Infra).','The launcher needs <b>'+money(NL_PW)+' ⚡ of free power</b>. Build more <b>Nuclear plants</b> (Infra tab).'),
+  aim(){return freePower()>=NL_PW?null:siteAim('nuke')},
+  count(){return L('Courant libre : ','Free power: ')+money(Math.max(0,freePower()))+' / '+money(NL_PW)+' ⚡'},
+  done(){return freePower()>=NL_PW}},
+ BUILD('nlaunch',['Le lanceur nucléaire','Nuclear launcher'],()=>['Construis le <b>lanceur de fusée nucléaire</b> (onglet Militaire). Il coûte $'+money(BT.nlaunch.cost)+' : dans une vraie partie, protège-le bien.','Build the <b>Nuclear rocket launcher</b> (Military tab). It costs $'+money(BT.nlaunch.cost)+': in a real game, protect it well.'],24000),
+ {id:'uranium',t:['L’uranium','Uranium'],
+  x:()=>L('Chaque bombe demande de l’<b>uranium</b> (le minerai vert lumineux). Sélectionne une <b>moissonneuse</b>, puis '+TAP('touche','fais un clic droit sur')+' le gisement.<br><br><i>Dans une vraie partie, il faut rapporter 2 chargements complets au PC. Ici, la première pelletée suffit.</i>','Each bomb needs <b>uranium</b> (the glowing green ore). Select a <b>Harvester</b>, then '+TAP('tap','right-click')+' the field.<br><br><i>In a real game it must bring 2 full loads back to the HQ. In training, the first scoop is enough.</i>'),
+  aim(){const h=mine('harv');if(!h.length)return null;
+    if(!selHas('harv'))return {world:h[0],hint:L('Sélectionne une moissonneuse.','Select a harvester.')};return {world:oreSpot(true),hint:L('Envoie-la sur l’uranium.','Now send it to the uranium.')}},
+  count(){return L('Uranium à bord : ','Uranium on board: ')+Math.floor(mine('harv').reduce((a,u)=>a+(u.pu||0),0))+' / 150'},
+  done(){const ok=(G.pu||[0])[0]>0||mine('harv').some(u=>(u.pu||0)>=150);if(ok)G.pu[0]=PU_BOMB;return ok}},
+ {id:'load',t:['Chargement de la bombe','Loading the bomb'],
+  x:()=>L('La bombe se charge seule tant que la base a assez de courant. Dans une vraie partie, il faut <b>5 minutes</b> ; ici, c’est bien plus rapide.','The bomb loads on its own while the base has enough power. In a real game it takes <b>5 minutes</b>; training is much faster.'),
+  aim(){return {world:launcher()}},
+  count(){const b=launcher();return b.nb?L('Bombe prête !','Bomb ready!'):L('Chargement : ','Loading: ')+Math.floor((b.nt||0)/NL_RL*100)+' %'},
+  done(){return !!launcher().nb}},
+ {id:'launch',t:['Feu !','Launch!'],
+  x:()=>L('Une grande base ennemie est maintenant marquée. <b>1.</b> '+TAP('Touche','Clique sur')+' ton lanceur. <b>2.</b> Appuie sur <b>Lancer ☢</b>. <b>3.</b> '+TAP('Touche','Clique sur')+' le PC ennemi.<br><br>L’explosion détruit tout dans un rayon de '+Math.round(NB_R/TS)+' cases, tes unités aussi, et rien ne peut l’intercepter.','A large enemy base is now marked. <b>1.</b> '+TAP('Tap','Click')+' your launcher. <b>2.</b> Press <b>Launch ☢</b>. <b>3.</b> '+TAP('Tap','Click')+' the enemy HQ.<br><br>The blast destroys everything in an '+Math.round(NB_R/TS)+'-tile radius, your units too, and cannot be intercepted.'),
+  enter(){reveal(TUT.hq);select([])},
+  aim(){const b=launcher();
+    if(G.ms.some(m=>m.kind==='nbomb'&&m.team===0))return {world:TUT.hq,hint:L('La bombe est en route…','Bomb on its way…')};
+    if(!b.nb)return {world:b,hint:L('Rechargement : ','Reloading: ')+Math.floor((b.nt||0)/NL_RL*100)+' %'};
+    if(G.nmode)return {world:TUT.hq,hint:L('Choisis le PC ennemi.','Pick the enemy HQ.')};
+    if(!G.sel.includes(b))return {world:b,hint:L('Sélectionne ton lanceur.','Select your launcher.')};
+    return {dom:rowBtn(/(Launch|Lancer).*\u2622/),hint:L('Appuie sur Lancer ☢.','Press Launch ☢.')}},
+  done(){return TUT.hq.dead||TUT.hq.hp<=0}},
 ];
-const TIPS='<ul><li><b>Level up</b>: build the required buildings, then tap the <b>Level</b> box at the top to unlock stronger units.</li>'+
- '<li><b>Command posts</b>: you only get 3 more command trucks per game. The HQ box at the top shows what everyone has left.</li>'+
- '<li><b>More money</b>: add Mines, oil wells and extra Harvesters.</li>'+
- '<li><b>Rally point</b>: select a building, then press and hold the ground for 1 second (mouse too).</li>'+
+const TIPS=()=>L(
+ '<ul><li><b>Monter de niveau</b> : construis les bâtiments exigés, puis touche la case <b>Niveau</b>. La recherche est plus longue dans une vraie partie.</li>'+
+ '<li><b>Camions PC</b> : 3 pour toute la partie, ne les gaspille pas.</li>'+
+ '<li><b>Plus d’argent</b> : ajoute des mines, des puits et des moissonneuses.</li>'+
+ '<li><b>Point de ralliement</b> : sélectionne un bâtiment, puis garde le sol appuyé 1 seconde.</li>'+
+ '<li><b>Chaque unité</b> est expliquée dans l’<b>encyclopédie</b> du menu.</li>'+
+ '<li><b>Entre amis</b> : crée ou rejoins une partie en ligne depuis le menu.</li></ul>',
+ '<ul><li><b>Level up</b>: build the required buildings, then tap the <b>Level</b> box. Research takes longer in a real game.</li>'+
+ '<li><b>Command trucks</b>: 3 for the whole game, do not waste them.</li>'+
+ '<li><b>More money</b>: add Mines, Wells and Harvesters.</li>'+
+ '<li><b>Rally point</b>: select a building, then press and hold the ground for 1 second.</li>'+
  '<li><b>Every unit</b> is explained in the <b>Encyclopedia</b> in the main menu.</li>'+
- '<li><b>With friends</b>: host or join an online game from the main menu.</li></ul>';
+ '<li><b>With friends</b>: host or join an online game from the main menu.</li></ul>');
+
+/* index of the first step of a level */
+const firstOf=n=>STEPS.findIndex(s=>s.lv===n);
+const levelOf=i=>{for(let k=i;k>=0;k--)if(STEPS[k].lv)return STEPS[k].lv;return 1};
+const saved=()=>{try{return Math.min(5,+localStorage.getItem('ff_tuto_lv')||1)}catch(e){return 1}};
+/* go straight to a level: the earlier steps are done for the player */
+function jump(n){const to=firstOf(n);let g=0;while(TUT.on&&!TUT.end&&TUT.i<to&&g++<STEPS.length)skip();lookAt(bld('hq'));select([])}
 
 /* ---------- card, marker, highlight ---------- */
 function css(){
@@ -34650,7 +34754,7 @@ function css(){
 #tut .hn{margin-top:6px;color:#8be0ff;font-weight:600}
 #tut .ct{margin-top:4px;font:500 12px var(--mono)}
 #tut .bt{display:flex;gap:6px;flex-wrap:wrap;position:sticky;bottom:-9px;margin:4px -2px -9px;padding:5px 2px 9px;background:#111713}
-#tut .bt button{padding:6px 12px;border-radius:5px;border:1px solid var(--line);background:var(--panel2);font:700 13px var(--display);letter-spacing:.08em;text-transform:uppercase}
+#tut .bt button.nx{order:-1}#tut .bt button{padding:6px 12px;border-radius:5px;border:1px solid var(--line);background:var(--panel2);font:700 13px var(--display);letter-spacing:.08em;text-transform:uppercase}
 #tut .bt button.go{background:#e6b53c;border-color:#e6b53c;color:#1a1405}
 #tut ul{margin:6px 0 0;padding-left:16px}#tut li{margin:3px 0}
 #tut.min .bd{display:none}
@@ -34667,7 +34771,7 @@ function css(){
 }
 function ui(){
   css();if(TUT.el)return;
-  const app=$('app'),c=document.createElement('div');c.id='tut';c.setAttribute('role','dialog');c.setAttribute('aria-label','Tutorial');
+  const app=$('app'),c=document.createElement('div');c.id='tut';c.setAttribute('role','dialog');c.setAttribute('aria-label','Tutorial / Didacticiel');
   for(const n of ['pointerdown','pointerup','wheel','touchstart','contextmenu'])c.addEventListener(n,e=>e.stopPropagation(),{passive:true});
   const m=document.createElement('div');m.id='tutmk';m.innerHTML='<i></i><b>▼</b>';m.hidden=true;
   app.appendChild(c);app.appendChild(m);TUT.el=c;TUT.mk=m;
@@ -34675,20 +34779,22 @@ function ui(){
 function btn(box,label,cls,fn){const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();fn()};box.appendChild(b)}
 function draw(){
   const c=TUT.el,s=STEPS[TUT.i];c.innerHTML='';
-  const hd=document.createElement('header');hd.innerHTML='<small>'+(TUT.end?'DONE':'TUTORIAL · '+(TUT.i+1)+' / '+STEPS.length)+'</small>';
-  btn(hd,TUT.min?'▢':'—','mn',()=>{TUT.min=!TUT.min;draw()});hd.lastChild.setAttribute('aria-label',TUT.min?'Show':'Hide');
-  btn(hd,'✕','x',quit);hd.lastChild.setAttribute('aria-label','Exit tutorial');
+  const hd=document.createElement('header');hd.innerHTML='<small>'+(TUT.end?L('TERMINÉ','DONE'):L('NIVEAU ','LEVEL ')+levelOf(TUT.i)+' · '+(TUT.i+1)+' / '+STEPS.length)+'</small>';
+  btn(hd,EN_()?'FR':'EN','lg',flip);hd.lastChild.setAttribute('aria-label',EN_()?'Français':'English');
+  btn(hd,TUT.min?'▢':'—','mn',()=>{TUT.min=!TUT.min;draw()});hd.lastChild.setAttribute('aria-label',TUT.min?L('Afficher','Show'):L('Réduire','Hide'));
+  btn(hd,'✕','x',quit);hd.lastChild.setAttribute('aria-label',L('Quitter le didacticiel','Exit tutorial'));
   c.appendChild(hd);c.classList.toggle('min',TUT.min&&!TUT.end);
   const bd=document.createElement('div');bd.className='bd';
   const bt=document.createElement('div');bt.className='bt';
   if(TUT.end){
-    bd.innerHTML='<h3>Mission complete!</h3>You know the basics. A few tips for your first real game:'+TIPS;
-    btn(bt,'Back to menu','go',quit);
+    bd.innerHTML=L('<h3>Mission accomplie !</h3>Tu es passé du niveau 1 à la bombe atomique. Quelques conseils pour ta première vraie partie :','<h3>Mission complete!</h3>You went from level 1 to the nuclear bomb. A few tips for your first real game:')+TIPS();
+    btn(bt,L('Retour au menu','Back to menu'),'go',quit);
   }else{
-    bd.innerHTML='<h3>'+s.t+'</h3><div>'+(typeof s.x==='function'?s.x():s.x)+'</div><div class="ct"></div><div class="hn"></div>';
-    if(s.next)btn(bt,s.next,'go',advance);
-    if(s.go)btn(bt,s.go[0],'go',s.go[1]);
-    if(!s.next&&TUT.i<STEPS.length-1)btn(bt,'Skip','',skip);
+    bd.innerHTML='<h3>'+LL(s.t)+'</h3><div>'+LL(s.x)+'</div><div class="ct"></div><div class="hn"></div>';
+    if(s.next){btn(bt,LL(s.next),'go',()=>{if(!s.ready||s.ready())advance()});bt.lastChild.className='go nx'}
+    btn(bt,L('Me montrer','Show me'),'',()=>{if(TUT.target)lookAt(TUT.target)});bt.lastChild.className='sh';
+    if(TUT.i===0){const n=saved();if(n>1)btn(bt,L('Reprendre au niveau ','Resume level ')+n,'',()=>jump(n));else btn(bt,L('Aller au niveau 2','Skip to level 2'),'',()=>jump(2))}
+    else if(!s.next&&TUT.i<STEPS.length-1)btn(bt,L('Passer','Skip'),'',skip);
   }
   bd.appendChild(bt);c.appendChild(bd);
 }
@@ -34705,30 +34811,49 @@ function point(e){
   m.hidden=false;m.style.left=x+'px';m.style.top=y+'px';
 }
 
+/* French / English switch: the whole game follows, as with the menu buttons */
+function flip(){if(!window.__L)return;window.__L.setLang(EN_()?'fr':'en');tabNames();if(G)G.sig='';try{SB.sig='';SB.ptsig=null;sbRender()}catch(e){}draw()}
+
 /* ---------- flow ---------- */
 function enter(i){
-  TUT.i=i;TUT.min=false;TUT.wait=0;highlight(null);const s=STEPS[i];if(s.enter)s.enter();draw();
+  TUT.i=i;TUT.min=false;TUT.wait=0;TUT.target=null;highlight(null);G.place=null;/* the last building is placed: a stray tap must not add another */const s=STEPS[i];
+  if(s.cash&&G.cr[0]<s.cash)G.cr[0]=s.cash;/* training grant */
+  if(s.lv)try{localStorage.setItem('ff_tuto_lv',String(s.lv))}catch(e){}
+  if(s.enter)s.enter();draw();
 }
 function advance(){if(TUT.i<STEPS.length-1)enter(TUT.i+1);else finish()}
 /* "Skip" does the step for the player, so that the next ones stay possible */
+function make(t){
+  if(built(t))return;const hq=bld('hq');let b=bld(t);const d=BT[t];
+  if(!b){const put=(tx,ty)=>{if(!b&&canPlace(t,tx,ty,0))b=placeBld(t,0,tx,ty)};
+    G.cr[0]+=d.cost;
+    if(t==='well'||t==='gaswell'){for(const o of G.oil)if(!b)put(o.x,o.y)}
+    for(let r=4;r<60&&!b;r++)for(let k=0;k<64&&!b;k++){const a=k/64*6.283;put(Math.round(hq.tx+Math.cos(a)*r),Math.round(hq.ty+Math.sin(a)*r))}
+    /* no free valid spot (deposit too far): place it anyway, for training only */
+    for(let r=5;r<60&&!b;r++)for(let k=0;k<64&&!b;k++){const a=k/64*6.283,tx=Math.round(hq.tx+Math.cos(a)*r),ty=Math.round(hq.ty+Math.sin(a)*r);
+      if(tx<2||ty<2||tx+d.w>MW-2||ty+d.h>MH-2)continue;let ok=true;for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)if(G.blk[(ty+j)*MW+tx+i])ok=false;if(ok){G.cr[0]-=d.cost;b=mkBld(t,0,tx,ty,0)}}}
+  if(b)b.prog=1;updPower();
+}
 function skip(){
-  const i=TUT.i,hq=bld('hq');
-  const make=(t,w,h)=>{let b=bld(t);if(!b){const d=BT[t];for(let r=4;r<30&&!b;r++)for(let k=0;k<32&&!b;k++){const a=k/32*6.283,tx=Math.round(hq.tx+Math.cos(a)*r),ty=Math.round(hq.ty+Math.sin(a)*r);
-      if(canPlace(t,tx,ty,0))b=placeBld(t,0,tx,ty)}}if(b){b.prog=1;updPower()}G.place=null};
+  const i=TUT.i,s=STEPS[i],hq=bld('hq');G.place=null;
   const train=(t,n)=>{while(mine(t).length<n){const p=adjFree(hq,hq.x+80+mine(t).length*30,hq.y+120+(t==='tank'?50:0));mkUnit(t,0,p.x,p.y)}};
-  const t=STEPS[i].t,d=mine('doz')[0];
-  if(i===3&&d)select([d]);
-  if(i===4||i===5)make('power');
-  if(i===6||i===7)make('barracks');
-  if(i===8){const b=bld('barracks');if(b)b.q.length=0;train('rifle',3)}
-  if(i===9||i===10)make('factory');
-  if(i===11){const b=bld('factory');if(b)b.q.length=0;train('tank',2)}
-  if(i===12)select(mine('tank').concat(mine('rifle')));
+  if(s.lv&&G.lv[0]<s.lv){G.lv[0]=s.lv;G.res=null;G.sig=''}
+  if(s.build)make(s.build);
+  if(s.id==='doz'){const d=mine('doz')[0];if(d)select([d])}
+  if(s.id==='rifle'){const b=bld('barracks');if(b)b.q.length=0;train('rifle',3)}
+  if(s.id==='tank'){const b=bld('factory');if(b)b.q.length=0;train('tank',2)}
+  if(s.id==='army')select(mine('tank').concat(mine('rifle')));
+  if(s.id==='mcv'&&!mine('mcv').length&&!hq2()){const b=hq;for(let i=b.q.length-1;i>=0;i--)if(b.q[i].type==='mcv')b.q.splice(i,1);const p=adjFree(hq,hq.x+200,hq.y+200);mkUnit('mcv',0,p.x,p.y);if(G.pcU)G.pcU[0]++}
+  if(s.id==='deploy'){const u=mine('mcv')[0];if(u)mcvDeploy(u);const b=hq2();if(b)b.prog=1;updPower()}
+  if(s.id==='oil')make(wellType());
+  if(s.id==='power2')for(let k=0;k<5&&freePower()<NL_PW;k++){const n=allBuilt('nuke').length;for(let r=5;r<60&&allBuilt('nuke').length===n;r++)for(let a=0;a<64;a++){const tx=Math.round(hq.tx+Math.cos(a/64*6.283)*r),ty=Math.round(hq.ty+Math.sin(a/64*6.283)*r);if(canPlace('nuke',tx,ty,0)){G.cr[0]+=BT.nuke.cost;placeBld('nuke',0,tx,ty).prog=1;break}}updPower()}
+  if(s.id==='uranium')G.pu[0]=PU_BOMB;
+  if(s.id==='load'){const b=launcher();b.nb=1;b.nt=0}
   advance();
 }
 function finish(){
   TUT.end=true;G.over=1;highlight(null);TUT.mk.hidden=true;closeSheet();select([]);
-  try{localStorage.setItem('ff_tuto_done','1')}catch(e){}
+  try{localStorage.setItem('ff_tuto_done5','1');localStorage.removeItem('ff_tuto_lv')}catch(e){}
   draw();
 }
 function tick(){
@@ -34739,8 +34864,12 @@ function tick(){
   if(TUT.end||overlayOn){TUT.mk.hidden=true;highlight(null);return}
   const s=STEPS[TUT.i];
   if(G.cr[0]<2000)G.cr[0]=2000;/* the practice game never runs out of money */
-  const a=s.aim?s.aim():null;
-  highlight(a&&a.dom);point(a&&a.world);
+  if(s.id==='launch'&&G.pu[0]<PU_BOMB)G.pu[0]=PU_BOMB;/* a missed shot can be tried again */
+  let a=s.aim?s.aim():null;
+  /* a placement left over from another building takes every tap: point at the Cancel button */
+  if(G.place&&(s.build||s.aim)&&G.place.type!==s.build&&!(s.id==='oil'&&/well/.test(G.place.type))&&!(s.id==='power2'&&G.place.type==='nuke')&&!(a&&a.dom)&&$('cx')&&!$('cx').hidden)a={dom:$('cx'),hint:L('Appuie d’abord sur Annuler : un autre bâtiment attend d’être posé.','Press Cancel first: another building is waiting to be placed.')};
+  highlight(a&&a.dom);point(a&&a.world);TUT.target=a&&a.world;
+  {const sh=TUT.el.querySelector('.sh');if(sh)sh.hidden=!TUT.target;const nx=TUT.el.querySelector('.nx');if(nx)nx.hidden=!!(s.ready&&!s.ready())}
   const hn=TUT.el.querySelector('.hn'),ct=TUT.el.querySelector('.ct');
   if(hn){const h=a&&a.hint||'';if(hn.textContent!==h)hn.textContent=h}
   if(ct){const v=s.count?s.count():'';if(ct.textContent!==v)ct.textContent=v}
@@ -34749,6 +34878,16 @@ function tick(){
 }
 setInterval(()=>{try{tick()}catch(e){console.warn('tutorial',e)}},100);
 
+/* training speed: research, construction and bomb loading (only during the tutorial) */
+{const o=updRes;updRes=function(dt){return o.call(this,TUT.on?dt*6:dt)}}
+{const o=updNL;updNL=function(dt){return o.call(this,TUT.on?dt*10:dt)}}
+{const o=update;update=function(dt){
+  if(!TUT.on)return o.apply(this,arguments);
+  const sites=G.blds.filter(b=>b.team===0&&b.prog<1).map(b=>[b,b.prog]);
+  const r=o.apply(this,arguments);
+  for(const [b,p] of sites)if(b.prog>p&&b.prog<1)b.prog=Math.min(.999,b.prog+(b.prog-p)*3);
+  return r}}
+
 /* ---------- practice game ---------- */
 function setup(){
   G.aiTeams=[];delete G._sv;G.tuto=1;
@@ -34756,37 +34895,45 @@ function setup(){
   for(let i=G.blds.length-1;i>=0;i--){const b=G.blds[i];if(b.team!==0&&b.team!==NEU){markBld(b,0);G.blds.splice(i,1)}}
   G.cr[0]=5000;G.lv[0]=1;
   const hq=G.blds.find(b=>b.team===0&&b.type==='hq');
-  /* training outpost: a weakened command post and two riflemen, towards the centre of the map */
-  const ang=Math.atan2(MH/2-hq.ty,MW/2-hq.tx),d=BT.hq;let f=null;
-  for(let r=26;r<60&&!f;r+=2)for(const da of [0,.25,-.25,.5,-.5,.9,-.9]){const tx=Math.round(hq.tx+Math.cos(ang+da)*r),ty=Math.round(hq.ty+Math.sin(ang+da)*r);
-    if(tx<4||ty<4||tx>MW-8||ty>MH-8)continue;let ok=true;
-    for(let j=-1;j<=d.h&&ok;j++)for(let i=-1;i<=d.w&&ok;i++){const k=(ty+j)*MW+tx+i;if(G.blk[k]||(G.wat&&G.wat[k])||G.oreAt[k]>=0||G.oilAt[k]>=0)ok=false}
-    if(ok){f=mkBld('hq',1,tx,ty,1);break}}
-  if(!f)f=mkBld('hq',1,clamp(hq.tx+20,4,MW-8),hq.ty,1);
-  f.mhp=f.hp=900;TUT.foe=f;
+  /* two training targets towards the centre: a small outpost (barracks), and a far base for the bomb */
+  const ang=Math.atan2(MH/2-hq.ty,MW/2-hq.tx);
+  const spot=(t,r0,team)=>{const d=BT[t];for(let r=r0;r<r0+50;r+=2)for(const da of [0,.2,-.2,.4,-.4,.7,-.7,1.1,-1.1]){const tx=Math.round(hq.tx+Math.cos(ang+da)*r),ty=Math.round(hq.ty+Math.sin(ang+da)*r);
+      if(tx<4||ty<4||tx>MW-8||ty>MH-8)continue;let ok=true;
+      for(let j=-1;j<=d.h&&ok;j++)for(let i=-1;i<=d.w&&ok;i++){const k=(ty+j)*MW+tx+i;if(G.blk[k]||(G.wat&&G.wat[k])||G.oreAt[k]>=0||G.oilAt[k]>=0)ok=false}
+      if(ok)return mkBld(t,team,tx,ty,1)}
+    return mkBld(t,team,clamp(hq.tx+Math.round(Math.cos(ang)*r0),4,MW-8),clamp(hq.ty+Math.round(Math.sin(ang)*r0),4,MH-8),1)};
+  const f=TUT.foe=spot('barracks',26,1);
   for(const s of [-1,1]){const p=adjFree(f,f.x+s*70,f.y+80);mkUnit('rifle',1,p.x,p.y)}
+  const e=TUT.hq=spot('hq',75,1);
+  mkBld('factory',1,clamp(e.tx+5,4,MW-8),e.ty,1);mkBld('barracks',1,e.tx,clamp(e.ty+5,4,MH-8),1);
+  /* a uranium field close to the base */
+  if(!G.ore.some(o=>o.k==='pu'&&o.a>0&&Math.hypot(o.x-hq.tx,o.y-hq.ty)<30)){
+    for(const da of [2,-2,1.6,-1.6,2.6,-2.6]){const x=Math.round(hq.tx+Math.cos(ang+da)*19),y=Math.round(hq.ty+Math.sin(ang+da)*19);
+      if(x<6||y<6||x>MW-6||y>MH-6)continue;const n=G.ore.length;mkOre(x,y,3,'pu');if(G.ore.length>n+3)break}}
+  oilR=null;
+  /* no deposit can be used from this base: add one */
+  if(!G.oil.some(oilOK))for(let r=12,ok=0;r<34&&!ok;r++)for(let k=0;k<32&&!ok;k++){const x=Math.round(hq.tx+Math.cos(k/32*6.283)*r),y=Math.round(hq.ty+Math.sin(k/32*6.283)*r);if(x>2&&y>2&&x<MW-3&&y<MH-3&&canPlace('bunker',x,y,0)&&G.oreAt[y*MW+x]<0){G.oilAt[y*MW+x]=G.oil.length;G.oil.push({x,y,w:null,kind:'oil'});ok=1}}
   updPower();updateVis();select([]);lookAt(hq);
 }
-/* the enemy outpost stays visible once it has been announced */
-function reveal(){TUT.shown=true}
-{const o=updateVis;updateVis=function(){o.apply(this,arguments);if(TUT.on&&TUT.shown&&TUT.foe&&G.vis){
-  const f=TUT.foe;for(let j=-4;j<f.h+4;j++)for(let i=-4;i<f.w+4;i++){const x=f.tx+i,y=f.ty+j;if(x>=0&&y>=0&&x<MW&&y<MH)G.vis[y*MW+x]=2}}}}
+/* an enemy target stays visible once it has been announced */
+function reveal(f){TUT.shown.push(f);updateVis()}
+{const o=updateVis;updateVis=function(){o.apply(this,arguments);if(TUT.on&&TUT.shown&&G.vis)for(const f of TUT.shown)
+  for(let j=-5;j<f.h+5;j++)for(let i=-5;i<f.w+5;i++){const x=f.tx+i,y=f.ty+j;if(x>=0&&y>=0&&x<MW&&y<MH)G.vis[y*MW+x]=2}}}
 
 function start(){
   const card=$('card'),go=card.querySelector('[data-d="0"]');if(!go)return;
   if(DG.on)return;
   ui();
-  TUT.lang=window.__L&&window.__L.lang;if(window.__L)window.__L.setLang('en');tabNames();
+  tabNames();
   const pf=MAPTF,tm=teamMode,sm=MAPS.small,ti=MAPS.tiny;
   MAPTF='arabia';teamMode='classic';MAPS.small=true;MAPS.tiny=false;
   try{go.click()}finally{MAPTF=pf;teamMode=tm;MAPS.small=sm;MAPS.tiny=ti}
-  TUT.on=true;TUT.end=false;TUT.shown=false;TUT.el.hidden=false;
+  TUT.on=true;TUT.end=false;TUT.shown=[];TUT.el.hidden=false;
   setup();enter(0);
 }
 function stop(){
   if(!TUT.on)return;TUT.on=false;TUT.end=false;highlight(null);
   if(TUT.el)TUT.el.hidden=true;if(TUT.mk)TUT.mk.hidden=true;
-  if(window.__L&&TUT.lang&&TUT.lang!=='en'){window.__L.setLang(TUT.lang);tabNames()}
 }
 function quit(){stop();if(G)G.over=1;showOverlay('start')}
 
@@ -34798,11 +34945,11 @@ function quit(){stop();if(G)G.over=1;showOverlay('start')}
   }
   const r=o.apply(this,arguments);
   try{const p=document.querySelector('#card .m2play');
-    if(p&&!document.getElementById('tutb')){css();const b=document.createElement('button');b.id='tutb';b.type='button';b.textContent='🎓 Tutorial · learn to play';
-      let seen=false;try{seen=!!localStorage.getItem('ff_tuto_done')}catch(e){}if(!seen)b.className='new';
+    if(p&&!document.getElementById('tutb')){css();const b=document.createElement('button');b.id='tutb';b.type='button';b.textContent='🎓 '+L('Didacticiel · Tutorial','Tutorial · learn to play');
+      let seen=false;try{seen=!!localStorage.getItem('ff_tuto_done5')}catch(e){}if(!seen)b.className='new';
       b.onclick=start;p.insertAdjacentElement('afterend',b)}}catch(e){console.warn('tutorial',e)}
   return r}}
-window.__tuto={TUT,start,STEPS,skip,advance};
+window.__tuto={TUT,start,STEPS,skip,advance,jump,flip};
 if(overlayOn)showOverlay('start');
 }
 window.__rts={sandbox,startPlace:t=>startPlace(t),nukeLaunch:(b,x,y)=>nukeLaunch(b,x,y),HPK:()=>HPK,clampCam:()=>clampCam(),shcN:()=>SHC.size,kill:e=>kill(e),boardAt:(a,b)=>boardAt(a,b),unload:a=>unload(a),vanBoom:u=>vanBoom(u),tgeConvert:(b,u)=>tgeConvert(b,u),prodMax:(t,s,f)=>prodMax(t,s,f),dq:c=>dQueueSend(c),hqPack:b=>hqPack(b),mcvDeploy:u=>mcvDeploy(u),update:()=>update,boom,addBody,GFX,nukeLaunch,nukeAt,updNL,canPlace,randTeams,droneBlast,buyC4,kill,hasC4,prodMax,launchFpv,sealN,checkDefeats,hackDur,sealInsert,ugvMine,launchRk,lineCharge,teamSees,flying,canBoard,releaseSwarm,roofHostFor,rubAt,findPath,departTrain,railOrder,patrolAt,stLoad,updTrains,railPath,setPT:t=>{PT=t},updPower,corridorEnemy,hasFast,buyFast,boardAt,unload,tap,entityAt,get G(){return G},newGame,render,uiTick,orderAt,select,canPlace,placeBld,startLevel,paintWall,placeMine,unload,toggleHold,amoveTo,mkUnit,buildPanel,canHit,findEnemy,makeForm,formMove,breakForm,moveSat,deployDrones,railPath,aiTick,aiCmd,aiPickEnemy,BT,UT,paintWall,moveTo,orderAt,selSame,fireAt,makeJetForm,breakJetForm,jetSlot,edgePan,buyFast,buyFort,launchRk,escortAt,setRally,levelUp,ejectBunker,delPipeAt,entityAt,satAt,tap,launchAt,removeBld,updPipes,cancelModes,anyMode,treeAt,goGarage,tileOf};
