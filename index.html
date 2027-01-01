@@ -602,7 +602,7 @@ function isoBarB(b,v,c,dy){const w=b.w*TS,L=Math.max(40,w),X=b.x,Y=b.y;isoA(b);c
 
 const fogC=document.createElement('canvas');fogC.width=MW;fogC.height=MH;const fogX=fogC.getContext('2d');
 
-function msg(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(msg.h);msg.h=setTimeout(()=>e.classList.remove('on'),2300)}
+function msg(t){if(window.__alr>performance.now()&&!msg.atk)return;/* v367 */const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(msg.h);msg.h=setTimeout(()=>e.classList.remove('on'),2300)}
 const tileOf=(x,y)=>[clamp(x/TS|0,0,MW-1),clamp(y/TS|0,0,MH-1)];
 const walk=(x,y,tm)=>{if(x<2||y<2||x>=WW-2||y>=WH-2)return false;const k=(y/TS|0)*MW+(x/TS|0),v=G.blk[k];return v===0||(v===3&&G.gt[k]===tm)||(v===7&&CR7)};
 let vuIA=()=>true,exIA=()=>true,murIA=()=>true,CR7=false,TU7=0,orBord=()=>1,orPres=()=>false;/* CR7 : l'unité est dans un cratère et en sort (v313) */
@@ -5302,7 +5302,7 @@ cv.addEventListener('pointerdown',e=>{
   if(G.place){const w=toW(p.x,p.y);G.ghost={x:w.x,y:w.y-(touch?TLIFT/G.cam.z:0)};placeDown(p,w);return}
   if(rallyBlds().length&&(touch||e.button===0)){p.lr=setTimeout(()=>{if(P.get(e.pointerId)===p&&!pinch&&Math.hypot(p.x-p.sx,p.y-p.sy)<10){p.rallied=1;p.lpOn=false;boxSel=null;setRally(toW(p.x,p.y))}},1000)}
   if(!touch){
-    if(e.button===2){if(anyMode())cancelModes();else orderAt(toW(p.x,p.y));p.mv=true;return}
+    if(e.button===2){const wd=toW(p.x,p.y),ed=G.chm===2?entityAt(wd.x,wd.y,12):null;if(anyMode()&&!(G.chm===1||ed&&ed.k==='b'&&ed.team!==0))cancelModes();else orderAt(wd);p.mv=true;return}
     if(e.button===1){p.pan=true;return}
     boxSel={x0:p.x,y0:p.y,x1:p.x,y1:p.y,active:false};
   }else{
@@ -5399,7 +5399,7 @@ addEventListener('keydown',e=>{
   const us=G.sel.filter(s=>s.k==='u'&&s.team===0);
   if(a==='attaque'){if(us.length){G.amode=!G.amode;if(G.amode)msg('Attaque-mouvement : cliquez la destination')}}
   else if(a==='defense')toggleHold(us);
-  else if(a==='stop'){breakForm(us);breakJetForm(us);for(const u of us){u.order=null;u.path=null;u.mis=null}}
+  else if(a==='stop')arret(us);
   else if(a==='pause')togglePause();
   else if(a==='pc')pcSuivant();
 });
@@ -5668,7 +5668,7 @@ function buildPanel(){
   if(s.length===1&&has('swarm'))row.appendChild(mkBtn('Déployer',(first.swk==='i'?'Intercepteurs : ':'Drones : ')+first.cargo.filter(c=>c.type===swT(first)).length,first.cargo.some(c=>c.type===swT(first))?'':'dis',()=>{if(!first.cargo.some(c=>c.type===swT(first))){msg('Aucun drone à bord');return}if(!releaseSwarm(first))deploySwarm(first);G.sig=''},1));
   if(s.length===1&&(has('apc')||has('ifv')))row.appendChild(mkBtn('Déployer drones','À bord : '+first.cargo.filter(c=>c.type==='drone').length,G.dpmode?'act':first.cargo.some(c=>c.type==='drone')?'':'dis',()=>{if(!first.cargo.some(c=>c.type==='drone')){msg('Aucun drone à bord');return}G.dpmode=!G.dpmode;if(G.dpmode)msg('Touchez la cible ou la destination des drones')},1));
   if(has('doz')){row.appendChild(mkBtn('Retirer','Conduites',G.wmode==='del'?'act':'',()=>{G.wmode=G.wmode==='del'?null:'del';G.mmode=false;if(G.wmode)msg('Glissez sur les conduites à supprimer (50 % remboursés)')},1));0}
-  row.appendChild(mkBtn('Stop','Arrêter','',()=>{breakForm(s);breakJetForm(s);for(const u of s){u.order=null;u.path=null}bzqStop(s)},1));
+  row.appendChild(mkBtn('Stop','Arrêter','',()=>arret(s),1));
   row.appendChild(mkBtn('Désélect.','','dsl',()=>select([]),1));
 }
 function uiTick(dt){
@@ -10970,7 +10970,7 @@ const dAllyAlive=t=>(DG.teams||[]).some(o=>o!==t&&G.ally[o]===G.ally[t]&&dAlive(
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=246;
+const DUEL_VER=248;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -14512,8 +14512,9 @@ function toastPlace(){
 }
 {const m0=msg;msg=function(t){
   const e=document.getElementById('toast');
-  if(e&&!msg.atk){e.classList.remove('atk');e.onclick=null}
-  try{toastPlace()}catch(err){}
+  const bloc=window.__alr>performance.now()&&!msg.atk;
+  if(e&&!msg.atk&&!bloc){e.classList.remove('atk');e.onclick=null}
+  if(!bloc)try{toastPlace()}catch(err){}
   return m0.apply(this,arguments);
 }}
 addEventListener('resize',()=>{try{toastPlace()}catch(e){}});
@@ -14548,7 +14549,8 @@ function atkScan(){
   const txt='\u26a0 '+(hb?'Base attaquée ':'Unités attaquées ')+atkDir(hit.x,hit.y)+' · touchez pour y aller';
   msg.atk=1;try{msg(txt)}finally{msg.atk=0}
   const e=document.getElementById('toast');
-  if(e){e.classList.add('atk');const x=hit.x,y=hit.y;e.onclick=()=>{try{const c=G.cam,cv=document.getElementById('c'),o=uiCover();c.x=x-W/2/c.z;c.y=y-H/2/c.z;isoPan((W/2-(cv.clientWidth-o.r)/2)/c.z,(H/2-(o.t+(cv.clientHeight-o.t-o.b)/2))/c.z);clampCam();e.classList.remove('on','atk');e.onclick=null}catch(er){}}}
+  if(e){e.classList.add('atk');const x=hit.x,y=hit.y;e.onclick=()=>{try{const c=G.cam,cv=document.getElementById('c'),o=uiCover();c.x=x-W/2/c.z;c.y=y-H/2/c.z;isoPan((W/2-(cv.clientWidth-o.r)/2)/c.z,(H/2-(o.t+(cv.clientHeight-o.t-o.b)/2))/c.z);clampCam();alrFin()}catch(er){}};
+    alrOn('\u26a0 '+(hb?'Base attaquée':'Unités attaquées'),atkDir(hit.x,hit.y)+' · touchez pour y aller')}
   G.fx.push({k:'pg',x:hit.x,y:hit.y,t:0,max:1.2,col:'#ff6a57'});
 }
 {const r0=render;render=function(){const r=r0.apply(this,arguments);try{atkScan()}catch(e){}return r}}
@@ -18248,7 +18250,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v366';
+const GAME_VER='v368';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -32912,6 +32914,7 @@ function retour(u,x,y){if(isAir(u.type)){u.order={t:'fly',x,y,rt:1};u.path=null;
 /* même terre (l'eau sépare) ; un navire n'est poursuivi que s'il est tout près */
 function joint(u,e){if(isAir(u.type)||isNav(u.type)||!G.wat)return true;const C=mtComp(),k=p=>C[clamp(p.y/TS|0,0,MH-1)*MW+clamp(p.x/TS|0,0,MW-1)];return e.k==='b'||!!k(u)&&k(u)===k(e)}
 function repond(u,e,secours){
+  if(u.muet)return false;
   if(u.ign&&u.ign.i===e.id&&G.t<u.ign.t)return false;
   return avecU(u,()=>{
     if(!combat(u)||!tirable(u,e))return false;
@@ -33458,12 +33461,23 @@ function canOrd(us,x,y,dir,len){if(len)us=us.slice(0,Math.max(1,Math.ceil(len/64
       /* avion abattu en route : ce qui est déjà largué saute quand même */fin(G.t+1.77+Math.max(0,n-1-i)*s/(UT.b52.sp||105)*1.15)}}}catch(e){ffErr('canal',e)}return r}}
 /* ---------- commando : poser, puis faire sauter ---------- */
 const place=(x,y)=>{const tx=x/TS|0,ty=y/TS|0;if(tx<1||ty<1||tx>=MW-1||ty>=MH-1)return null;const k=ty*MW+tx;if(G.blk[k]===0&&!(G.wat&&G.wat[k]))return [x,y];const f=nearFree(tx,ty);return f&&Math.hypot(f[0]-tx,f[1]-ty)<=2.5&&!(G.wat&&G.wat[f[1]*MW+f[0]])?[(f[0]+.5)*TS,(f[1]+.5)*TS]:null};
-function poser(u,x,y,suite){const p=place(x,y);if(!p||stock(u)<1)return false;if(suite&&u.order&&u.order.t==='chg'){if(file(u)>=stock(u))return false;(u.order.q||(u.order.q=[])).push(p);return true}u.order={t:'chg',x:p[0],y:p[1],p:0,q:[]};u.path=null;u.rp=0;return true}
+/* v367 : cases que u peut atteindre à pied, en nombre de pas (-1 : non) */
+function acces(u){const S=new Int32Array(MW*MH).fill(-1),p0=PT;PT=u.team;try{const a=clamp(u.y/TS|0,0,MH-1)*MW+clamp(u.x/TS|0,0,MW-1),fo=G.blk[a]===7,mur=m=>isB(m)&&!(fo&&G.blk[m]===7),Q=[a];S[a]=0;
+    for(let i=0;i<Q.length;i++){const k=Q[i],x=k%MW,y=k/MW|0;for(let j=-1;j<2;j++)for(let q=-1;q<2;q++){if(!j&&!q)continue;const X=x+q,Y=y+j;if(X<0||Y<0||X>=MW||Y>=MH)continue;const m=Y*MW+X;if(S[m]>=0||mur(m)||j&&q&&(mur(y*MW+X)||mur(Y*MW+x)))continue;S[m]=S[k]+1;Q.push(m)}}}finally{PT=p0}return S}
+/* où poser : [x, y, distance restante au bâtiment ou au point]. Bâtiment : son pied, du côté le plus proche à pied ; enfermé : au plus près, 8 cases au plus */
+function pied(u,x,y,b){const tx=x/TS|0,ty=y/TS|0;if(tx<0||ty<0||tx>=MW||ty>=MH)return null;const S=acces(u),lib=k=>S[k]>=0&&G.blk[k]===0&&!(G.wat&&G.wat[k]);
+  if(!b)b=G.blds.find(e=>!e.dead&&!e.roof&&tx>=e.tx&&ty>=e.ty&&tx<e.tx+e.w&&ty<e.ty+e.h&&G.blk[ty*MW+tx]!==0)||null;
+  if(!b&&lib(ty*MW+tx))return [x,y,0];
+  const x0=b?b.tx:tx,y0=b?b.ty:ty,x1=b?b.tx+b.w-1:tx,y1=b?b.ty+b.h-1:ty,pris=[...(G.gch||[]).filter(c=>c.tm===u.team)];if(u.order&&u.order.t==='chg')pris.push(u.order,...(u.order.q||[]).map(q=>({x:q[0],y:q[1]})));let bon=null,bs=1e9;
+  for(let Y=Math.max(1,y0-8);Y<=Math.min(MH-2,y1+8);Y++)for(let X=Math.max(1,x0-8);X<=Math.min(MW-2,x1+8);X++){const k=Y*MW+X;if(!lib(k))continue;const cx=(X+.5)*TS,cy=(Y+.5)*TS,
+      d=b?Math.hypot(Math.max(x0*TS-cx,0,cx-(x1+1)*TS),Math.max(y0*TS-cy,0,cy-(y1+1)*TS)):dist(cx,cy,x,y);let s=(b?Math.max(0,d-24):d)*1000+S[k];if(pris.some(c=>dist(c.x,c.y,cx,cy)<40))s+=300;if(s<bs){bs=s;bon=[cx,cy,d]}}
+  return bon}
+function poser(u,x,y,suite){const p=pied(u,x,y);if(!p||stock(u)<1)return false;if(u.form||u.xf)breakForm([u]);/* en formation, l'ordre était écrasé */if(suite&&u.order&&u.order.t==='chg'){if(file(u)>=stock(u))return false;(u.order.q||(u.order.q=[])).push(p);return true}u.order={t:'chg',x:p[0],y:p[1],p:0,q:[]};u.path=null;u.rp=0;return true}
 function pas(u,dt){const o=u.order;if(u.cd>0)u.cd-=dt;u.rp=(u.rp||0)-dt;if(stock(u)<1){u.order=null;return}
-  if(dist(u.x,u.y,o.x,o.y)>20){o.p=0;if(u.rp<=0||!u.path){u.rp=.8;if(!setPath(u,o.x,o.y)){o.ko=(o.ko||0)+1;if(o.ko>4){u.order=null;u.path=null;if(u.team===0)msg(T('Le commando ne peut pas atteindre ce point','The commando cannot reach this point'));return}}}stepMove(u,dt);
+  if(dist(u.x,u.y,o.x,o.y)>20){o.p=0;if(u.rp<=0||!u.path){u.rp=.8;const fixe=o.lx!=null&&dist(u.x,u.y,o.lx,o.ly)<3;o.lx=u.x;o.ly=u.y;if(!setPath(u,o.x,o.y)||fixe){o.ko=(o.ko||0)+1;if(o.ko===3){/* chemin fermé entre-temps */const z=pied(u,o.x,o.y);if(z){o.x=z[0];o.y=z[1]}}if(o.ko>6){u.order=null;u.path=null;if(u.team===0)msg(T('Le commando ne peut pas atteindre ce point','The commando cannot reach this point'));return}}}stepMove(u,dt);
     /* arrêté tout près : on pose là */if((!u.path||u.pi>=u.path.length)&&dist(u.x,u.y,o.x,o.y)<44){o.x=u.x;o.y=u.y}return}
   u.path=null;u.mv=0;o.p+=dt;if(o.p<CH_T)return;
-  L("gch").push({id:G.chi=(G.chi||0)+1,x:o.x,y:o.y,tm:u.team});u.chn=stock(u)-1;if(u.team===0){G.sig='';msg(T('Charge posée','Charge planted'))}
+  L("gch").push({id:G.chi=(G.chi||0)+1,x:o.x,y:o.y,tm:u.team});u.chn=stock(u)-1;u.muet=true;/* v368 */if(u.team===0){G.sig='';msg(T('Charge posée : le commando retient son tir','Charge planted: the commando holds fire'))}
   const s=(o.q||[]).shift();if(s){o.x=s[0];o.y=s[1];o.p=0;u.rp=0}else u.order=null}
 function sauter(tm){const C=L("gch").filter(c=>c.tm===tm);if(!C.length)return 0;G.gch=G.gch.filter(c=>c.tm!==tm);const lot=G.lot=(G.lot||0)+1;C.forEach((c,i)=>L('canq').push({x:c.x,y:c.y,t:G.t+.25+i*.055,tm,dg:1,lot,nb:1}));return C.length}
 {const o=updUnit;updUnit=function(u,dt){if(u&&u.type==='seal'&&!u.dead&&u.order&&u.order.t==='chg'&&!inv())return pas(u,dt);return o.apply(this,arguments)}}
@@ -33474,17 +33488,20 @@ let tt=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);try
 /* ---------- en ligne ---------- */
 {const o=dHostCmd;dHostCmd=function(c,P){if(!c||c.c!=='cn')return o.apply(this,arguments);const S=P.seat,ok=isFinite(c.x)&&isFinite(c.y);
   if(c.a==='b'&&ok){const us=(c.ids||[]).slice(0,8).map(i=>dMine(i,S)).filter(u=>u&&u.k==='u'&&u.type==='b52');if(us.length)canOrd(us,clamp(c.x,0,WW),clamp(c.y,0,WH),c.d==null||!isFinite(c.d)?null:c.d/1000,c.l>0&&isFinite(c.l)?clamp(+c.l,96,640*us.length):0)}
-  else if(c.a==='p'&&ok){const u=dMine(c.i,S);if(u&&u.k==='u'&&u.type==='seal')poser(u,clamp(c.x,0,WW-1),clamp(c.y,0,WH-1),!!c.q)}
+  else if(c.a==='p'&&ok){const u=dMine(c.i,S);if(u&&u.k==='u'&&u.type==='seal')poser(u,clamp(c.x,0,WW-1),clamp(c.y,0,WH-1),!!c.sq)}
   else if(c.a==='s')sauter(S)}}
 {const o=dHostSnap;dHostSnap=function(P){const S=o.apply(this,arguments);if(S&&P)try{const C=(G.gch||[]).filter(c=>c.tm===P.seat).map(c=>[c.id,Math.round(c.x),Math.round(c.y)]),U=G.units.filter(u=>u.type==='seal'&&u.team===P.seat&&(u.chn!=null||file(u))).map(u=>[u.id,stock(u),file(u),Math.ceil(u.chr||0)]),h=JSON.stringify([C,U]);
   if(h!==(P.chh||'[[],[]]')||(S.n|0)%50===0&&h.length>8){P.chh=h;S.chg=C;S.chu=U}}catch(e){ffErr('charges, envoi',e)}return S}}
 {const o=dGuestApply;dGuestApply=function(S){const r=o.apply(this,arguments);if(S&&S.chg)try{G.gch=S.chg.map(a=>({id:a[0],x:a[1],y:a[2],tm:0}));const M=new Map(S.chu.map(a=>[a[0],a]));for(const u of G.units)if(u.type==='seal'&&u.team===0){const a=M.get(u.id);u.chn=a?a[1]:CH_N;u.chf=a?a[2]:0;u.chr=a?a[3]:0}G.sig=''}catch(e){ffErr('charges, réception',e)}return r}}
 /* ---------- commandes du joueur ---------- */
 const mes=()=>G.sel.filter(u=>u.k==='u'&&u.type==='seal'&&u.team===0&&!u.dead);
-function toucher(w){const s=mes();if(!s.length){G.chm=0;return false}const p=place(w.x,w.y);if(!p){msg(T('Impossible de poser une charge ici : touchez la terre ferme','A charge cannot be planted here: tap dry land'));return true}
+function toucher(w){const s=mes();if(!s.length){G.chm=0;return false}const eb=entityAt(w.x,w.y,12),vb=eb&&eb.k==='b'&&!eb.roof&&eb.w?eb:null;let p=null;
   /* suite d'une pose en cours, sinon le groupe le plus proche */let u=G.chm===2?s.find(q=>q.id===G.chid&&libre(q)>0):null,suite=!!u;if(!u)u=s.filter(q=>libre(q)>0).sort((a,b)=>dist(a.x,a.y,w.x,w.y)-dist(b.x,b.y,w.x,w.y))[0];
   if(!u){msg(T('Plus de charge en réserve','No charge left'));G.chm=0;G.sig='';return true}
-  if(inv()){dQueueSend({c:'cn',a:'p',i:u.id,x:Z(p[0]),y:Z(p[1]),q:suite?1:0});u.chf=(suite?u.chf||0:0)+1}else poser(u,p[0],p[1],suite);
+  p=pied(u,w.x,w.y,vb);if(!p){const v=s.filter(q=>q!==u&&libre(q)>0).find(q=>p=pied(q,w.x,w.y,vb));if(v){u=v;suite=false}}
+  if(!p){msg(T('Le commando ne peut pas atteindre cet endroit','The commando cannot reach this place'));return true}
+  if(vb&&p[2]>70)msg(T('Bâtiment inaccessible à pied : charge posée au plus près','Building out of reach on foot: charge planted as close as possible'));
+  if(inv()){dQueueSend({c:'cn',a:'p',i:u.id,x:Z(p[0]),y:Z(p[1]),sq:suite?1:0});u.chf=(suite?u.chf||0:0)+1}else poser(u,p[0],p[1],suite);
   G.chm=2;G.chid=u.id;ping(p[0],p[1],'#ff9a3a');if(!s.some(q=>libre(q)>0))G.chm=0;G.sig='';return true}
 for(const f of ['tap','clickSelect','orderAt']){const o=f==='tap'?tap:f==='clickSelect'?clickSelect:orderAt,n=function(w){if(G&&G.chm&&w&&toucher(w))return;return o.apply(this,arguments)};if(f==='tap')tap=n;else if(f==='clickSelect')clickSelect=n;else orderAt=n}
 {const o=anyMode;anyMode=function(){return o.apply(this,arguments)||!!(G&&G.chm)}}
@@ -33492,7 +33509,7 @@ for(const f of ['tap','clickSelect','orderAt']){const o=f==='tap'?tap:f==='click
 {const o=select;select=function(){if(G)G.chm=0;return o.apply(this,arguments)}}
 {const o=buildPanel;buildPanel=function(){const r=o.apply(this,arguments);try{const row=$('row'),s=G.sel.filter(u=>u.k==='u'&&u.team===0);if(!row||!s.length)return r;
   if(s.every(u=>u.type==='seal')){const n=s.reduce((a,u)=>a+libre(u),0),c=(G.gch||[]).filter(q=>q.tm===0).length,rl=Math.min(...s.map(u=>stock(u)<CH_N?Math.ceil(u.chr??CH_RL):999)),b=document.createElement('div');b.style.display='contents';
-    b.appendChild(mkBtn(T('Poser une charge','Plant a charge'),n?T('En réserve : ','In stock: ')+n:rl<999?T('Recharge ','Reload ')+rl+' s':T('Aucune','None'),G.chm?'act':n?'':'dis',()=>{if(!n){msg(T('Plus de charge en réserve','No charge left'));return}G.chm=G.chm?0:1;if(G.chm)msg(T('Touchez la terre, au bord de l\u2019eau : un point par charge','Tap the ground near the water: one point per charge'));G.sig=''},1));
+    b.appendChild(mkBtn(T('Poser une charge','Plant a charge'),n?T('En réserve : ','In stock: ')+n:rl<999?T('Recharge ','Reload ')+rl+' s':T('Aucune','None'),G.chm?'act':n?'':'dis',()=>{if(!n){msg(T('Plus de charge en réserve','No charge left'));return}G.chm=G.chm?0:1;if(G.chm)msg(T('Touchez un bâtiment ennemi ou un point au sol : une charge par toucher','Tap an enemy building or a point on the ground: one charge per tap'));G.sig=''},1));
     b.appendChild(mkBtn(T('Faire sauter','Detonate'),c+T(c>1?' charges posées':' charge posée',c>1?' charges planted':' charge planted'),c?'':'dis',()=>{if(!c){msg(T('Aucune charge posée','No charge planted'));return}G.chm=0;if(inv())dQueueSend({c:'cn',a:'s'});else sauter(0);G.sig=''},1));row.insertBefore(b,row.firstChild)}
   if(s.every(u=>u.type==='b52')){const bm=s.some(u=>(u.bm==null?1:u.bm)>0||u.parked),b=mkBtn(T('Ouvrir un canal','Open a canal'),'$'+money(CAN_COST),G.b52m==='canal'?'act':bm&&G.cr[0]>=CAN_COST?'':'dis',()=>{if(G.cr[0]<CAN_COST){msg(T('Crédits insuffisants','Not enough credits'));return}G.b52m=G.b52m==='canal'?null:'canal';if(G.b52m)msg(T('Appuyez au départ, étirez jusqu\u2019à la fin du canal, puis relâchez','Press at the start, stretch to the end of the canal, then release'));G.sig=''},1),B=[...row.querySelectorAll('.btn')].find(q=>/Parachut/i.test(q.textContent));if(B&&B.parentNode)B.parentNode.insertBefore(b,B.nextSibling);else row.insertBefore(b,row.firstChild)}
   }catch(e){ffErr('charges, panneau',e)}return r}}
@@ -33502,7 +33519,7 @@ function repere(x,y,c,plein){const z=G.cam.z||1,r=Math.max(7,9/z),on=(G.t*2%1)<.
 {const o=drawMissiles;drawMissiles=function(){const r=o.apply(this,arguments);try{if(G.gch&&G.gch.length||G.sel.length){ctx.save();const z=G.cam.z||1,sel=mes();
     for(const c of G.gch||[])if(same(c.tm,0)){repere(c.x,c.y,'rgba(255,170,70,.95)',1);if(sel.length){ctx.strokeStyle='rgba(92,200,255,.55)';ctx.lineWidth=1.5/z;ctx.beginPath();ctx.arc(c.x,c.y,RC,0,7);ctx.stroke()}}
     for(const u of sel){const q=u.order;if(!q||q.t!=='chg'||q.x==null)continue;repere(q.x,q.y,'rgba(255,170,70,.9)',0);for(const p of q.q||[])repere(p[0],p[1],'rgba(255,170,70,.7)',0);if(q.p>0){ctx.strokeStyle='#ffaa46';ctx.lineWidth=4/z;ctx.beginPath();ctx.arc(u.x,u.y,20,-1.57,-1.57+6.283*Math.min(1,q.p/CH_T));ctx.stroke()}}ctx.restore()}}catch(e){}return r}}
-window.__v345={poser,sauter,canOrd,perce,stock,libre,toucher};
+window.__v367={acces,pied};window.__v345={poser,sauter,canOrd,perce,stock,libre,toucher};
 }
 /* ===================== v346 : drague et tunnelier (30 déc. 2026) =====================
    Theo : « Ok ajoutes tout » (idées 3 et 5, modèles de la v345 : src/j_creuse.js).
@@ -34263,7 +34280,7 @@ let ti=0,tz=0;{const o=update;update=function(dt){const r=o.apply(this,arguments
 /* une armée éliminée perd ses tunnels et ceux qui sont dedans */
 {const o=defeatTeam;defeatTeam=function(tm){for(const t of (G.tun||[]).filter(t=>t.tm===tm)){window.__tunMort(t);G.tun=G.tun.filter(q=>q!==t)}return o.apply(this,arguments)}}
 /* ---------- en ligne ---------- */
-{const o=dHostCmd;dHostCmd=function(c,P){if(!c||c.c!=='cn'||c.a!=='p')return o.apply(this,arguments);const t=tunI(c.i);if(!t||t.tm!==P.seat||!Array.isArray(c.ids))return;envoyer(c.ids.slice(0,400).map(i=>G.units.find(u=>u.id===i&&u.team===P.seat)).filter(Boolean),t,c.d?1:0)}}
+{const o=dHostCmd;dHostCmd=function(c,P){if(!c||c.c!=='cn'||c.a!=='p'||!Array.isArray(c.ids))return o.apply(this,arguments);const t=tunI(c.i);if(!t||t.tm!==P.seat||!Array.isArray(c.ids))return;envoyer(c.ids.slice(0,400).map(i=>G.units.find(u=>u.id===i&&u.team===P.seat)).filter(Boolean),t,c.d?1:0)}}
 {const o=dHostSnap;dHostSnap=function(P){const S=o.apply(this,arguments);if(S&&P)try{const A=(G.tun||[]).filter(t=>t.tm!==P.seat&&t.b),h=A.map(t=>t.i).join(),re=(S.n|0)%200===11;if(h!==(P.tbh||'')||re&&A.length){P.tbh=h;S.tbo=A.map(t=>[t.b[0].id,t.b[1].id,t.x0,t.y0,t.x1,t.y1,t.tm].map(Math.round))}}catch(e){ffErr('tunnels, envoi',e)}return S}}
 {const o=dGuestApply;dGuestApply=function(S){const av=G&&G.tun;const r=o.apply(this,arguments);if(S&&G)try{
   if(S.tbo){const V=new Map((G.tbo||[]).map(b=>[b.id,b]));G.tbo=S.tbo.flatMap(a=>{const t={x0:a[2],y0:a[3],x1:a[4],y1:a[5]};return [0,1].map(d=>V.get(a[d])||{id:a[d],k:'b',type:'tunb',bou:0,d,t,team:dsw(a[6]),tx:(d?a[4]:a[2])/TS|0,ty:(d?a[5]:a[3])/TS|0,w:1,h:1,x:d?a[4]:a[2],y:d?a[5]:a[3],hp:1,mhp:1,prog:1,q:[],cd:0,a:0,r:16,bp:1})});for(const b of V.values())if(!G.tbo.includes(b)){b.dead=1;b.hp=0}}
@@ -34796,6 +34813,70 @@ const tour=()=>{try{maj()}catch(e){ffErr('plateformes',e)}};
 {const o=dGuestApply;dGuestApply=function(){const r=o.apply(this,arguments);LS.n=-1;tour();return r}}
 window.__v366={verdict,bords,maj,cases,liste:LST,creux,aime,acces,dessus,get K(){return CA.K},HP};
 }
+
+/* ===================== v367 : grande alerte d'attaque, Stop pendant une patrouille, charges près des bâtiments (1er janv. 2027) =====================
+   1. Alerte « Base attaquée » : gros cadre arrondi, son alerte.mp3, ALR_T secondes à l'écran. window.__alr = heure (performance.now) jusqu'à laquelle
+      aucun autre message ne s'affiche (voir msg, modifié par v367.py).
+   2. arret(us) : bouton et touche Stop. Avant, u.pat (patrouille, v318) restait et patTick redonnait aussitôt un ordre.
+   3. Charges du commando : dans le bloc v345, modifié par v367.py. */
+const ALR_T=4;
+{const st=document.createElement('style');st.textContent=`
+#toast.atk{background:linear-gradient(180deg,rgba(104,20,14,.97),rgba(52,10,8,.97));border:4px solid #ff5a46;border-radius:18px;padding:10px 22px 11px;color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 6px 26px rgba(255,60,40,.45);line-height:1.15;transition:opacity .2s}
+#toast.atk b{display:block;font-size:25px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;-webkit-text-stroke:.5px currentColor}
+#toast.atk span{display:block;margin-top:3px;font-size:15px;font-weight:800}
+#toast.atk.alrp{animation:alrPop .32s ease-out,alrBord .5s .32s 3 alternate}
+@keyframes alrPop{0%{scale:.8}60%{scale:1.05}100%{scale:1}}
+@keyframes alrBord{to{border-color:#ffd9d2}}
+@media(max-width:480px),(max-height:480px){#toast.atk{padding:8px 16px 9px}#toast.atk b{font-size:21px}#toast.atk span{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#toast.atk.alrp{animation:none}}
+body.encon #toast.atk{background:#5a120d!important}`;(document.body||document.head).appendChild(st)}
+function alrFin(){const e=$('toast');window.__alr=0;clearTimeout(msg.h);e.classList.remove('on');e.onclick=null;
+  /* le cadre rouge part une fois effacé ; éteint, il ne doit plus recevoir les touchers */e.style.pointerEvents='none';clearTimeout(alrFin.h);alrFin.h=setTimeout(()=>{if(!(window.__alr>performance.now()))e.classList.remove('atk','alrp');e.style.pointerEvents=''},220)}
+/* appelée par atkScan juste après l'affichage */
+function alrOn(titre,suite){const e=$('toast');clearTimeout(alrFin.h);e.style.pointerEvents='';e.classList.remove('alrp');e.classList.add('atk');
+  const b=document.createElement('b'),s=document.createElement('span');b.textContent=titre;s.textContent=suite;e.replaceChildren(b,s);
+  window.__alr=performance.now()+ALR_T*1000;clearTimeout(msg.h);msg.h=setTimeout(alrFin,ALR_T*1000);
+  /* placée avant l'animation : sa position se mesure à taille réelle */try{toastPlace()}catch(x){}
+  e.classList.add('alrp');
+  sndPlay('alerte',1,null,null,1.7,(c,g,t)=>{const bf=SMPB.alerte;if(!bf){SFX.alarm(c,g,t);return}smpPlay(c,g,t,bf,'alerte',undefined,{r:1,g:.6,v:0})},{prio:1,rv:0})}
+/* son : fichier à côté de la page, comme horn.mp3 */
+{const o=sndCtx;sndCtx=function(){const had=SND.ctx,c=o.apply(this,arguments);if(c&&!had)sonFic('alerte.mp3').then(a=>c.decodeAudioData(a)).then(b=>{SMPB.alerte=b},()=>{});return c}}
+
+function arret(us){us=(us||[]).filter(u=>u&&u.k==='u'&&!u.dead);if(!us.length)return;
+  for(const u of us){u.pat=null;if(u.form&&u.form.pat)u.form.pat=null}
+  breakForm(us);breakJetForm(us);
+  for(const u of us){u.pat=null;u.mis=null;u.order=null;u.path=null}
+  bzqStop(us);G.sig=''}
+/* ordre « rien » d'un invité : la mission gardée par un avion de chasse s'arrête aussi */
+{const o=dHostOrder;dHostOrder=function(u,ord){if(u&&!ord)u.mis=null;return o.apply(this,arguments)}}
+
+/* ===================== v368 : le commando retient son tir après la pose (2 janv. 2027) =====================
+   u.muet : posé dès qu'une charge est en place (v345, modifié par v368.py). Il ne tire plus de lui-même (ni défense, ni riposte, ni attaque en marchant)
+   tant qu'il reste une charge de son camp à faire sauter. Un ordre du joueur sur un ennemi le remet en mode attaque.
+   Le mode « Poser une charge » se ferme une fois la pose finie, pour que le toucher suivant sur un ennemi soit une attaque. */
+{const inv=()=>DG.on&&DG.role==='guest';
+const reste=tm=>(G.gch||[]).some(c=>c.tm===tm)||(G.canq||[]).some(c=>c.tm===tm);
+{const o=updUnit;updUnit=function(u,dt){
+  if(u&&u.muet&&!u.dead&&!inv()){const a=u.order;
+    if(a&&a.t==='atk'){if(a.auto||a.rip||a.fc){const sv=a.sv&&a.sv.o;u.order=sv||null;u.path=null;u.rp=0;if(sv&&a.sv.gx!=null&&!setPath(u,a.sv.gx,a.sv.gy))u.order=null}else u.muet=false}
+    else if(a&&a.t==='asl')u.muet=false;
+    else if((!a||a.t!=='chg')&&!reste(u.team))u.muet=false;
+    if(u.muet&&u.order&&u.order.eng)u.order.eng=null}
+  return o.apply(this,arguments)}}
+{const o=findEnemy;findEnemy=function(s){if(s&&s.muet&&s.k==='u')return null;return o.apply(this,arguments)}}
+{const o=fire;fire=function(s){if(s&&s.muet&&s.k==='u')return;return o.apply(this,arguments)}}
+/* ordre du joueur sur un ennemi (solo, hôte) */
+{const o=orderAt;orderAt=function(w){if(G&&!G.chm&&w){const e=entityAt(w.x,w.y,12);if(e&&foe(0,e.team))for(const u of G.sel)if(u.muet)u.muet=false}return o.apply(this,arguments)}}
+/* ordre d'un invité sur un ennemi */
+{const o=dHostOrder;dHostOrder=function(u,ord){if(u&&u.muet&&ord&&(ord[0]==='atk'||ord[0]==='asl'))u.muet=false;return o.apply(this,arguments)}}
+/* fermeture du mode de pose : une charge est partie de la réserve et plus aucune n'est attendue */
+let vu=null;
+function fermePose(){try{if(!G||G.chm!==2){vu=null;return}const u=G.units.find(q=>q.id===G.chid);if(!u)return;const n=u.chn==null?1e9:u.chn;
+  if(!vu||vu.id!==u.id){vu={id:u.id,n};return}
+  if(n<vu.n&&!(inv()?u.chf>0:u.order&&u.order.t==='chg')){G.chm=0;G.sig='';vu=null}}catch(e){}}
+{const o=update;update=function(dt){const r=o.apply(this,arguments);fermePose();return r}}
+setInterval(()=>{if(inv())fermePose()},150);
+window.__v368={fermePose}}
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
