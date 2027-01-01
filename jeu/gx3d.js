@@ -59,8 +59,9 @@ function cardIm(b,live){const key=cardKey(b)+(live?'|'+b.id:'');let c=CARD.get(k
   c.t=now;c.im.v++;c.im.ax=ax;c.im.ay=ay;c.im.k=K*Math.SQRT2*IA/MPP;CARD.set(key,c);return c}
 const LIVE={mine:120,well:120,nlaunch:400,offshore:200,airport:500};
 /* unité → description en mètres ; les champs du jeu restent accessibles par u.src */
-const un=u=>({id:u.id,type:u.type,ru:ruOf(u.team),team:u.team,col:TC(u.team),x:u.x*MPP,z:u.y*MPP,a:u.a,ta:u.ta==null?u.a:u.ta,hp:u.hp,mhp:u.mhp,sel:G.sel.includes(u),src:u,
-  ...(window.__v348&&!isNav(u.type)&&!flying(u)?__v348.pos(u):{y:0}),...(u.pl||u.sou?window.__v346.pose3(u):null),moving:!!u.mv,spd:u._sp3||0,turn:u._tr3||0,aim:G.t-(u.lf||-9)<1.2,dead:false});
+const un=u=>{const o=un0(u);/* v366 : au fond d'un trou, l'engin est avancé vers la caméra : même place à l'écran, et le sol ne le cache pas */if(o.yf<0){const h=-o.yf;o.x+=.68676*h;o.z+=.68676*h;o.y=Math.min(.03,o.y+h)}return o};
+const un0=u=>({id:u.id,type:u.type,ru:ruOf(u.team),team:u.team,col:TC(u.team),x:u.x*MPP,z:u.y*MPP,a:u.a,ta:u.ta==null?u.a:u.ta,hp:u.hp,mhp:u.mhp,sel:G.sel.includes(u),src:u,
+  ...(window.__v348&&!isNav(u.type)&&!flying(u)?__v348.pos(u):{y:0}),yf:u.type==='tunnel'&&!u.sou&&window.__v348?Math.min(0,__v348.pos(u).y):0,...(u.pl||u.sou?window.__v346.pose3(u):null),moving:!!u.mv,spd:u._sp3||0,turn:u._tr3||0,aim:G.t-(u.lf||-9)<1.2,dead:false});
 function mesure(u,dt){if(u._x3!=null&&dt>0){const d=Math.hypot(u.x-u._x3,u.y-u._y3)*MPP/dt,k=Math.min(1,dt*8);u._sp3=(u._sp3||0)+((d>60?0:d)-(u._sp3||0))*k;let a=u.a-u._a3;a=Math.atan2(Math.sin(a),Math.cos(a))/dt;u._tr3=(u._tr3||0)+(a-(u._tr3||0))*k}u._x3=u.x;u._y3=u.y;u._a3=u.a}
 /* repères 2D d'une unité dessinée en 3D : tout ce que drawUnit et ses ajouts écrivaient autour du modèle */
 const lab=(u,t,x,y)=>{const w=8+t.length*6;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x,y,w,11);ctx.fillStyle='#e8ece6';ctx.font='600 9px IBM Plex Mono,monospace';ctx.textAlign='center';ctx.fillText(t,x+w/2,y+8.5)};
