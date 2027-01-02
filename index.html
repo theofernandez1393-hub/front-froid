@@ -1231,10 +1231,10 @@ function canPlace(type,tx,ty,team){
   if(!rubFree(tx,ty,d.w,d.h))return false;
   if(type==='hq')return !G.blds.some(b=>b.team!==team&&!b.city&&dist(b.x,b.y,cx,cy)<TS*13);
   if(type==='spy'&&G.blds.filter(b=>b.team===team&&b.type==='spy').length>=4)return false;
-  if(type==='nlaunch'){const p=G.pw[team];if(!p||p.p-p.c<NL_PW)return false}
+  if(type==='nlaunch'&&!(G.pw[team]&&__nlLibre(team)>=NL_PW))return false;
   if(type==='bunker'&&team!==0)return true;
   const RR=(type==='well'||type==='gaswell')?40:11;
-  return G.blds.some(b=>b.team===team&&!(b.type==='hq'&&(b.hd||b.pk!=null))&&((RR===40||type==='pipe')?b.type!=='rail'||railLinked(b):zoneBld(b))&&dist(b.x,b.y,cx,cy)<TS*RR);
+  return __surPlat(type,tx,ty,team)||G.blds.some(b=>b.team===team&&!(b.type==='hq'&&(b.hd||b.pk!=null))&&((RR===40||type==='pipe')?b.type!=='rail'||railLinked(b):zoneBld(b))&&dist(b.x,b.y,cx,cy)<TS*RR);
 }
 function placeBld(type,team,tx,ty){
   G.cr[team]-=BT[type].cost;const b=mkBld(type,team,tx,ty,0);
@@ -2687,7 +2687,7 @@ function updArty(u,dt){
     return;
   }
   let tx,ty,tg=null;
-  if(o&&o.t==='atk'){tg=o.tg;if(!alive(tg)||!foe(tg.team,u.team)){u.order=null;return}tx=tg.x;ty=tg.y}
+  if(o&&o.t==='atk'){tg=o.tg;if(!alive(tg)||!hostile(tg,u.team)){u.order=null;return}tx=tg.x;ty=tg.y}
   else if(o&&o.t==='fire'){tx=o.x;ty=o.y}
   else if(o){u.order=null;return}
   else{
@@ -3040,7 +3040,7 @@ function updAir(u,dt){
   }
   if(o.t==='atk'){
     const tg=o.tg;
-    if(!alive(tg)||!canHit(u,tg)||!foe(tg.team,u.team)){
+    if(!alive(tg)||!canHit(u,tg)||!hostile(tg,u.team)){
       if(o.auto&&o.hx!=null&&dist(u.x,u.y,o.hx,o.hy)>30){u.order={t:'fly',x:o.hx,y:o.hy,rt:1};return}
       u.order=null;return;
     }
@@ -5452,7 +5452,7 @@ function startPlace(t){
   if(G.cr[0]<d.cost){msg('Crédits insuffisants');return false}
   if(t==='hq'&&!hasHarv(0)){msg('Il faut au moins une moissonneuse pour construire un centre de commandement');return false}
   if(t==='spy'&&G.blds.filter(b=>b.team===0&&b.type==='spy').length>=4){msg('Maximum 4 services secrets');return}
-  if(t==='nlaunch'){const p=G.pw[0];if(p.p-p.c<NL_PW){msg('Énergie insuffisante : il faut '+money(NL_PW)+' \u26a1 libres (vous avez '+Math.max(0,p.p-p.c)+'). Construisez des centrales nucléaires.');return false}}
+  if(t==='nlaunch'){const p=__nlLibre(0);if(p<NL_PW){msg('Il faut '+money(NL_PW)+' \u26a1 libres (vous avez '+Math.max(0,p)+') : construisez une autre source de courant');return false}}
   G.place={type:t};G.ghost=null;G.tab='S';
   {const pw=PWU[t]||0;msg((PMSG[t]||'Posez le bâtiment : cliquez, ou glissez puis relâchez au doigt')+(pw>0?' · consomme '+pw+' \u26a1':pw<0?' · produit '+(-pw)+' \u26a1':''))}
   return true;
@@ -5722,7 +5722,7 @@ function showOverlay(kind){
    <div><b>Marine</b> (cartes avec de l\u2019eau) : le <b>port militaire</b> (niv. 3) se pose dans l\u2019eau profonde, collé au rivage, et produit les navires. <b>Barge-pont</b> (niveau 4) : une barge de construction avec un bulldozer à bord la pose en eau profonde, à 10 cases au plus d\u2019un rivage ou d\u2019une autre barge-pont. Reliez-les avec \u00ab Construire un pont \u00bb : véhicules et fantassins traversent la mer jusqu\u2019au rivage. <b>Une bombe nucléaire dont le cratère touche l\u2019eau se remplit</b> : la terre devient de l\u2019eau profonde, ce qui ouvre un passage entre deux mers, lacs ou rivières. Niv. 3 : <b>transport de troupes</b> (très rapide : 1 véhicule de combat et 10 fantassins, embarquement et débarquement au rivage) et <b>barge de construction</b> (2 bulldozers, véhicules de réparation ou moissonneuses, ou 1 camion PC), <b>frégate</b> (rapide, 3 canons de char lourd avec 25 % de portée en plus, mines marines invisibles pour l\u2019ennemi, rechargées au port) ; niv. 4 : <b>destroyer</b> (salve de 8 roquettes comme le lance-missiles, canon longue portée, 2 Gatling) ; niv. 5 : <b>porte-avions</b> (très lent, 2 par joueur, Patriot et 2 Gatling, 6 avions : sélectionnez des avions puis touchez-le, ils s\u2019y posent et y reviennent après chaque mission) et <b>sous-marin</b> (2 par joueur, sonar, invisible 1 min puis visible 15 s sauf pour un sous-marin ennemi, 2 torpilles puis 15 s de recharge, mini-bombe nucléaire toutes les 2 min (rayon 9 cases, 700 dégâts sur les unités, détruit la plupart des bâtiments, touche aussi vos propres unités, interceptable par les Patriot), visible quand il tire, il ne tire que sur ordre). La <b>plate-forme offshore</b> (niv. 3) se pose sur un gisement en mer et se construit par une barge qui a un bulldozer à bord. Le port répare les navires proches : bouton <b>Réparation</b> d\u2019un navire = il va au port le plus proche, s\u2019y répare puis reste libre.</div><div><b>Graphismes</b> : choisissez au menu <b>Hiver</b> (neige, arbres givrés), <b>Été</b> ou <b>Désert</b> (une autre carte, inspirée de Dubaï : cinq villes reliées par des autoroutes, tour géante, hôtel Voile, mosquées, tours de verre et quartiers de villas avec piscine ; tous ces bâtiments s'occupent comme en ville), et la qualité <b>Élevée</b> (fumées denses, flocons, étalonnage, traces de pas) ou <b>Économie</b>. Si le jeu ralentit en qualité Élevée, il passe tout seul en Économie. Les cratères et le sang restent sur le terrain, les traces de chenilles s'effacent après quelques secondes ; les soldats tombés restent au sol 3 minutes.</div>
    <div><b>Doctrines ennemies</b> : à chaque partie, chaque armée ennemie suit une doctrine tirée au sort : <b>assaut blindé</b> (vagues rapprochées de chars et d'infanterie), <b>course à l'arme nucléaire</b> (recherche accélérée, deux lanceurs nucléaires, silos et lanceurs mobiles), <b>forteresse</b> (murs, tourelles, Patriot, artillerie), <b>sabotage</b> (hackers, commandos, essaims camouflés en camions civils) ou <b>maîtrise du ciel</b> (bombardiers furtifs, chasseurs, hélicoptères, TB2). Toutes utilisent missiles, bombardiers, drones et bombe nucléaire quand elles en ont les moyens.</div><div><b>Équipes</b> : en mode <b>Personnalisée</b>, choisissez le nombre de joueurs (2 à 5), l'équipe de chacun (même lettre = alliés), son point de départ (sud-ouest sur le plateau, nord-est, sud-est, nord-ouest ou un bord tiré au sort) et l'argent de départ ; chaque armée démarre avec son centre de commandement, 2 moissonneuses, 5 chars et 10 fusiliers. En mode <b>Classique</b>, la rouge, l'orange et la violette sont alliées contre vous, et le joueur mystère (vert d'eau, base tirée au sort) se bat contre tout le monde. En <b>Répartition aléatoire</b>, le hasard forme des équipes (2 contre 3, ou 2 + 2 + 1) ou décide que c'est chacun pour soi ; vos alliés partagent leur vision. La carte est 40 % plus grande. <b>Joueur mystère</b> : il vise l'adversaire le plus faible ou déjà occupé ailleurs, harcèle les moissonneuses avec drones, hélicoptères et TB2, lance des frappes sur les QG mal défendus (règle de défaite) et replie ses unités blessées au garage ou à l'hôpital.</div>
    <div><b>Ennemis</b> : trois armées alliées contre vous. Elles disposent des mêmes unités et bâtiments que vous (commandos héliportés, hackers, caisses de toit livrées en Chinook, mines, hôpitaux, service secret\u2026), sauf les satellites. La rouge et l'orange s'étendent, réparent, fortifient et vous attaquent ; la violette, bardée de défenses, d'armes lourdes et de silos, n'attaque qu'à partir de son niveau 4 par les blindés, les avions et les missiles balistiques.</div>
-   <div><b>Ville</b> (centre de la carte) : sélectionnez de l'infanterie et touchez un bâtiment pour l'occuper (maison 5, magasin 6, immeuble 10, HLM et gratte-ciel 15). Les occupants tirent depuis les étages, avec plus de portée en hauteur. Chars, avions, lance-missiles et silos peuvent raser un bâtiment ; il reste des décombres qu'un bulldozer déblaie avant de reconstruire. Les ennemis aussi occupent des immeubles. Caisses Patriot (niv. 4) à l'usine d'armement : un Chinook les accroche, survole un bâtiment occupé, puis Déployer et touchez le toit.</div>
+   <div><b>Ville</b> (centre de la carte) : sélectionnez de l'infanterie et touchez un bâtiment pour l'occuper (maison 5, magasin 6, immeuble 10, HLM et gratte-ciel 15). Les occupants tirent depuis les étages, avec plus de portée en hauteur. Tout véhicule armé, avion ou silo peut raser un bâtiment ; il reste des décombres : sélectionnez un bulldozer et touchez-les pour déblayer. Les ennemis aussi occupent des immeubles. Caisses Patriot (niv. 4) à l'usine d'armement : un Chinook les accroche, survole un bâtiment occupé, puis Déployer et touchez le toit.</div>
    <div><b>Patrouille</b> (toutes les unités) : aller-retour vers le point choisi en attaquant tout ce qui croise la route ; frégate et destroyer poursuivent l\u2019ennemi en vue puis reprennent leur route (porte-avions et sous-marin font seulement l\u2019aller-retour : le sous-marin reste discret). <b>Drones</b> en mode Attaque : ils foncent vers le point et plongent sur les ennemis croisés.</div>
    <div><b>Bombardier B-52</b> (niveau 5, aéroport, 12 000) : lent, il prend une rangée entière de l'aéroport (2 B-52 = aéroport plein). « Bombarder », puis appuyez au début de la ligne et étirez jusqu'à la fin, 20 cases au plus (en touchant directement une cible ennemie : ligne centrée dessus, dans le sens d'arrivée). 30 bombes (150 de dégâts aux unités, 175 aux bâtiments, rayon d'un obus de CAESAR), larguées une par une en une seule ligne droite. Jusqu'à 20 fantassins montent à bord quand il est posé (sélectionnez-les puis touchez le B-52) ; « Parachuter », puis appuyez sur la zone et glissez pour la direction : ils sautent en ligne droite et sont intouchables pendant la descente. Bombes rechargées (90 s) et embarquement seulement à l'aéroport.</div>
    <div><b>Capacités russes</b> : <b>Oreshnik</b> (lanceur lourd) et <b>silo Voevoda</b> tirent le même missile : lancement à froid (le capot saute, le gaz pousse le missile hors du tube, le moteur s'allume au-dessus), montée, arc haut qui accélère avant la redescente, puis séparation en <b>6 têtes</b> hypersoniques, bien plus rapides que le missile, qui tombent autour de la cible (chacune 2/3 d'un missile balistique ; le Patriot ne peut abattre le missile que pendant sa redescente, juste avant la séparation). Rechargement 2 min ; le silo russe garde 2 missiles d'avance. <b>Tu-160</b> : 24 bombes. <b>Krasukha-4</b> alimenté : les satellites ennemis à moins d'environ 31 cases sont brouillés et ne voient plus rien. <b>Sandworm</b> : envoyé pirater une centrale ennemie, il coupe le courant de tout le camp adverse pendant 45 s (recharge 90 s).</div>
@@ -10970,7 +10970,7 @@ const dAllyAlive=t=>(DG.teams||[]).some(o=>o!==t&&G.ally[o]===G.ally[t]&&dAlive(
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 function mulb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* version du protocole/de la génération : à augmenter quand la création de carte ou le duel change */
-const DUEL_VER=248;
+const DUEL_VER=249;
 /* sur notre serveur (WebSocket) : messages sans limite de taille, instantanés plus fréquents */
 const DFAST=!!window.__ffNet;
 const DTOP=['ff.hello','ff.cfg','ff.go','ff.rdy','ff.s','ff.c','ff.bye'];
@@ -11987,7 +11987,7 @@ const helpEN=()=>`<div class="help"><div><b>Levels</b>: five levels. Build the r
 
    <div><b>Enemies</b>: three allied armies against you. They have the same units and buildings as you (helicopter-borne commandos, hackers, rooftop crates delivered by Chinook, mines, hospitals, secret service\u2026), except satellites. Red and orange expand, repair, fortify and attack you; purple, bristling with defenses, heavy weapons and silos, only attacks from its level 4, with armor, planes and ballistic missiles.</div>
 
-   <div><b>City</b> (center of the map): select infantry and tap a building to occupy it (house 5, shop 6, apartment building 10, housing block and skyscraper 15). Occupants fire from the floors, with more range at height. Tanks, planes, rocket launchers and silos can raze a building; rubble remains, which a bulldozer clears before you rebuild. Enemies occupy buildings too. Patriot crates (lvl 4) at the armaments factory: a Chinook hooks them, flies over an occupied building, then Deploy and tap the roof.</div>
+   <div><b>City</b> (center of the map): select infantry and tap a building to occupy it (house 5, shop 6, apartment building 10, housing block and skyscraper 15). Occupants fire from the floors, with more range at height. Any armed vehicle, plane or silo can raze a building; rubble remains: select a bulldozer and tap it to clear it. Enemies occupy buildings too. Patriot crates (lvl 4) at the armaments factory: a Chinook hooks them, flies over an occupied building, then Deploy and tap the roof.</div>
 
    <div><b>Patrol</b> (all units): round trips to the chosen point, attacking everything that crosses the route; frigates and destroyers chase enemies in sight, then resume their route (carriers and submarines only sail the route: the submarine stays hidden). <b>Drones</b> in Attack mode: they rush to the point and dive onto any enemy they meet.</div>
 
@@ -18250,7 +18250,7 @@ function vicPlay(){
 {const o=fsClean;fsClean=function(){try{vicStop()}catch(e){}return o.apply(this,arguments)}}
 /* ===================== v177 : numéro de version affiché (menu principal + Réglages) =====================
    GAME_VER à changer à chaque mise à jour ; indique aussi où tourne la page (serveur Render, claude.ai, fichier local). */
-const GAME_VER='v368';
+const GAME_VER='v369';
 function verText(){
   const en=window.__L&&window.__L.lang==='en';
   const where=window.__ffNet==='ws'?(en?'Render server':'serveur Render'):location.protocol==='file:'?(en?'local file':'fichier local'):'claude.ai';
@@ -18783,7 +18783,7 @@ function kodTick(u,dt){
   kodMg(u,dt);
   let o=u.order,b=null;
   if(o&&(o.t==='atk'||o.t==='breach')){
-    if(!alive(o.tg)||!foe(o.tg.team,u.team)){u.order=null;u.path=null;o=null}
+    if(!alive(o.tg)||!hostile(o.tg,u.team)){u.order=null;u.path=null;o=null}
     else if(o.tg.k==='b')b=o.tg;
     else{
       /* cible = une unité : la mitrailleuse s'en charge, le char s'approche à portée */
@@ -20201,12 +20201,12 @@ function cvSlot(j,c){const L=cvJets(c).filter(x=>x.cvp);let i=L.indexOf(j);if(i<
 function shipOrders(sh,w,kind){
   const e=entityAt(w.x,w.y,10);
   const own=e&&e.team===0&&e.k==='b'&&(e.type==='offshore'||e.type==='jetee')&&e.prog<1;
-  const foeE=e&&en0(e.team)&&e.team!==NEU&&!e.city?e:null;
+  const foeE=e&&en0(e.team)&&(e.city?e.k==='b'&&kind!=='amove':e.team!==NEU)?e:null;
   const mv=[];
   for(const u of sh){
     if(own&&u.type==='barge'){u.order={t:'obuild',tg:e};u.path=null;u.rp=0;continue}
     if(foeE&&!(e.k==='u'&&subHid(e,0))){
-      const can=u.type==='sub'?(isNav(e.type)&&e.k==='u'?canHit(u,e):true):u.type==='carrier'?flying(e):(u.type==='frigate'||u.type==='destroyer')?(canHit(u,e)&&!flying(e)):false;
+      const can=u.type==='sub'?(isNav(e.type)&&e.k==='u'?canHit(u,e):!e.city):u.type==='carrier'?flying(e):(u.type==='frigate'||u.type==='destroyer')?(canHit(u,e)&&!flying(e)):false;
       if(can){u.order={t:'atk',tg:e};u.path=null;u.rp=0;continue}
     }
     mv.push(u);
@@ -29630,7 +29630,7 @@ try{FIRE_SFX.tech='mg';ENG_CAT.tech='truck';VSZ.tech=[24,12];VH.tech=5}catch(e){
 const TPV={ru:{f:-6.8,r:0,len:9.3,z:8.9,K:1.5,tr:4.2},nato:{f:-5.6,r:0,len:5.8,z:9.7,K:1.5,tr:6.5}};
 const tSide=u=>ffRuFac(u.team)==='ru'?'ru':'nato';
 const tSee=(u,e)=>{const o=LOSF;LOSF=1;try{return canHit(u,e)}finally{LOSF=o}};
-function tOK(u,e,d){return alive(e)&&foe(e.team,u.team)&&distTo(u,e)<=d.rng&&tSee(u,e)}
+function tOK(u,e,d){return alive(e)&&hostile(e,u.team)&&distTo(u,e)<=d.rng&&tSee(u,e)}
 /* drones, appareils et fantassins d'abord ; bâtiments seulement s'il n'y a rien d'autre */
 function tScan(u,d){let best=null,bs=1e9;const R=d.rng;
   const chk=e=>{if(!e||e.dead||e.hp<=0||!foe(e.team,u.team))return;const dd=distTo(u,e);if(dd>R)return;
@@ -33620,7 +33620,7 @@ function effondrer(t,fo,d){if(!t||!(G.tun||[]).includes(t))return false;if(!fo&&
   const morts=window.__tunMort?__tunMort(t):0;G.tun=G.tun.filter(q=>q!==t);if(fo)return morts;if(t.tm===0){G.sig='';msg(T('Le tunnel s\u2019effondre','The tunnel is collapsing'))}return true}
 {const o=updUnit;updUnit=function(u,dt){if(u&&u.type==='tunnel'&&!u.dead&&!inv()&&(u.sou||u.tj||u.order&&u.order.t==='tun')){try{return tunStep(u,dt)}catch(e){ffErr('tunnelier',e,u);u.order=null;return}}if(u&&u.type==='tunnel'&&(u.dg||u.pl)&&!u.sou&&!inv())u.dg=u.pl=0;return o.apply(this,arguments)}}
 /* un tunnelier par joueur ; satellites ennemis */
-let tt=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);try{if(!G||G.over||inv())return r;if(G.t-tt>.4||G.t<tt){tt=G.t;const n={};let vus=0;for(const u of G.units)if(u.type==='tunnel'&&!u.dead){n[u.team]=(n[u.team]||0)+1;if(u.sou&&((G.sats||[]).some(z=>!z.jam&&foe(z.team,u.team)&&dist(z.x,z.y,u.x,u.y)<SAT_R)||G.gsat&&!G.off&&foe(0,u.team)))u.rev=G.t+1}
+let tt=0;{const o=update;update=function(dt){const r=o.apply(this,arguments);try{if(!G||G.over||inv())return r;if(G.t-tt>.4||G.t<tt){tt=G.t;const n={};let vus=0;for(const u of G.units)if(u.type==='tunnel'&&!u.dead){n[u.team]=(n[u.team]||0)+1;if(u.sou&&((G.sats||[]).some(z=>!z.jam&&foe(z.team,u.team)&&dist(z.x,z.y,u.x,u.y)<SAT_R)||G.gsat&&!G.off&&foe(0,u.team)))u.rev=G.t+1}for(const t of G.tun||[])for(const o of t.oc||[])if(o.u.type==='tunnel')n[o.u.team]=(n[o.u.team]||0)+1;
     for(const b of G.blds)if(b.type==='heavyfac'&&b.q&&b.q.length)for(let i=0;i<b.q.length;i++)if(b.q[i].type==='tunnel'){n[b.team]=(n[b.team]||0)+1;if(n[b.team]>TUNMAX){b.q.splice(i--,1);G.cr[b.team]+=UT.tunnel.cost;if(b.team===0){G.sig='';msg(T('Quatre tunneliers au plus','Four tunnel borers at most'))}}}}}catch(e){ffErr('tunnelier, limite',e)}return r}}
 /* ---------- en ligne ---------- */
 {const o=dHostCmd;dHostCmd=function(c,P){if(!c||c.c!=='cn'||!['d','t','e'].includes(c.a))return o.apply(this,arguments);if(c.a==='e'){effondrer((G.tun||[]).find(t=>t.i===c.i&&t.tm===P.seat));return}const u=dMine(c.i,P.seat);if(!u||u.k!=='u')return;
@@ -34217,7 +34217,7 @@ const M=window.__v346,liste=()=>G.tun||(G.tun=[]),nb=t=>t.ids?t.ids.length:(t.oc
 let OK=null;const BAT=['barracks','factory','armsfac','heavyfac','hospital','hq'];
 function types(){if(OK)return OK;OK=new Set();const F=typeof FAC!=='undefined'?FAC:null;for(const b of BAT)for(const t of BT[b].makes||[])OK.add(t);for(const t in UT)if(BAT.includes(UT[t].by))OK.add(t);
   for(const t of [...OK]){const d=UT[t];if(!d||d.item||!d.sp||d.air||isAir(t)||isDrn(t)||isNav(t)||['mcv','tunnel','jet','bomber','b52','idrone','geran','gerbera','drone','fpv'].includes(t))OK.delete(t)}return OK}
-const passe=u=>!!u&&u.k==='u'&&!u.dead&&!u.rail&&!u.cvp&&!u.parked&&!u.tp&&!u.sou&&u.type!=='mcv'&&u.type!=='tunnel'&&(isInf(u.type)||types().has(u.type))&&!flying(u);
+const passe=u=>!!u&&u.k==='u'&&!u.dead&&!u.rail&&!u.cvp&&!u.parked&&!u.tp&&!u.sou&&u.type!=='mcv'&&!u.tj&&!(u.order&&u.order.t==='tun')&&(u.type==='tunnel'||isInf(u.type)||types().has(u.type))&&!flying(u);
 /* ---------- géométrie ---------- */
 const bout=(t,d)=>d?[t.x1,t.y1]:[t.x0,t.y0],lon=t=>Math.hypot(t.x1-t.x0,t.y1-t.y0)||1,sens=(t,d)=>{const l=lon(t),k=d?-1:1;return [(t.x1-t.x0)/l*k,(t.y1-t.y0)/l*k]};
 const dRampe=(x0,y0,ux,uy,x,y)=>{const f=clamp((x-x0)*ux+(y-y0)*uy,0,RL);return Math.hypot(x-x0-ux*f,y-y0-uy*f)};
@@ -34877,6 +34877,173 @@ function fermePose(){try{if(!G||G.chm!==2){vu=null;return}const u=G.units.find(q
 {const o=update;update=function(dt){const r=o.apply(this,arguments);fermePose();return r}}
 setInterval(()=>{if(inv())fermePose()},150);
 window.__v368={fermePose}}
+/* ===================== v369 : le son de l'invité en ligne, et le son qui revient sur iPhone =====================
+   1) L'invité ne calcule pas les combats : il n'entendait ni tirs, ni impacts, ni sorties d'usine. L'hôte lui envoie
+      maintenant ces bruits (S.sn), seulement pour ce que l'invité voit.
+   2) Après un appel, Siri ou un passage par Messages, l'iPhone peut laisser le son bloqué : on le relance, puis, s'il ne
+      repart pas, on recrée la sortie audio au toucher suivant. */
+{
+const actif=()=>!!(G&&DG.on&&DG.st==='run'),hote=()=>actif()&&DG.role==='host';
+/* bruits relayés : tout ce que seul l'hôte déclenche */
+const IMP='rifle,snip,mg,ifv,heli,flak,jav,missile,tank,htank'.split(','),TAB={};
+for(const n of 'rifle,seal,snip,jav,tank,htank,ifv,ugv,heli,smallMis,flak,mg,patriot'.split(','))
+  TAB['f'+n]=[.06,n==='patriot'?1.8:n==='htank'?1.4:1.1,()=>SFX[n],{rv:n==='tank'||n==='htank'||n==='snip'?.3:.1}];
+for(const n of IMP)TAB['i_'+n]=[.06,n==='tank'||n==='htank'||n==='missile'||n==='jav'?2:.6,()=>SFX['impact_'+n],{rv:n==='rifle'||n==='snip'?0:.2}];
+Object.assign(TAB,{
+  i_bld:[.35,3.7,()=>v237Play('blastB',{v:.05}),{rv:.25}],
+  jm:[.2,1.2,()=>SFX.jetMis,{rv:.2}],bb:[.5,.3,()=>SFX.bombBay,{}],lc:[.5,1.4,()=>SFX.lineCharge,{rv:.2}],
+  fpvl:[.3,.8,()=>SFX.fpvLaunch,{}],sw:[.5,1.1,()=>SFX.swarm,{}],jam:[.4,.4,()=>SFX.jam,{}],
+  doz:[.45,.6,()=>SFX.dozer,{vol:.4}],dozer:[.5,1.8,()=>SFX.dozer,{}],
+  healmech:[.5,.4,()=>SFX.wrench,{}],heal:[.5,.4,()=>SFX.heal,{}],
+  mlrs:[.05,.6,()=>SFX.mlrsRk,{rv:.15}],shell:[.1,2.2,()=>SFX.shell,{rv:.5}],
+  icbm:[.5,4,()=>(c,b,t)=>SFX.icbm(c,b,t,1),{rv:.4,prio:1}],bw:[.3,1.5,()=>(c,b,t)=>SFX.bombWhistle(c,b,t,.8),{prio:1}],
+});
+const CLES=Object.keys(TAB),RANG=new Map(CLES.map((k,i)=>[k,i]));
+const MAXI=()=>DFAST?40:8;
+function relaie(k,x,y,team){
+  const i=RANG.get(k);if(i==null||!(x===x&&y===y)||x==null||y==null)return;
+  const g=TAB[k][0],z=k+(x>>9)+','+(y>>9);
+  for(const P of DG.guests){
+    const q=P.sn||(P.sn=[]);if(q.length>=MAXI())continue;
+    const L=P.snL&&P.snG===G?P.snL:(P.snG=G,P.snL=new Map()),l=L.get(z);if(l!==undefined&&G.t-l<g)continue;
+    if(team!==P.seat&&!teamSees(P.seat,x,y))continue;
+    L.set(z,G.t);q.push([i,Math.round(x),Math.round(y),G.t]);
+  }
+}
+{const o=sndPlay;sndPlay=function(k,gap,x,y,len,fn,op){
+  if(x!=null&&k!=='mlrs'&&k!=='shell'&&k!=='icbm'&&k!=='bw'&&hote())try{relaie(RANG.has(k)?k:/^heal/.test(k)?'heal':k,x,y,op&&op.team)}catch(e){}
+  return o.apply(this,arguments)}}
+/* base de l'invité : unité sortie, bâtiment posé (pas de position : bruit d'interface) */
+const base=(t,c)=>{if(hote())for(const P of DG.guests)if(P.seat===t){const q=P.sb||(P.sb=[]);if(q.length<6)q.push(c)}};
+/* après la surcharge différée de spawnFrom (B-52) */
+setTimeout(()=>{const o=spawnFrom;spawnFrom=function(b,type){const r=o.apply(this,arguments);if(b&&b.team>0)try{base(b.team,type)}catch(e){}return r}},0);
+{const o=placeBld;placeBld=function(type,team){const r=o.apply(this,arguments);if(r&&team>0)try{base(team,'+')}catch(e){}return r}}
+{const o=dHostSnap;dHostSnap=function(P){
+  try{for(const m of G.ms)if(!m.sn7){m.sn7=1;const k=m.kind;if(k==='mlrs'||k==='shell')relaie(k,m.x0,m.y0,m.team);else if(k==='icbm'&&!m.bal&&!m.mn)relaie('icbm',m.x0,m.y0,m.team);else if(k==='bomb')relaie('bw',m.x1,m.y1,m.team)}}catch(e){}
+  const S=o.apply(this,arguments);
+  if(S&&P){if(P.sn&&P.sn.length){S.sn=P.sn.map(a=>[a[0],a[1],a[2],Math.max(0,Math.min(50,Math.round((G.t-a[3])*100)))]);P.sn=[]}if(P.sb&&P.sb.length){S.sb=P.sb;P.sb=[]}}
+  return S}}
+function joueBase(c){
+  if(c==='+')return sndPlay('pb',.15,null,null,.3,SFX.place,{prio:1});
+  const U=UT[c];if(!U)return;
+  sndPlay('rdy',.3,null,null,1,SFX[isInf(c)||U.item?'readyInf':U.air||c==='jet'||c==='bomber'||c==='tb2'||c==='sat'?'readyAir':'readyVeh'],{prio:1});
+  if(U.nav)hornPlay();else if(c==='drone'||c==='fpv'||c==='idrone'||c==='tb2')sndPlay('fpvc',.3,null,null,1,SFX.fpvLaunch,{prio:1});
+  else if(c==='tech'&&window.__v280)__v280.techStartPlay();
+}
+{const o=dGuestApply;dGuestApply=function(S){
+  const lv=G&&G.lv&&G.lv[0],r=o.apply(this,arguments);
+  try{if(S&&!G.over&&!document.hidden){
+    if(Array.isArray(S.sn)){const m=S.sn.reduce((a,q)=>Math.max(a,q[3]),0);
+      for(const q of S.sn){const T=TAB[CLES[q[0]]];if(!T)continue;const f=()=>{try{sndPlay(CLES[q[0]],T[0],q[1],q[2],T[1],T[2](),T[3])}catch(e){}};const d=(m-q[3])*10;d>8?setTimeout(f,d):f()}}
+    if(Array.isArray(S.sb))S.sb.forEach(joueBase);
+    if(lv>0&&S.lv>lv)sndPlay('lv',1,null,null,1.2,SFX.levelup,{prio:1});
+  }}catch(e){}
+  return r}}
+
+/* ---------- le son bloqué repart ---------- */
+/* les décodages tardifs visent toujours la sortie audio en cours */
+{const o=sonLit;sonLit=function(c,ab,m){return o.call(this,SND.ctx||c,ab,m)}}
+const R={t:-1,fige:0,att:0,der:-1e9,n:0};
+function refait(){
+  const v=SND.ctx,now=performance.now();if(!v||now-R.der<4000)return;R.der=now;R.att=0;R.fige=0;R.t=-1;R.n++;
+  for(const f of [()=>vkStop(1),()=>vkrStop(1),()=>vicStop(),()=>memStop()])try{f()}catch(e){}
+  STV.wind=null;VK.src=null;VKR.src=null;
+  if(SND.el){try{SND.el.pause()}catch(e){}SND.el=null}
+  v.onstatechange=null;SND.ctx=null;SND.out=SND.eb=SND.rev=null;SND.eng={};SND.last={};SND.warm=0;
+  try{const p=v.close();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  sndUnlock();if(SND.ctx)try{smpEngines(SND.ctx)}catch(e){}
+  FFLOG&&(FFLOG.son=R.n);
+}
+/* chaque seconde : une sortie « en marche » dont l'horloge n'avance pas est muette (retour d'arrière-plan sur iPhone) */
+setInterval(()=>{const c=SND.ctx;if(!c||!SND.on||document.hidden||c.state!=='running'){R.t=-1;R.fige=0;return}
+  if(c.currentTime===R.t){if(++R.fige===2)try{c.suspend().then(()=>c.resume()).catch(()=>{})}catch(e){}}else R.fige=0;
+  R.t=c.currentTime},1000);
+/* au toucher : si la relance simple n'a rien donné, on recrée la sortie (l'iPhone ne l'accepte que pendant un geste) */
+const geste=()=>{const c=SND.ctx;if(!c||!SND.on)return;const now=performance.now();
+  if(c.state==='running'){R.att=0;if(R.fige>=4)refait();return}
+  if(!R.att)R.att=now;else if(now-R.att>1500)refait()};
+for(const ev of ['pointerup','touchend','click','keydown'])addEventListener(ev,geste,{capture:true,passive:true});
+window.__v369son={R,refait,TAB,CLES,relaie};
+}
+/* ===================== v369 : déblayage, véhicules qui rasent, plateformes, tunneliers, quais (2 janv. 2027) =====================
+   Theo : murs du bord de l'eau indestructibles (Lac de Côme) ; impossible de déblayer les débris, ajouter une animation et une barre ;
+   pas de lanceur de fusée sur les plateformes ; les tunneliers ne pouvaient pas prendre leur propre tunnel ; tout véhicule armé rase les bâtiments comme un char.
+   - Déblayage : ordre {t:'clr', r, tile} (tile = case du coin, passe en ligne ; avant, l'ordre d'un invité perdait les décombres). S.rb : état des décombres pour les invités.
+   - G.qd : souffles qui ont cassé un quai (affichage, lu par src/j_lac.js). */
+{
+const T=(f,e)=>window.__L&&window.__L.lang==='en'?e:f,inv=()=>nvGuest();
+/* ---------- tout véhicule armé rase un bâtiment de la ville ---------- */
+for(const t of ['ifv','ugv','tech','heli','tb2','caesar','kodiak','frigate','destroyer'])if(!RAZE.includes(t))RAZE.push(t);
+/* bâtiment entouré : si la place la plus proche ne mène à rien, on en essaie d'autres, par un vrai chemin et avec une ligne de tir */
+function placeTir(u,b){const C=[];for(let y=b.ty-2;y<b.ty+b.h+2;y++)for(let x=b.tx-2;x<b.tx+b.w+2;x++){if(x<1||y<1||x>=MW-1||y>=MH-1||G.blk[y*MW+x])continue;const X=(x+.5)*TS,Y=(y+.5)*TS;C.push([(X-u.x)**2+(Y-u.y)**2,X,Y])}
+  C.sort((a,c)=>a[0]-c[0]);const v={k:'u',type:u.type,team:u.team,x:0,y:0};let n=0;for(const c of C){v.x=c[1];v.y=c[2];if(losBlocked(v,b))continue;if(++n>12)break;PT=u.team;const p=findPath(u.x,u.y,c[1],c[2]);if(!p||!p.length)continue;const q=p[p.length-1];if(Math.hypot(q.x-c[1],q.y-c[2])<TS*.8)return [c[1],c[2]]}return null}
+{const o=doAttack;doAttack=function(u,tg,dt,d){
+  if(!tg||tg.k!=='b'||isNav(u.type)||flying(u)||!alive(tg))return o.apply(this,arguments);
+  const w=u.ptr;if(w&&w.b===tg.id){if(G.t<w.f){if(distTo(u,tg)<=d.rng&&!losBlocked(u,tg)){u.ptr=null;u.path=null;return o.apply(this,arguments)}const e=Math.hypot(w.x-u.x,w.y-u.y);if(e<TS*1.3&&e>.5){const q=Math.min(e,(UT[u.type].sp||40)*.7*dt);u.path=null;u.x+=(w.x-u.x)/e*q;u.y+=(w.y-u.y)/e*q;u.mv=1;return}if(u.rp<=0||!u.path){u.rp=1.5;setPath(u,w.x,w.y)}stepMove(u,dt);return}u.ptr=null}
+  const tire=distTo(u,tg)<=d.rng&&!losBlocked(u,tg);if(tire){u.ptT=0;return o.apply(this,arguments)}
+  if(!u.ptT||u.ptB!==tg.id){u.ptT=G.t;u.ptB=tg.id;u.ptX=u.x;u.ptY=u.y}else if(G.t-u.ptT>2.5){if(Math.hypot(u.x-u.ptX,u.y-u.ptY)<TS){const p=placeTir(u,tg);if(p){u.ptr={b:tg.id,x:p[0],y:p[1],f:G.t+20};u.path=null;u.rp=0}}u.ptT=G.t;u.ptX=u.x;u.ptY=u.y}
+  return o.apply(this,arguments)}}
+
+/* ---------- lanceur nucléaire pendant une panne générale : on compte le courant des centrales, qui va revenir ---------- */
+window.__nlLibre=tm=>{let p=0,c=0;if(!(G.stm&&G.stm.st===2)){const q=G.pw[tm];return q?q.p-q.c:0}
+  for(const b of G.blds)if(b.team===tm&&b.prog>=1&&!b.dead){const v=(PWU[b.type]||0)*(b.type==='nuke'&&window.ffRuK?ffRuK(b.team,'nuke'):1);if(v<0)p-=v;else c+=v}for(const u of G.units)if(u.team===tm&&u.type==='laser')c+=LASER_PW;return p-c};
+/* construire sur sa propre plateforme terminée ne dépend plus de la distance à la base */
+window.__surPlat=(type,tx,ty,tm)=>{if(type==='plateforme')return false;const d=BT[type];return G.blds.some(b=>b.type==='plateforme'&&b.team===tm&&!b.dead&&b.prog>=1&&tx<b.tx+2&&tx+d.w>b.tx&&ty<b.ty+2&&ty+d.h>b.ty)};
+
+/* ---------- déblayage ---------- */
+const dR=(x,y,r)=>Math.hypot(Math.max(r.tx*TS-x,0,x-(r.tx+r.w)*TS),Math.max(r.ty*TS-y,0,y-(r.ty+r.h)*TS)),rubs=()=>G&&G.rubs?G.rubs.filter(r=>!r.gone):[];
+const rubEn=k=>{const x=(k%MW+.5)*TS,y=((k/MW|0)+.5)*TS;return rubs().find(r=>dR(x,y,r)===0)||null};
+const LAME=30;
+clrStep=function(u,dt){const o=u.order,r=o.r;if(!r||r.gone){u.order=null;u.path=null;return}
+  const d=dR(u.x,u.y,r),cx=(r.tx+r.w/2)*TS,cy=(r.ty+r.h/2)*TS;o.at=(o.at||0)+dt;
+  if(!o.on){/* il rejoint le tas ; s'il reste bloqué tout près, il travaille d'où il est */
+    if(o.m==null||d<o.m-6){o.m=d;o.at=0}if(d<4||o.at>3&&d<TS*2.2){o.on=1;o.k=(u.id%2)*2;o.z=d>=4;u.path=null}
+    else if(o.at>9){u.order=null;u.path=null;if(u.team===0)msg(T('Décombres inaccessibles pour ce bulldozer','This bulldozer cannot reach the rubble'));return}
+    else{if(u.rp<=0||!u.path){u.rp=1.2;const x=clamp(u.x,r.tx*TS+12,(r.tx+r.w)*TS-12),y=clamp(u.y,r.ty*TS+12,(r.ty+r.h)*TS-12);if(!setPath(u,x,y))setPath(u,cx,cy)}stepMove(u,dt);return}}
+  u.path=null;
+  /* allers-retours sur le tas, bande par bande */
+  if(!o.z){const H=r.w>=r.h,nb=H?r.h:r.w,lg=(H?r.w:r.h)*TS/2+6,i=o.k>>1,b=(i%(nb*2-2||1)),l=b<nb?b:nb*2-2-b,s=(o.k&1)^(i&1)?1:-1,a=(l+.5-nb/2)*TS,X=clamp(H?cx+s*lg:cx+a,20,WW-20),Y=clamp(H?cy+a:cy+s*lg,20,WH-20),e=Math.hypot(X-u.x,Y-u.y);
+    const w=wrapA(Math.atan2(Y-u.y,X-u.x)-u.a);u.a+=clamp(w,-4.2*dt,4.2*dt);if(u.ta!=null)u.ta=u.a;
+    if(e<7){o.k++;o.at=0}else if(Math.abs(w)<.5){const q=Math.min(e,LAME*dt),x=u.x+(X-u.x)/e*q,y=u.y+(Y-u.y)/e*q,k=(y/TS|0)*MW+(x/TS|0);if(G.blk[k]||o.at>6){o.k++;o.at=0}else{u.x=x;u.y=y;u.mv=1}}}
+  else u.a+=clamp(wrapA(Math.atan2(cy-u.y,cx-u.x)-u.a),-4*dt,4*dt);
+  r.p=Math.min(1,r.p+dt/(4+r.w*r.h*1.1));u.dbl=G.t;
+  const ca=Math.cos(u.a),sa=Math.sin(u.a);if(Math.random()<dt*6)G.fx.push({k:'sm',x:u.x+ca*17+rnd(-8,8),y:u.y+sa*17+rnd(-8,8),vx:ca*9+rnd(-5,5),vy:sa*9-rnd(4,10),t:0,max:1.1,r:8});
+  if(Math.random()<dt*9)G.fx.push({k:'db',x:u.x+ca*19+rnd(-7,7),y:u.y+sa*19+rnd(-7,7),vx:ca*26+rnd(-22,22),vy:sa*26-rnd(20,60),t:0,max:.5,r:2.2,c:'#8e887b'});
+  sndPlay('doz',.5,u.x,u.y,.6,SFX.dozer,{team:u.team,vol:.6});
+  if(r.p>=1){clearRubble(r);for(const q of G.units)if(q.order&&q.order.t==='clr'&&q.order.r===r){q.order=null;q.path=null}for(let i=0;i<4;i++)G.fx.push({k:'sm',x:cx+rnd(-r.w,r.w)*12,y:cy+rnd(-r.h,r.h)*12,vx:rnd(-8,8),vy:-10,t:0,max:1.6,r:12});if(u.team===0){msg('Décombres déblayés : terrain constructible');sndPlay('cpl',.3,null,null,.6,SFX.complete,{prio:1})}}};
+/* toucher des décombres, même à demi cachés par l'immeuble de devant ou un peu à côté du tas */
+const dozs=()=>G&&G.sel?G.sel.filter(u=>u.k==='u'&&u.type==='doz'&&u.team===0&&!u.dead):[];
+function rubVise(w){if(!w||!G.rubs||!G.rubs.length)return null;let r=rubAt(w),e=entityAt(w.x,w.y,8);if(!r&&!e){let b=TS*.8;for(const q of rubs()){if(visAt((q.tx+q.w/2)*TS,(q.ty+q.h/2)*TS)<1)continue;const d=dR(w.x,w.y,q);if(d<b){b=d;r=q}}}
+  if(!r)return null;if(e){if(e.k==='u')return null;if(w.x>=e.tx*TS&&w.x<(e.tx+e.w)*TS&&w.y>=e.ty*TS&&w.y<(e.ty+e.h)*TS)return null;if(!e.city&&e.team===0&&(e.prog<1||e.hp<e.mhp))return null}return r}
+function deblaie(w,kind){if(kind==='amove'||G.place||G.b52m||G.crm)return false;const D=dozs();if(!D.length)return false;const r=rubVise(w);if(!r)return false;ping((r.tx+r.w/2)*TS,(r.ty+r.h/2)*TS,'#e6b53c');try{breakForm(D)}catch(e){}
+  for(const u of D){u.path=null;u.rp=0;u.order={t:'clr',r,tile:r.ty*MW+r.tx}}msg('Bulldozer(s) : déblayage des décombres');return true}
+{const o=orderAt;orderAt=function(w,kind){if(!w||!deblaie(w,kind))return o.apply(this,arguments);const S=G.sel,L=S.filter(u=>!(u.k==='u'&&u.type==='doz'&&u.team===0));if(!L.some(u=>u.k==='u'&&u.team===0))return;G.sel=L;try{return o.apply(this,arguments)}finally{G.sel=S}}}
+const seul=()=>{const D=dozs();return D.length>0&&D.length===G.sel.length};
+{const o=tap;tap=function(w){if(G&&seul()&&!anyMode()&&deblaie(w))return;return o.apply(this,arguments)}}
+{const o=clickSelect;clickSelect=function(w,shift){if(G&&!shift&&seul()&&!anyMode()&&deblaie(w))return;return o.apply(this,arguments)}}
+/* en ligne */
+{const o=dHostOrder;dHostOrder=function(u,d,h){const r=o.apply(this,arguments);if(u&&d&&d[0]==='clr'){const q=u.type==='doz'&&d[4]>=0?rubEn(d[4]|0):null;u.order=q?{t:'clr',r:q,tile:d[4]|0}:null;u.path=null;u.rp=0}return r}}
+{const o=dHostSnap;dHostSnap=function(P){const S=o.apply(this,arguments);if(S&&P&&G.rubs&&G.rubs.length)try{const V=P.rbV&&P.rbG===G?P.rbV:(P.rbG=G,P.rbV=new Map()),A=[];
+  for(const r of G.rubs){if(A.length>=30)break;const s=r.gone?2:Math.round(r.p*50)/50;if(V.get(r.id)===s||r.gone&&!V.has(r.id)&&0)continue;if(!teamSees(P.seat,(r.tx+r.w/2)*TS,(r.ty+r.h/2)*TS))continue;V.set(r.id,s);A.push([r.tx,r.ty,r.w,r.h,s])}if(A.length)S.rb=A}catch(e){ffErr('décombres, envoi',e)}return S}}
+{const o=dGuestApply;dGuestApply=function(S){const q=o.apply(this,arguments);if(S&&Array.isArray(S.rb))try{for(const a of S.rb){const [tx,ty,w,h,p]=a;let r=rubs().find(r=>r.tx===tx&&r.ty===ty&&r.w===w&&r.h===h);
+    if(p===2){if(r)clearRubble(r);continue}
+    if(!r){if(!(w>0&&h>0&&w<12&&h<12)||G.blds.some(b=>!b.dead&&b.city&&!b.roof&&b.tx===tx&&b.ty===ty))continue;const chunks=[];for(let i=0;i<w*h*9;i++)chunks.push([Math.random()*w*TS,Math.random()*h*TS,3+Math.random()*7,Math.random()*3,Math.random()<.3]);r={id:G.rubs.length+1,tx,ty,w,h,p:0,chunks,n:''};G.rubs.push(r);for(let j=0;j<h;j++)for(let i=0;i<w;i++)G.rub[(ty+j)*MW+tx+i]=r.id}
+    if(p>r.p)r.pt=performance.now();r.p=p}}catch(e){ffErr('décombres, réception',e)}return q}}
+/* poussière devant la lame, chez l'invité */
+{const o=dGuestStep;dGuestStep=function(dt){const q=o.apply(this,arguments);try{const t=performance.now();for(const r of rubs())if(r.pt&&t-r.pt<700&&Math.random()<dt*6)G.fx.push({k:'sm',x:(r.tx+Math.random()*r.w)*TS,y:(r.ty+Math.random()*r.h)*TS,vx:rnd(-7,7),vy:-9,t:0,max:1.1,r:9})}catch(e){}return q}}
+/* barre : un seul dessin, en 2D comme en 3D */
+function barres(){if(!G.rubs||!G.rubs.length)return;const z=G.cam.z||1,vis=new Set();for(const u of G.units)if(u.order&&u.order.t==='clr'&&u.order.r&&same(u.team,0))vis.add(u.order.r);const now=performance.now();
+  for(const r of rubs()){if(!(r.p>0)&&!vis.has(r))continue;if(r.p<=0&&![...G.units].some(u=>u.order&&u.order.r===r&&u.order.on))continue;const x=(r.tx+r.w/2)*TS,y=(r.ty+r.h/2)*TS;if(visAt(x,y)<1)continue;if(r.af==null)r.af=r.p;r.af+=(r.p-r.af)*.25;
+    const w=clamp(r.w*TS*.8,46,96)/Math.max(.8,z),h=9/Math.max(.8,z),Y=y-(r.h*TS*.3+22/z);ctx.save();isoA(null,x,y);try{ctx.fillStyle='rgba(8,11,9,.82)';ctx.fillRect(x-w/2-1.5/z,Y-1.5/z,w+3/z,h+3/z);ctx.fillStyle='#3a3426';ctx.fillRect(x-w/2,Y,w,h);ctx.fillStyle='#e6b53c';ctx.fillRect(x-w/2,Y,w*clamp(r.af,0,1),h);
+      ctx.save();ctx.beginPath();ctx.rect(x-w/2,Y,w*clamp(r.af,0,1),h);ctx.clip();ctx.strokeStyle='rgba(40,28,4,.45)';ctx.lineWidth=h*.42;const q=(now/40/z)%(h*1.6);for(let i=-h*2+q;i<w+h;i+=h*1.6){ctx.beginPath();ctx.moveTo(x-w/2+i,Y+h);ctx.lineTo(x-w/2+i+h,Y);ctx.stroke()}ctx.restore();
+      const f=11/Math.max(.8,z);ctx.font='700 '+f+'px IBM Plex Mono,monospace';ctx.textAlign='center';ctx.lineWidth=f*.26;ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.85)';ctx.fillStyle='#ffe6a8';const t=T('Déblayage ','Clearing ')+Math.round(r.p*100)+' %';ctx.strokeText(t,x,Y-f*.45);ctx.fillText(t,x,Y-f*.45)}finally{isoZ();ctx.restore()}}}
+{const o=drawMissiles;drawMissiles=function(){const r=o.apply(this,arguments);try{barres()}catch(e){ffErr('barre de déblayage',e)}return r}}
+
+/* ---------- quais du lac : emportés par les explosions (affichage) ---------- */
+{const o=boom;boom=function(x,y,s){if(G&&G.mapt==='como'&&s>=.3&&G.wat)try{const R=12+Math.min(s,3)*26;let eau=0;for(let a=0;a<8&&!eau;a++){const i=(x+Math.cos(a*.785)*(R+TS))/TS|0,j=(y+Math.sin(a*.785)*(R+TS))/TS|0;if(i>=0&&j>=0&&i<MW&&j<MH&&G.wat[j*MW+i])eau=1}
+    if(eau||G.wat[(y/TS|0)*MW+(x/TS|0)]){const L=G.qd||(G.qd=[]);if(!L.some(q=>q[2]>=R&&Math.hypot(q[0]-x,q[1]-y)<8)){L.push([Math.round(x),Math.round(y),Math.round(R)]);if(L.length>400)L.shift();G.qdn=(G.qdn||0)+1}}}catch(e){}return o.apply(this,arguments)}}
+window.__v369={deblaie,rubVise,rubEn,placeTir,barres};
+}
 let last=performance.now();
 function loop(now){
   requestAnimationFrame(loop);
